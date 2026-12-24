@@ -22,6 +22,7 @@ jobs:
           persist-credentials: false
       - run: bash test/installer-input-test.sh
       - run: bash test/netcopy-test.sh
+      - run: bash test/void-space-test.sh
       - run: bash test/netwizard-test.sh
       - run: bash test/ovmf-test.sh
       - run: bash test/xkb-list-test.sh
