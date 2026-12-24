@@ -2,6 +2,7 @@
 # check.sh [manifest...] : verify that EVERY package name in the manifests resolves against the official Void
 # repodata plus our signed local repo, and that the union installs without dependency conflicts (xbps-install -n).
 # Runs inside the builder VM (builder/up.sh first). Default manifests: minimal, full, live-packages, installed-packages.
+# The extra packages of installer/lib/rules.sh are always checked too.
 # Result log: manifests/check.log (overwritten). Exit 0 = all good.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); repo=$(dirname "$here")
@@ -11,6 +12,9 @@ lock_alive builder-vm || die "builder not running (builder/up.sh)"
 M=("$@"); [ ${#M[@]} -gt 0 ] || M=(minimal.txt full.txt live-packages.txt installed-packages.txt)
 bssh 'sudo rm -rf ~/chk && mkdir -p ~/chk/mf'
 for m in "${M[@]}"; do brsync -a "$here/$m" builder@127.0.0.1:chk/mf/; done
+# the extra packages of the installer's rule table are in no list of their own
+# shellcheck source=../installer/lib/rules.sh
+(. "$repo/installer/lib/rules.sh"; for s in $(rule_ids); do rule_field "$s" 5 | tr ' ' '\n'; done | sort -u) | bssh 'cat > ~/chk/mf/rule-table'
 brsync -a "$repo/assets/xbps-keys/" builder@127.0.0.1:chk/our-keys/
 bssh "XBPS_MIRROR='$XBPS_MIRROR' bash -s" > "$here/check.log" 2>&1 <<'REMOTE' && rc=0 || rc=$?
 set -u
