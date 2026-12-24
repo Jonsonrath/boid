@@ -11,6 +11,7 @@
 # Not covered: the "tool missing" line for the file system of S-10 and the three other tools that only write a file system or
 # erase signatures.
 # shellcheck disable=SC2016,SC2034  # the cases are code for eval; the variables are read by validation.sh
+# ci: yes
 set -u; D=$(dirname "$(readlink -f "$0")")/../installer/lib; fail=0; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 INSTALLER_STATE=$T; for m in common rules plan validation; do . "$D/$m.sh"; done; LOG=$T/log; : >"$LOG"
 ui_warn() { echo "WARN $*"; }; ui_error() { echo "ERROR $*"; }
