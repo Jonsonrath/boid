@@ -2,7 +2,7 @@
 # Kill every enabled service once (kill -9). Runs in the installed system, as root, with DESKTOP_USER logged in at the desktop.
 # One line each: service, seconds until it has a new process, seconds until it does its work again, what else broke.
 # "-" in the third column: it has no check here. Exit 1 if a service stays down, does not work again, or something else broke.
-set -uo pipefail; fail=0
+set -u; fail=0
 pid() { sed -n 's/^run: [^(]*(pid \([0-9]*\)).*/\1/p' <<<"$(sv status "$1" 2>/dev/null)" | head -1; }
 name() { timeout 3 dbus-send --system --print-reply --dest=org.freedesktop.DBus / org.freedesktop.DBus.NameHasOwner "string:$1" 2>/dev/null | grep -q 'boolean true'; }
 works() { # does the service do its work? 2: no check for it
@@ -29,7 +29,8 @@ secs() { echo "$(($1/10)).$(($1%10))"; }
 RULES=$(nft list ruleset | wc -l); base=$(alive)
 echo "works before: $(xargs <<<"$base")"; printf '%-22s %-8s %-8s %s\n' service process works 'broke with it'
 # greetd (parent of the session) and dbus last: the desktop session ends with them, the login screen has to come back
-for s in $(ls /var/service | grep -vxE 'dbus|greetd') greetd dbus; do n=$s; s=/var/service/$s; case $n in agetty-*) continue;; esac
+list=(); for s in /var/service/*; do n=${s##*/}; case $n in agetty-*|dbus|greetd) ;; *) list+=("$n");; esac; done
+for n in "${list[@]}" greetd dbus; do
   old=$(pid "$n"); [ -n "$old" ] || { printf '%-22s not running: %s\n' "$n" "$(sv status "$n" 2>&1 | cut -c1-60)"; continue; }
   kill -9 "$old"; t0=$(date +%s%N); p=NO w=- still=; has=0; grep -qx "$n" <<<"$base" && { has=1; w=NO; }
   for _ in $(seq 60); do t=$((($(date +%s%N)-t0)/100000000)); new=$(pid "$n")
