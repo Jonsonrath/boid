@@ -103,9 +103,10 @@ validate_plan() {
   m=$(check_username "$USERNAME"); [ -z "$m" ] || verr "$m"
   m=$(check_fullname "$FULLNAME"); [ -z "$m" ] || verr "$m"
   [[ $ROOT_LOGIN =~ ^(locked|password)$ ]] || verr "ROOT_LOGIN must be locked or password"
-  [ -e "/usr/share/zoneinfo/$TIMEZONE" ] || verr "timezone '$TIMEZONE' not found in /usr/share/zoneinfo"
-  grep -qE "^#?${LOCALE//./\\.} " /etc/default/libc-locales 2>/dev/null || verr "locale '$LOCALE' is not in /etc/default/libc-locales"
-  if [ -d /usr/share/kbd/keymaps ]; then [ -n "$(find /usr/share/kbd/keymaps -name "$KEYMAP.map*" -print -quit 2>/dev/null)" ] || verr "keymap '$KEYMAP' not found"; fi
+  [ -f "/usr/share/zoneinfo/$TIMEZONE" ] || verr "timezone '$TIMEZONE' not found in /usr/share/zoneinfo"
+  # names only: an empty value or a pattern such as '.*' would match any line of the list, or any keymap file
+  [[ $LOCALE =~ ^[A-Za-z][A-Za-z0-9_.@-]*$ ]] && grep -qE "^#?${LOCALE//./\\.} " /etc/default/libc-locales 2>/dev/null || verr "locale '$LOCALE' is not in /etc/default/libc-locales"
+  if [ -d /usr/share/kbd/keymaps ]; then [[ $KEYMAP =~ ^[A-Za-z0-9_.-]+$ ]] && [ -n "$(find /usr/share/kbd/keymaps -name "$KEYMAP.map*" -print -quit 2>/dev/null)" ] || verr "keymap '$KEYMAP' not found"; fi
   [[ $EXTRA_CMDLINE != *[\"\$\`\\]* ]] || verr "extra kernel command line contains forbidden characters"
   [[ $SERIAL_GETTY =~ ^(|ttyS[0-9])$ ]] || verr "SERIAL_GETTY must be empty or ttyS0..9"
   # --- secrets (presence + sanity only; values are never printed)
