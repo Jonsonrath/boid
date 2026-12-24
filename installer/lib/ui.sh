@@ -61,7 +61,8 @@ ui_header() {
 ui_title() { if ui_gum; then gum style --bold --foreground "$UI_ACCENT" --margin "1 0 0 0" "$*" >&2; else printf '\n%s%s%s\n' "$C_B" "$*" "$C_0" >&2; fi; }
 ui_info()  { printf '%s\n' "$*" >&2; }
 ui_ok()    { printf '%s[ok]%s %s\n' "$C_G" "$C_0" "$*" >&2; }
-ui_warn()  { UI_WARNED=1; printf '%s[warn]%s %s\n' "$C_Y" "$C_0" "$*" >&2; }
+ui_warn()  { local m="$*"; UI_WARNED=1; ui_gum || m=${m//Esc stops/Ctrl-C stops}   # Esc stops only the gum prompts
+  printf '%s[warn]%s %s\n' "$C_Y" "$C_0" "$m" >&2; }
 ui_error() { printf '%s[error]%s %s\n' "$C_R" "$C_0" "$*" >&2; }
 ui_step()  { printf '%s[%s/%s]%s %s\n' "$C_C" "$1" "$2" "$C_0" "$3" >&2; }
 ui_error_box() {
@@ -95,7 +96,7 @@ ui_ask() {
 ui_input() {
   local label=$1 def=${2:-} v
   if ui_gum; then v=$(ui_ask gum input --header "$label" --value "$def" --placeholder "$def") || exit 130
-  else IFS= read -r -p "$label [$def]: " v </dev/tty >&2 || exit 130; fi
+  else IFS= read -r -p "$label${def:+ [$def]}: " v </dev/tty >&2 || exit 130; fi
   printf '%s' "${v:-$def}"
 }
 # ui_input_valid "Label" default CHECK : ask until CHECK VALUE prints nothing (validation.sh: check_*)
@@ -132,8 +133,10 @@ ui_choose() {
     v=$(ui_ask gum choose --height "$n" --header "$label" -- "$@") || exit 130
   else
     printf '%s\n' "$label" >&2; for x in "$@"; do printf '  %d) %s\n' $i "$x" >&2; i=$((i+1)); done
-    while :; do read -r -p "choice [1]: " n </dev/tty >&2 || exit 130; n=${n:-1}
-      case $n in ''|*[!0-9]*) ;; *) [ "$n" -ge 1 ] && [ "$n" -le $# ] && { v=${!n}; break; };; esac; done
+    local range=1; [ $# = 1 ] || range=1-$#
+    while :; do read -r -p "choice [$range], Enter = 1: " n </dev/tty >&2 || exit 130; n=${n:-1}
+      case $n in *[!0-9]*) ;; *) [ "$n" -ge 1 ] && [ "$n" -le $# ] && { v=${!n}; break; };; esac
+      ui_warn "type a number from 1 to $#"; done
   fi
   printf '%s' "$v"
 }
@@ -143,9 +146,18 @@ ui_confirm() { # ui_confirm "Question" -> 0 yes / 1 no; Esc or Ctrl-C asks wheth
   else read -r -p "$1 [y/N] " a </dev/tty >&2 || exit 130; case $a in y|Y|yes|YES) return 0;; *) return 1;; esac; fi
 }
 # ui_key "Question" KEYS : one keypress out of KEYS into UI_KEY, no Enter; other keys do nothing, Esc or Ctrl-C asks whether to stop.
+# Plain prompts: the letter and Enter, like every other question (an Enter typed out of habit would answer the next one).
 # Call it directly, not in $( ): stopping has to end the installer.
 ui_key() {
   local k rest old; ui_flush; UI_KEY=
+  if ! ui_gum; then
+    rest=${2//?/& / }; rest=${rest% / }
+    while :; do
+      read -r -p "$1 ($rest, then Enter): " k </dev/tty >&2 || exit 130
+      case ${k,,} in ?) [[ $2 != *"${k,,}"* ]] || { UI_KEY=${k,,}; return 0; };; esac
+      ui_warn "type one of $rest, or press Ctrl-C to stop"
+    done
+  fi
   old=$(stty -g </dev/tty)
   while :; do
     printf '%s ' "$1" >&2
@@ -208,21 +220,25 @@ ui_progress() {
 ui_review() {
   local rows; rows=$(stty size 2>/dev/null </dev/tty | cut -d" " -f1 || true); rows=${rows:-24}
   if [ "${UI_FULL:-0}" = 1 ] && [ "$(wc -l <<<"$1")" -gt $((rows-8)) ]; then
-    if ui_gum; then printf '%s\n' "$1" | gum pager --no-soft-wrap >&2; else printf '%s\n' "$1" | less -R >&2; fi
+    if ui_gum; then printf '%s\n' "$1" | gum pager --no-soft-wrap >&2; else printf '%s\n' "$1" | less -R -P 'Review - arrows scroll, q continues' >&2; fi
     ui_info "(plan viewed; it is saved to $PLAN_FILE)"
   else ui_box "$1"; fi
 }
 ui_gum_filter() { printf '%s\n' "$3" | gum filter --header "$1" --placeholder "$2" --height 12; }
-# ui_filter "Label" default < items on stdin : searchable list (gum filter) or free input; the default is the first row (= plain Enter),
-# and an answer that is not in the list is asked again
+# ui_filter "Label" default < items on stdin : searchable list (gum filter) or, as a plain prompt, a name or a part of one (the matches
+# are listed); the default is the first row (= plain Enter), and an answer that is not in the list is asked again
 ui_filter() {
-  local label=$1 def=${2:-} v items; items=$(cat)
+  local label=$1 def=${2:-} v items hits n; items=$(cat)
   ! grep -qxF -- "$def" <<<"$items" || items=$def$'\n'$(grep -vxF -- "$def" <<<"$items" || true)
   while :; do
     if ui_gum; then v=$(ui_ask ui_gum_filter "$label" "type to search" "$items") || exit 130
-    else v=$(ui_input "$label" "$def") || exit 130; fi
+    else v=$(ui_input "$label - type the name, or part of a name to search" "$def") || exit 130; fi
     ! grep -qxF -- "${v:-?}" <<<"$items" || break
-    ui_warn "nothing in the list matches; try again"
+    hits=$(grep -iF -- "$v" <<<"$items" || true)
+    if [ -z "$v" ] || [ -z "$hits" ]; then ui_warn "nothing in the list contains '$v'; try again"; continue; fi
+    n=$(grep -c . <<<"$hits"); head -n 30 <<<"$hits" | tr '\n' ' ' | fold -s -w 76 >&2; echo >&2
+    [ "$n" -le 30 ] || ui_info "... $((n - 30)) more: type more of the name"
+    ui_info "Type one of these names exactly."
   done
   printf '%s' "$v"
 }

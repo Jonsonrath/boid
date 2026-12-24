@@ -158,7 +158,7 @@ plan_write
 ui_review "$(plan_show)"
 [ "$PLAN_ONLY" = 1 ] && { ui_ok "plan-only: validated, nothing changed ($PLAN_FILE)"; INSTALL_DONE=1; exit 0; }
 if [ "$UNATTENDED" != 1 ]; then
-  ui_typed_confirm "This ERASES $( [ "$PART_MODE" = auto ] && echo "$DISK" || echo "the partitions listed above"). Type ERASE to continue" ERASE && ui_typed_confirm "Type the device name to confirm" "$DISK" || die "not confirmed; nothing was changed"
+  ui_typed_confirm "This ERASES $( [ "$PART_MODE" = auto ] && echo "$DISK" || echo "the partitions listed above"). Type ERASE to continue" ERASE && ui_typed_confirm "Type $DISK (or ${DISK#/dev/}) to confirm" "$DISK" || die "not confirmed; nothing was changed"
 fi
 ui_ok "confirmed: $DISK will be modified"
 execute
