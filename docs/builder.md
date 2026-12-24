@@ -46,8 +46,9 @@ The packages can be built in any order; signing comes after all of them, and the
 
 - With 4 GB of RAM the build of `mullvad-daemon` runs out of memory; keep the 6 GB.
 - If a package fails to link, or xbps-src starts to build Void's own packages such as `mesa` or `libarchive`, the pinned void-packages is
-  older than the mirror. Set `VOID_PACKAGES_REF` in `builder/pins.env` to a current commit and run `builder/provision.sh` again. That replaces
-  the checkout in the builder **with every package built in it**, so build the packages again afterwards.
+  older than the mirror. Set `VOID_PACKAGES_REF` in `builder/pins.env` to a current commit and run `builder/provision.sh` again. The
+  packages that are already built stay. Build the ones that failed again; packages of Void that were built by mistake have to be deleted
+  from `~/void-packages/hostdir/binpkgs` in the builder, or they end up in the ISO.
 
 ## Daily use
 | Step | Command |
