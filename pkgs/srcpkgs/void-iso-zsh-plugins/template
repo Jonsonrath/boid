@@ -39,7 +39,10 @@ do_install() {
 
 	vmkdir ${d}/powerlevel10k
 	vcopy "powerlevel10k-${_p10k}/*" ${d}/powerlevel10k
-	vinstall gitstatusd-linux-x86_64 755 ${d}/powerlevel10k/gitstatus/usrbin
+	# xbps-src refuses programs below /usr/share; powerlevel10k looks for the daemon in its own folder
+	vinstall gitstatusd-linux-x86_64 755 usr/libexec/void-iso-zsh-plugins
+	vmkdir ${d}/powerlevel10k/gitstatus/usrbin
+	ln -s /usr/libexec/void-iso-zsh-plugins/gitstatusd-linux-x86_64 ${DESTDIR}/${d}/powerlevel10k/gitstatus/usrbin/
 
 	vmkdir ${d}/zsh-autocomplete
 	for f in zsh-autocomplete.plugin.zsh Completions Functions z-async; do
