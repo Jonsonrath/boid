@@ -1,6 +1,7 @@
 #!/bin/bash
 # Unit test of mango-monitor-setup: the rules it writes for made-up wlr-randr output, and that void-greeter-session's calculation
 # gives the login screen the same scale for made-up EDIDs. No VM, no root, no compositor.
+# ci: yes
 set -uo pipefail; S=$(dirname "$(readlink -f "$0")")/../config/system/usr/local/bin/mango-monitor-setup; fail=0
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir "$T/bin"; printf '#!/bin/sh\ncat "%s/randr"\n' "$T" >"$T/bin/wlr-randr"; printf '#!/bin/sh\n' >"$T/bin/mmsg"; chmod +x "$T/bin"/*
