@@ -35,19 +35,32 @@ net_copy_profiles() { # NetworkManager connection files (Wi-Fi/ethernet) + iwd k
 
 # ---- live medium: first-run network wizard (called from main.sh before the questions; never in --answers mode) -------------------------
 NM_CONN_DIR=${NM_CONN_DIR:-/etc/NetworkManager/system-connections}
+# net_keyfile_escape TEXT : TEXT as a keyfile string value (GKeyFile: '\' starts an escape, spaces at the ends are dropped)
+net_keyfile_escape() {
+  local v=${1//'\'/'\\'}; v=${v// /'\s'}; printf '%s' "${v//$'\t'/'\t'}"
+}
+# net_ssid_bytes SSID : the SSID as a keyfile byte list ("72;105;"). NetworkManager reads a text such as "1;2;" as bytes, a list is never ambiguous.
+net_ssid_bytes() { local b; b=$(printf '%s' "$1" | od -An -v -tu1 | tr -cs 0-9 ';'); printf '%s' "${b#;}"; }
+# net_ssid_filename SSID : letters and digits stay, every other byte becomes %XX, so two different names never share a file
+net_ssid_filename() {
+  local b o; local -a bytes; IFS=';' read -ra bytes <<<"$(net_ssid_bytes "$1")"
+  for b in "${bytes[@]}"; do
+    if (( (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) )); then printf -v o '\\%03o' "$b"; printf '%b' "$o"
+    else printf '%%%02X' "$b"; fi
+  done
+}
 # net_wifi_connect SSID SECURITY PASSWORD : write a root-only NM keyfile (no permissions=, no interface-name=, psk-flags=0: the shape
 # net_sanitize_profile/net_copy_profiles expect) and bring it up. The password goes through builtins/redirects only, never an argv.
 # SECURITY empty or "--" = open network. Returns nmcli's rc; removes the profile again when it fails.
-# shortcut: the SSID is written unescaped (an SSID with a backslash or ';' could confuse the keyfile parser), upgrade if one shows up.
 net_wifi_connect() {
   local ssid=$1 sec=$2 pass=$3 uuid f km=wpa-psk rc=0
-  uuid=$(cat /proc/sys/kernel/random/uuid); f="$NM_CONN_DIR/void-iso-$(printf '%s' "$ssid" | tr -c 'A-Za-z0-9' _).nmconnection"
+  uuid=$(cat /proc/sys/kernel/random/uuid); f="$NM_CONN_DIR/void-iso-$(net_ssid_filename "$ssid").nmconnection"
   case $sec in *WPA3*) case $sec in *WPA2*|*WPA1*) ;; *) km=sae;; esac;; esac
   install -d -m 700 "$NM_CONN_DIR"
   ( umask 077; {   # umask first: the redirect below creates the file
-    printf '[connection]\nid=%s\nuuid=%s\ntype=wifi\nautoconnect=true\n\n[wifi]\nmode=infrastructure\nssid=%s\n' "$ssid" "$uuid" "$ssid"
+    printf '[connection]\nid=%s\nuuid=%s\ntype=wifi\nautoconnect=true\n\n[wifi]\nmode=infrastructure\nssid=%s\n' "$(net_keyfile_escape "$ssid")" "$uuid" "$(net_ssid_bytes "$ssid")"
     [ -n "${NET_HIDDEN:-}" ] && printf 'hidden=true\n'
-    if [ -n "$pass" ]; then printf '\n[wifi-security]\nkey-mgmt=%s\npsk-flags=0\npsk=%s\n' "$km" "$pass"; fi
+    if [ -n "$pass" ]; then printf '\n[wifi-security]\nkey-mgmt=%s\npsk-flags=0\npsk=%s\n' "$km" "$(net_keyfile_escape "$pass")"; fi
     printf '\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n'; } > "$f" )
   nmcli connection reload >/dev/null 2>&1
   nmcli -w 30 connection up uuid "$uuid" >/dev/null 2>&1 || rc=$?

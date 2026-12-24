@@ -50,4 +50,25 @@ grep -q "Could not connect" "$T/ui.out" && echo "PASS failure reported" || { ech
 # 5. open network (no password), WPA3-only -> sae
 nmcli() { :; }; net_wifi_connect OpenNet -- "" ; [ "$(grep -c wifi-security "$NM_CONN_DIR/void-iso-OpenNet.nmconnection")" = 0 ] && echo "PASS open network has no security section" || { echo "FAIL open"; fail=1; }
 net_wifi_connect Three WPA3 fakepass1234; ok "$(grep -c '^key-mgmt=sae$' "$NM_CONN_DIR/void-iso-Three.nmconnection")" 1 "WPA3-only -> sae"
+
+# 6. special characters: the keyfile holds exactly what was entered. SSID as bytes, id and psk escaped (man nm-settings-keyfile).
+special() { # SSID FILE BYTES ID ; the password is the SSID with a prefix, so it has the same special characters
+  local k="$NM_CONN_DIR/void-iso-$2.nmconnection"; net_wifi_connect "$1" WPA2 "fakepass$1"
+  ok "$(sed -n 's/^ssid=//p' "$k")" "$3" "ssid bytes of '$1'"; ok "$(sed -n 's/^id=//p' "$k")" "$4" "id of '$1'"
+  ok "$(sed -n 's/^psk=//p' "$k")" "fakepass$4" "psk of '$1'"
+}
+special 'a\b' 'a%5Cb' '97;92;98;' 'a\\b'
+special 'a\sb' 'a%5Csb' '97;92;115;98;' 'a\\sb'
+special '1;2;' '1%3B2%3B' '49;59;50;59;' '1;2;'
+special ' a b ' '%20a%20b%20' '32;97;32;98;32;' '\sa\sb\s'
+special $'\U1F600' '%F0%9F%98%80' '240;159;152;128;' $'\U1F600'
+net_wifi_connect Open '' ' leading'; ok "$(sed -n 's/^psk=//p' "$NM_CONN_DIR/void-iso-Open.nmconnection")" '\sleading' "psk with a leading space"
+ok "$(for s in 'a b' a_b a-b 'a\b' 'a;b' a%20b; do net_ssid_filename "$s"; echo; done | sort -u | wc -l)" 6 "similar names get different files"
+
+# 7. the same through the wizard: the name picked from the scan arrives unchanged
+nmcli() { printf '%s\n' "$*" >> "$T/nmcli.log"; case $* in "-t -f RUNNING general") echo running;; "-t -f SSID,SIGNAL,SECURITY device wifi list") printf '%s\n' ' x\\y;\:z :70:WPA2';; esac; return 0; }
+f="$NM_CONN_DIR/void-iso-%20x%5Cy%3B%3Az%20.nmconnection"
+net_online() { [ -f "$f" ]; }; ui_choose() { printf '%s' "$2"; }; ui_password() { printf '%s' ' fake\pass;1 '; }
+: > "$T/nmcli.log"; net_wizard; ok "$(sed -n 's/^ssid=//p' "$f")" '32;120;92;121;59;58;122;32;' "wizard: special name unchanged"
+ok "$(sed -n 's/^psk=//p' "$f")" '\sfake\\pass;1\s' "wizard: special password escaped"; ok "$(grep -c fake "$T/nmcli.log")" 0 "special password never in an nmcli argument"
 exit $fail
