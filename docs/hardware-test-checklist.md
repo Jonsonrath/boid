@@ -1,8 +1,8 @@
 # Real-hardware test checklist
 
 Use a **spare laptop first**. Few computers have run Boid so far.
-Fill the Result column with PASS / FAIL / n/a and put the date, the observed behaviour and any dmesg excerpt (no secrets, no public IPs) in Notes.
-Everything marked "S-01" applies to the Btrfs + LUKS2 + Limine configuration. Run one laptop at a time; copy this file per laptop (`docs/hardware-results-<model>.md`) instead of editing the template.
+Fill the Result column with PASS / FAIL / n/a and put the date, what you saw and any `dmesg` lines into Notes (no secrets, no public IP addresses).
+Everything marked "S-01" applies to the Btrfs + LUKS2 + Limine setup. Test one laptop at a time, on a copy of this file.
 
 | Field | Value |
 |---|---|
@@ -10,10 +10,10 @@ Everything marked "S-01" applies to the Btrfs + LUKS2 + Limine configuration. Ru
 | Wi-Fi / Bluetooth chip (`lspci -nn`, `lsusb`) | |
 | Firmware version, Secure Boot state at start | |
 | RAM, disk, battery capacity | |
-| ISO sha256 (r18: `dc0c04fc...6e0ed9`) | |
+| ISO file and sha256 | |
 | Date, tester | |
 
-Safety: back up everything on the laptop first; the installer erases the target disk. Do not mount the installed disk from another OS between a hibernate and its resume.
+Back up everything on the laptop first: the installer erases the target disk. Do not mount the installed disk from another OS between a hibernate and its resume.
 
 ## 1. Boot from USB
 | # | Step | Expected | Result | Notes |
@@ -22,7 +22,7 @@ Safety: back up everything on the laptop first; the installer erases the target 
 | 1.2 | Firmware: UEFI mode, Secure Boot **off**, boot the stick from the one-time menu | GRUB menu of the live ISO appears | | |
 | 1.3 | Let the default entry boot | the console installer on tty1 at the keyboard step, font readable | | |
 | 1.4 | Optional: the "(RAM)" GRUB entry | boots; keep the stick inserted | | |
-| 1.5 | Optional, only if wanted: Ventoy stick with the ISO on it (untested). In the live system `ls /opt/void-iso/repo \| head` must list `.xbps` files; the installer disk list must not offer the Ventoy stick | works / does not | | |
+| 1.5 | Optional: a Ventoy stick with the ISO on it (no install tried). In the live system `ls /opt/void-iso/repo \| head` must list `.xbps` files; the installer disk list must not offer the Ventoy stick | works / does not | | |
 
 ## 2. Desktop (on the installed system, after section 6)
 | # | Step | Expected | Result | Notes |
@@ -62,7 +62,7 @@ Safety: back up everything on the laptop first; the installer erases the target 
 |---|---|---|---|---|
 | 6.1 | In the installer: your keymap, Full, S-01, auto partitioning, a LUKS passphrase with a special character and y/z | validation passes; review screen lists the destructive steps | | |
 | 6.2 | Type `ERASE` and the device name; wait | "Installation complete (S-01 / full)", all post-install checks passed; note total time | | |
-| 6.3 | Reboot, remove the stick | firmware boots "Void Linux (Limine)" (`efibootmgr -v`) | | |
+| 6.3 | Reboot, remove the stick | firmware boots "Boid (Limine)" (`efibootmgr -v`) | | |
 | 6.4 | Limine menu | entries: current kernel, snapshot entry, rescue shell | | |
 | 6.5 | **LUKS unlock**: passphrase prompt appears, typed with the right layout, a wrong passphrase is refused | unlocks; greeter appears | | |
 | 6.6 | Greeter, login, Mango + Noctalia; Firefox, Kitty, Luciole start | session up | | |
@@ -86,7 +86,7 @@ Safety: back up everything on the laptop first; the installer erases the target 
 | 8.4 | `dmesg \| grep -i -E 'PM:\|suspend\|resume\|amdgpu.*(fail\|timeout)'` after the cycles | no errors | | |
 
 ## 9. Hibernation resume test (S-01; disabled by default)
-Hibernation ships disabled ([known-issues.md](known-issues.md) A1). Do this test on AC power, Secure Boot **off** first, with nothing important open.
+Hibernation is switched off until this test has passed. Do this test on AC power, Secure Boot **off** first, with nothing important open.
 How it works here: the installer created `/swap/swapfile` (subvolume `@swap`, NOCOW, size = RAM) and recorded `RESUME_UUID`/`RESUME_OFFSET` in `/etc/void-iso/boot.conf`. `void-hibernate enable` writes them as `resume=` and `resume_offset=` onto every Limine entry, adds the dracut `resume` module, adds the fstab line and rebuilds the initramfs and the boot menu.
 
 | # | Step | Expected | Result | Notes |
@@ -103,13 +103,13 @@ How it works here: the installer created `/swap/swapfile` (subvolume `@swap`, NO
 | 9.10 | Repeat 3 times, once on battery, once after Wi-Fi was connected, once after a kernel update (`xbps-install -Su`, see 11) | works each time; Wi-Fi/Bluetooth/GPU recover | | |
 | 9.11 | Repeat the whole test with Secure Boot **on** (after section 12) | still `[none]` lockdown and resume works | | |
 | 9.12 | If anything fails: `sudo void-hibernate disable`, reboot, save `dmesg` | system boots normally | | |
-Only when 9.8 to 9.11 pass reliably, keep it enabled (and decide whether to expose a hibernate button; the project rule is never to expose one that has not been proven).
+Only when 9.8 to 9.11 pass reliably, keep it enabled (do not add a hibernate button before that).
 
 ## 10. rando and Mullvad
 | # | Step | Expected | Result | Notes |
 |---|---|---|---|---|
 | 10.1 | Note the Wi-Fi MAC (`ip link`), run `rando` in zsh (network drops briefly; run it locally, not over ssh) | new random MAC, new hostname, reconnects, `ping -c3 voidlinux.org` works | | |
-| 10.2 | `ip link` again; reboot; check whether iwd kept the MAC | note whether the MAC stays or resets (decides iwd vs NM randomisation) | | |
+| 10.2 | `ip link` again; reboot; check whether iwd kept the MAC | note whether the MAC stays or resets (if it resets, use iwd or NetworkManager address randomisation instead) | | |
 | 10.3 | `rando -k` (keep hostname), `rando -n testname` | MAC only changes / hostname set | | |
 | 10.4 | `mullvad account login` (enter your account number yourself), `mullvad connect`, `mullvad status` | Connected; `mullvad` shows a relay; page loads | | |
 | 10.5 | `mullvad disconnect`; reboot; `sudo sv status /var/service/mullvad-daemon` | daemon up after reboot | | |
@@ -122,7 +122,7 @@ Only when 9.8 to 9.11 pass reliably, keep it enabled (and decide whether to expo
 | 11.2 | `sudo snapper --no-dbus -c root list` | `pre` and `post` entries, the pre one marked important | | |
 | 11.3 | Reboot; Limine menu | a snapshot entry for it exists | | |
 | 11.4 | Create a marker after the snapshot: `sudo touch /etc/marker-after-snapshot` | | | |
-| 11.5 | `sudo void-rollback N` (N from 11.1), type `ROLLBACK`, reboot | system boots; `/etc/marker-after-snapshot` is gone; `@broken-<time>` kept; `/home` untouched | PASS on a non-Framework laptop (user, ISO r9, `void-rollback 2`): Limine menu = default + snapshot entries 1/2/3 + rescue initramfs shell, boots, `@broken-<timestamp>` kept. Marker file and `/home` not recorded | Removing the old root: install-guide.md section 7 |
+| 11.5 | `sudo void-rollback N` (N from 11.1), type `ROLLBACK`, reboot | system boots; `/etc/marker-after-snapshot` is gone; `@broken-<time>` kept; `/home` untouched | | Removing the old root: [install-guide.md](install-guide.md) section 7 |
 | 11.6 | Boot one snapshot entry from Limine (read-only) | boots to the greeter/session | | |
 | 11.7 | Optional: `sudo xbps-install --no-snapshot -n -Su` (dry run) | no snapshot is taken, no error | | |
 
@@ -139,4 +139,5 @@ Follow [secure-boot.md](secure-boot.md) exactly.
 | 12.7 | Boot a snapshot entry with Secure Boot on | boots | | |
 
 ## 13. After the laptop
-Record unexpected findings as issues in `state/QUESTIONS.md` or [known-issues.md](known-issues.md), then repeat sections 1-12 on the next laptop. The Framework Laptop 13 adds: `framework_tool` / `fwupd` firmware updates, Radeon 890M and NPU, fingerprint (Goodix), Wi-Fi (MediaTek) suspend behaviour, s2idle-only sleep.
+Report anything unexpected as an issue, then repeat on the next computer. A Framework Laptop 13 adds: firmware updates with `framework_tool` /
+`fwupd`, the Radeon 890M and NPU, the fingerprint reader, Wi-Fi (MediaTek) across suspend, and suspend-to-idle only.

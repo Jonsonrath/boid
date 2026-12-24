@@ -5,7 +5,7 @@ VM_DIR=$REPO/vm
 LOCK_DIR=$REPO/state/locks
 KEY=$REPO/keys/builder_ed25519
 BUILDER_SSH_PORT=${BUILDER_SSH_PORT:-2222}
-BUILDER_RAM=${BUILDER_RAM:-6G}          # cap 6G per project VM (max 2 VMs, user rule 2026-12-21)
+BUILDER_RAM=${BUILDER_RAM:-6G}          # cap 6G per project VM (at most 2 VMs at once)
 BUILDER_CPUS=${BUILDER_CPUS:-4}         # cap 4 vCPU per project VM
 OVMF_DIR=/usr/share/edk2/ovmf
 mkdir -p "$VM_DIR" "$LOCK_DIR"
@@ -22,7 +22,7 @@ lock_alive() {
 }
 # lock_write <name> <pid>
 lock_write() { printf '%s\nstarted %s\n' "$2" "$(date -Is)" > "$LOCK_DIR/$1.lock"; }
-# require_no_vm: at most 2 project VMs at once (user rule 2026-12-21); lock names builder-vm, test-vm, test-vm2.
+# require_no_vm: at most 2 project VMs at once; lock names builder-vm, test-vm, test-vm2.
 require_no_vm() {
   local n c=0
   for n in builder-vm test-vm test-vm2; do lock_alive $n && c=$((c+1)); done

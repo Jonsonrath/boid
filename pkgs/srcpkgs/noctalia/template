@@ -1,5 +1,5 @@
 # Template file for 'noctalia'
-# Based on void-packages PR #63084 (plavpixel), bumped to 5.8.0; tests disabled (patches for tests dropped)
+# Based on void-packages PR #63084 (plavpixel), with a newer version; tests disabled (patches for tests dropped)
 pkgname=noctalia
 version=5.8.0
 revision=1

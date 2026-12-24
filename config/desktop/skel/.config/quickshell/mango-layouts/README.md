@@ -3,7 +3,7 @@
 A frosted-glass picker for MangoWC's tiling layouts, written in Quickshell. **Super+Shift+N** opens it on the focused monitor. Super+N still cycles layouts as before.
 
 ```
-layout-picker/            installed as ~/.config/quickshell/mango-layouts/
+~/.config/quickshell/mango-layouts/
 ├── shell.qml             entry: panel window, header, grid, footer, keyboard handling
 ├── MangoIpc.qml          MangoWC adapter: every mmsg call lives here, no visuals
 ├── Layouts.js            titles, descriptions and preview geometry per layout name
@@ -48,21 +48,17 @@ The accent colour is `focus_color` from `~/.config/mango/colors.conf` (matugen, 
 ## Install
 Dependencies: `quickshell` (0.3+, Qt 6), `mmsg` (ships with mango), `flock` (util-linux), `pkill` (procps-ng). The Inter font is optional; Qt substitutes a font if it's missing.
 
-Void Linux:
+Boid installs all of it. By hand on another Void system:
 ```
 sudo xbps-install -S quickshell util-linux procps-ng
 ```
-If `xbps-query -Rs quickshell` finds nothing in your repos, build it from https://git.outfoxxed.me/quickshell/quickshell (CMake, Qt 6 base/declarative/wayland, wayland-protocols).
-
-Void: `quickshell` from the official repo.
-
-Then, from the repo root:
+Then, from a copy of this repository:
 ```
-cp -r mango/layout-picker ~/.config/quickshell/mango-layouts
-cp mango/{config.conf,binds.conf,rules.conf} ~/.config/mango/
+cp -r config/desktop/skel/.config/quickshell/mango-layouts ~/.config/quickshell/
+cp config/desktop/skel/.config/mango/{config.conf,binds.conf,rules.conf} ~/.config/mango/
 mmsg dispatch reload_config
 ```
-Try it without the keybind: `qs -c mango-layouts`, or `qs -p mango/layout-picker` straight from the repo.
+Try it without the keybind: `qs -c mango-layouts`.
 
 ## Design notes
 - It runs only while it's open: the keybind starts `qs -c mango-layouts`, and the process quits on close. There's no daemon and no idle cost. `flock` stops a double press from starting two copies. Noctalia is a native program, not Quickshell, so this is the only Quickshell instance.
@@ -73,4 +69,4 @@ Try it without the keybind: `qs -c mango-layouts`, or `qs -p mango/layout-picker
 - `setlayout` always targets the focused monitor's current tag. The picker opens on that monitor, so what you see is what changes.
 - Mango has no event or query for "blur is enabled", so the solid fallback has to be switched on by hand.
 - A layout not listed in `Layouts.js` gets a single-window placeholder preview and a generic description.
-- Only the open/switch/close flow was tested here, on one 1727×1151 (scale 1.67) laptop panel. It wasn't tested on an ultrawide or a second monitor.
+- Only the open/switch/close flow was tested, on one 1727×1151 (scale 1.67) laptop panel. It wasn't tested on an ultrawide or a second monitor.

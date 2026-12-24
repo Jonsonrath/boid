@@ -1,6 +1,6 @@
 #!/bin/bash
 # apply.sh ROOT PROFILE [USER]
-#   Applies the Stage 3 configuration to a target root (a mounted install, or a scratch root in tests):
+#   Applies the configuration in config/ to a target root (a mounted install, or a scratch root in tests):
 #     config/system, config/apps/*/system        -> ROOT/            (files, symlinks, modes preserved)
 #     config/user, config/desktop/skel, config/apps/*/skel -> ROOT/etc/skel  (and ROOT/home/USER if USER is given)
 #     assets/logo/boid-ascii.txt -> ROOT/usr/share/boid (fastfetch logo)

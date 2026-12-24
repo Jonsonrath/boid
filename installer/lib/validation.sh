@@ -4,7 +4,7 @@
 VAL_ERRORS=(); VAL_WARNS=()
 verr()  { VAL_ERRORS+=("$*"); }
 vwarn() { VAL_WARNS+=("$*"); }
-ROOT_MIN_GIB_full=24; ROOT_MIN_GIB_minimal=12     # Full measured 17 GB incl. a 3.4 GB cache (docs/config-migration.md section 9) + headroom
+ROOT_MIN_GIB_full=24; ROOT_MIN_GIB_minimal=12     # Full measured 17 GB incl. a 3.4 GB cache; the rest is headroom
 
 # check_* VALUE : print what is wrong with one answer (nothing = fine). Used at the question itself and again by validate_plan.
 check_hostname() { [[ $1 =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || echo "hostname '$1' is invalid (lowercase letters, digits, '-')"; }

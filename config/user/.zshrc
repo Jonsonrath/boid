@@ -1,12 +1,11 @@
 # Add deno completions to search path
-# void-iso: was a hardcoded home; the deno package installs its completions system-wide,
-# this directory is kept for user-installed completions.
+# the deno package installs its completions system-wide; this directory is for your own completions
 if [[ ":$FPATH:" != *":$HOME/.zsh/completions:"* ]]; then export FPATH="$HOME/.zsh/completions:$FPATH"; fi
 # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
 # Initialization code that may require console input (password prompts, [y/n]
 # confirmations, etc.) must go above this block; everything else may go below.
 
-# void-iso: quiet instant prompt (was also there to avoid a double fastfetch with Ryoku; Ryoku is gone).
+# quiet instant prompt
 typeset -g POWERLEVEL9K_INSTANT_PROMPT=quiet
 
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
@@ -15,7 +14,7 @@ fi
 
 
 ### Added by Zinit's installer
-# void-iso: offline-safe. Until a start has loaded every plugin (marker file below) GitHub is probed first (curl, 4 s). Without a network (no Wi-Fi yet at
+# offline-safe: until a start has loaded every plugin (marker file below) GitHub is probed first (curl, 4 s). Without a network (no Wi-Fi yet at
 # the first login) the shell starts silently without zinit and the plugins and `zinit` is a no-op; the first start with a network clones zinit and the
 # plugins. Once complete, zinit is loaded without any network check.
 _zi=$HOME/.local/share/zinit; _zi_net=1
@@ -45,7 +44,7 @@ zinit light zsh-users/zsh-completions
 zinit light marlonrichert/zsh-autocomplete
 
 #CTRL R to search
-# void-iso: no `zinit light junegunn/fzf` (the repo has no zsh files: zinit printed "compile plugin hook returned with 1"); the fzf package provides
+# no `zinit light junegunn/fzf` (that repository has no zsh files and zinit would print an error); the fzf package provides
 # the key bindings, loaded by `eval "$(fzf --zsh)"` further down.
 
 zinit light fdellwing/zsh-bat
@@ -58,8 +57,7 @@ zinit ice depth=1; zinit light romkatv/powerlevel10k
 
 #add new ones here
 
-# void-iso: eza comes from the Void package (with its zsh completions). `zinit light eza-community/eza` cloned the whole Rust repo, which has
-# no zsh files, and printed "zinit-compile-plugin-hook hook returned with 1" at the first start.
+# eza comes from the Void package, with its zsh completions (no zinit plugin: that repository has no zsh files)
 alias ls="eza --icons auto"
 alias lst="eza --icons auto --tree "
 command -v zoxide >/dev/null 2>&1 && alias cd="z"   # z is defined by `zoxide init` below
@@ -69,12 +67,12 @@ zinit light Aloxaf/fzf-tab
 
 #functions
 # rando: randomise the Wi-Fi MAC address, get a new DHCP lease and set a random hostname.
-# void-iso: adapted for Void (runit, NetworkManager + iwd, no systemd/hostnamectl):
-#   - Wi-Fi interface is detected (was hardcoded wlp192s0), override with -i
+# For Void (runit, NetworkManager + iwd, no hostnamectl):
+#   - Wi-Fi interface is detected, override with -i
 #   - NetworkManager is told to drop/re-establish the connection so a fresh DHCP lease is requested
 #     with the new MAC and the new hostname
-#   - hostname is set with hostname(1) + /etc/hostname (was hostnamectl)
-#   - the interface is brought back up even if macchanger fails (it was left down before)
+#   - hostname is set with hostname(1) + /etc/hostname
+#   - the interface is brought back up even if macchanger fails
 #   usage: rando [-k|--keep-hostname] [-n|--hostname <name>] [-i|--iface <iface>]
 rando() {
     local keep_hostname=false custom_hostname="" iface="" d new_hostname
@@ -170,7 +168,6 @@ alias ga="git add -A"
 alias gc="git commit -m"
 alias gp="git push"
 
-
 alias cat="bat"
 
 alias zexec="exec zsh"
@@ -184,27 +181,22 @@ zinit light djui/alias-tips
 
 for f in ~/zshrc-conf/*.zsh(N); do source "$f"; done
 
-# void-iso: re-added what ryoku.zsh used to provide for tools that stay (mise, fzf key bindings).
+# mise and the fzf key bindings
 command -v mise >/dev/null 2>&1 && eval "$(mise activate zsh)"
 command -v fzf >/dev/null 2>&1 && eval "$(fzf --zsh)"
 
 
 # Dynamic System Paths
-# void-iso: wallpapers ship in /usr/share/backgrounds/void-iso, ~/Pictures/Wallpapers links to them.
-# SCRIPT_DIR (~/.config/hypr/scripts) dropped: Hyprland leftover.
+# wallpapers ship in /usr/share/backgrounds/void-iso, ~/Pictures/Wallpapers links to them
 export WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
 
-# void-iso: single ~/.local/bin entry (was repeated 4x incl. the Codex installer block).
-# `npm config get prefix` (slow, ran on every shell) is replaced by a fixed user prefix so that
-# `npm i -g` (e.g. Claude Code npm fallback) works without root and lands in ~/.local/bin.
+# a fixed npm user prefix (`npm config get prefix` is slow), so that `npm i -g` works without root and lands in ~/.local/bin
 export NPM_CONFIG_PREFIX="$HOME/.local"
 export PATH="$HOME/.local/bin:$HOME/.spicetify:$PATH"
-# dropped: /usr/local/cuda/bin (NVIDIA is future work), /var/lib/snapd/snap/bin (no snap on Void)
 
 # Allow # comments in interactive shell
 setopt interactivecomments
 eval "$(direnv hook zsh)"
-# dropped: Ryoku (ryoku.zsh) and ~/.deno/env (deno is an xbps package; completions are installed system-wide)
 
-# void-iso: all plugins cloned (the last `zinit light` above is djui/alias-tips) -> stop probing the network at every start
+# all plugins cloned (the last `zinit light` above is djui/alias-tips) -> stop probing the network at every start
 [[ -d $HOME/.local/share/zinit/plugins/djui---alias-tips ]] && : > $HOME/.local/share/zinit/.void-iso-complete

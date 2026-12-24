@@ -50,7 +50,7 @@ disk_wipe() {
 disk_partition_auto() {
   local d=$DISK n=1 sz
   disk_wipe "$d"
-  # GRUB's core image for machines without UEFI (D-BIOS-1): first on the disk, but number 4 so that ESP/root/home stay 1/2/3
+  # GRUB's core image for machines without UEFI: first on the disk, but number 4 so that ESP/root/home stay 1/2/3
   [ "$BOOTLOADER" != grub ] || run sgdisk -n4:0:+1M -t4:ef02 -c4:biosboot "$d"
   run sgdisk -n"$n":0:+"${ESP_SIZE_GIB}"G -t"$n":ef00 -c"$n":EFI "$d"; ESP_PART=$(disk_part_dev "$d" $n); n=$((n+1))
   if [ "$ENC" = luks2 ]; then

@@ -1,6 +1,6 @@
 #!/bin/bash
 # void-iso-claude-code - install Claude Code for the CURRENT USER with Anthropic's official native installer.
-# Never run at ISO build or install time; only when you start it. Not a package (decision: user-level, vendor-managed updates).
+# Never run at ISO build or install time; only when you start it. Not a package: it is a per-user install that its vendor updates.
 # Source of the command: https://code.claude.com/docs/en/setup ("Native Install", macOS/Linux/WSL).
 #   void-iso-claude-code [-y]      -y = do not ask for confirmation
 set -euo pipefail

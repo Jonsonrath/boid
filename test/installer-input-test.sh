@@ -57,7 +57,7 @@ ok "$UI_KEY $ESP_SIZE_GIB $ROOT_SIZE_GIB $(grep -c -e 'whole number' -e 'minimum
 rule_decode S-01; ESP_SIZE_GIB=4; SWAP_SIZE_GIB=8; printf '%s\n' "" 16 >"$T/in"; KEYS=cy; disk_auto_confirm 100 24 2>/dev/null
 CONFIG=S-01; PLAN_FILE=$T/plan.env; plan_write; disk_describe() { echo "$1"; }
 ok "$(plan_show | grep -c 'swapfile: 16 GiB') $(grep -cx -e SWAP_SIZE_GIB=16 -e ESP_SIZE_GIB=4 "$PLAN_FILE")" "1 2" "changed sizes reach the review and the plan"
-# BIOS machines (D-BIOS-1): offered rows, partition commands, validation, grub-install; disk tools and the firmware are stubs
+# BIOS machines: offered rows, partition commands, validation, grub-install; disk tools and the firmware are stubs
 . "$D/bootloader.sh"
 efi_mode() { [ "$UEFI" = 1 ]; }
 ALLOW_BIOS=0; UEFI=0; ok "$(rule_offered | xargs)" S-10 "BIOS offers S-10 only"

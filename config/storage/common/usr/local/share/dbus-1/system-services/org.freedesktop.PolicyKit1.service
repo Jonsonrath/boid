@@ -1,6 +1,6 @@
 # Shadows /usr/share/dbus-1/system-services/org.freedesktop.PolicyKit1.service: a client asking for polkit before the runit polkitd owns the
 # name makes D-Bus activation start a second, unsupervised polkitd; the runit service then loops down/up because the name is taken
-# (fix round 2, polkitd flake). With this stub only the runit service starts polkitd; clients retry until it is up.
+# (seen as polkitd shown "down" now and then). With this stub only the runit service starts polkitd; clients retry until it is up.
 [D-BUS Service]
 Name=org.freedesktop.PolicyKit1
 Exec=/usr/bin/false

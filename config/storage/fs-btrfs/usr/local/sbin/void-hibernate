@@ -1,6 +1,6 @@
 #!/bin/bash
 # void-hibernate - toggle and verify hibernation on S-01 (encrypted Btrfs + swapfile + Limine). SHIPS DISABLED.
-# Hibernation must not be relied on until a REAL resume was verified on the real hardware (user decision). The installer
+# Hibernation must not be relied on until a REAL resume was verified on your hardware. The installer
 # prepared everything (the @swap subvolume with a NOCOW preallocated /swap/swapfile, resume_offset recorded); this script
 # only switches the wiring on/off:
 #   void-hibernate status    show state + consistency checks

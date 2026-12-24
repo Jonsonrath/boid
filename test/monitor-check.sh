@@ -1,5 +1,5 @@
 #!/bin/bash
-# Live-ISO monitor test at a chosen virtio-vga mode (hardware-agnostic monitor setup, fix round r8):
+# Live-ISO monitor test at a chosen virtio-vga mode (hardware-agnostic monitor setup):
 #   test/monitor-check.sh <ISO> <WxH> <outdir> [SCALE]
 # Boots the live ISO, waits for the Mango session, prints the generated monitor rules + wlr-randr, polkitd state and polkitd's log;
 # with SCALE it then writes monitors.auto.conf with that scale for every output and reloads Mango (exercises a scale > 1 on a real compositor,

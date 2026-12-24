@@ -34,8 +34,9 @@ shell, and, if you want it, a fully encrypted disk with snapshots you can go bac
 There is no ISO to download yet. To build one you need Linux with KVM, QEMU, OVMF, `xorriso`, `rsync` and about 150 GB of free disk. Everything is
 built inside a virtual machine, not on your own system.
 
+First [create the builder machine](docs/builder.md#once-create-the-builder); that is needed only once. Then:
+
 ```sh
-builder/create.sh              # once: make the builder machine
 builder/up.sh
 builder/build-pkg.sh <name>    # each package in pkgs/srcpkgs
 builder/sign-repo.sh           # makes your own signing key on first use

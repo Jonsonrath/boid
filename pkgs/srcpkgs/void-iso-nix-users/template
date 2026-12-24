@@ -1,5 +1,5 @@
 # Template file for 'void-iso-nix-users'
-# Void's `nix` creates nixbld1..nixbld9 only; the spec wants 32 build users. This adds nixbld10..32.
+# Void's `nix` creates nixbld1..nixbld9 only; 32 build users are wanted. This adds nixbld10..32.
 pkgname=void-iso-nix-users
 version=1
 revision=1

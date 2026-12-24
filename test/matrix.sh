@@ -1,5 +1,5 @@
 #!/bin/bash
-# The Stage 6 test matrix: one command, one ISO. Runs the cells (test/cell.sh) two at a time (test-vm + test-vm2, <=4 vCPU / 6 GiB each),
+# The test matrix: one command, one ISO. Runs the cells (test/cell.sh) two at a time (test-vm + test-vm2, <=4 vCPU / 6 GiB each),
 # writes <out>/<cell>/* and a dated results table <out>/matrix.md.
 #   test/matrix.sh <ISO> [--cells "<cell names, see test/cell.sh; default: all below>"] [--out docs/evidence/stage6/<tag>]
 # Needs: the builder VM stopped (it counts as a project VM; builder/down.sh), the package mirror (started here). BIOS cells run under SeaBIOS.

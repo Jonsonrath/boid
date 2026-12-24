@@ -1,13 +1,13 @@
 # Window overview
 
-A frosted-glass overview of every open window, on every tag and monitor, written in Quickshell. **Super+Tab** opens it on the focused monitor and pressing it again closes it. It looks like the layout picker because it uses the same `Theme.qml` (a symlink to `../layout-picker/Theme.qml`).
+A frosted-glass overview of every open window, on every tag and monitor, written in Quickshell. **Super+Tab** opens it on the focused monitor and pressing it again closes it. It looks like the layout picker because its `Theme.qml` is a copy of the picker's.
 
 ```
 overview/                 run in place: qs -p ~/.config/mango/overview
 ├── shell.qml             entry: dimmer, panel, header, grid, footer, keyboard handling
 ├── MangoClients.qml      MangoWC adapter: every mmsg call lives here, no visuals
 ├── WindowCard.qml        one window: snapshot, app icon and name, title, workspace badge
-└── Theme.qml -> ../layout-picker/Theme.qml
+└── Theme.qml             design tokens, the same as the layout picker's
 ```
 
 ## How it talks to Mango
@@ -56,7 +56,7 @@ A window on several tags (2+3) gets its own "Workspace 2+3" box.
 - Behind it, a separate full-screen layer (`mango-overview-dim`) darkens the screen by about 27%. It has `no_blur:1`, so the wallpaper and windows stay visible and sharp around the panel. It has an empty input region, so every click goes to the panel layer whichever of the two mango stacks on top.
 - The green comes from `focus_color` in `colors.conf` (matugen, follows the wallpaper). It marks the focused window's border, the selection ring and badges for tags on screen.
 - Cards keep each window's real aspect ratio inside a box shaped like the monitor. The grid picks the column count that gives the largest previews in about 85% of the screen, with cards between 120 and 380 px wide.
-- `MANGO_LAYOUTS_SOLID=1` and `MANGO_LAYOUTS_REDUCED_MOTION=1` work here too, because they live in the shared `Theme.qml`.
+- `MANGO_LAYOUTS_SOLID=1` and `MANGO_LAYOUTS_REDUCED_MOTION=1` work here too, because `Theme.qml` reads them.
 
 ## Multiple monitors
 The overview opens on the focused monitor and lists the windows of all monitors, sorted by monitor, then tag, then position. With more than one monitor, badges read `<output> · <tag>`. Picking a window on another monitor moves focus there.
@@ -64,15 +64,13 @@ The overview opens on the focused monitor and lists the windows of all monitors,
 ## Install
 Dependencies: `quickshell` (0.3+), `grim` (1.5+ for `-T`), `mmsg` (ships with mango), `flock` (util-linux), `pkill` (procps-ng).
 
-There's nothing to copy: the keybind runs the overview from there. After pulling:
+The keybind runs the overview from `~/.config/mango`. After changing the keybind:
 ```
 mmsg dispatch reload_config
 ```
 Try it without the keybind: `qs -p ~/.config/mango/overview`.
 
-On a machine where `~/.config/mango` is a copy and not a symlink, copy `overview/` and `layout-picker/` side by side, because the `Theme.qml` symlink points one folder up.
-
 ## Limitations
 - Previews are snapshots taken when the overview opens, not live video (see above).
 - Windows with no buffer (for example a minimised window on some clients) keep the app icon in place of a preview.
-- Tested on one 1727×1151 (scale 1.67) laptop panel, keyboard through wtype and mouse (hover, click, ×, middle click, wheel, click outside) through ydotool. Not tested on a second monitor.
+- Tested only on one 1727×1151 (scale 1.67) laptop panel, keyboard through wtype and mouse (hover, click, ×, middle click, wheel, click outside) through ydotool. Not tested on a second monitor.

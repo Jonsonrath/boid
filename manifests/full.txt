@@ -23,7 +23,7 @@ tesseract-ocr-eng
 yt-dlp
 chromium
 keepassxc
-# --- Framework hardware (D decisions 13): framework_tool + fwupd
+# --- Framework hardware: framework_tool + fwupd
 framework-system
 fwupd
 fwupd-efi
@@ -75,7 +75,7 @@ yq
 httpie
 tree-sitter-cli
 luarocks
-# --- containers and VMs (Addendum A: Distrobox + rootless Podman, Docker, QEMU/KVM + libvirt)
+# --- containers and VMs (Distrobox + rootless Podman, Docker, QEMU/KVM + libvirt)
 podman
 podman-compose
 crun
@@ -95,7 +95,7 @@ virt-viewer
 edk2-ovmf
 swtpm
 dnsmasq
-# --- Nix (D-S2-1, D-OQ12): nix + our nixbld10..32 users + nix-direnv; config in config/system/etc/nix/nix.conf
+# --- Nix: nix + our nixbld10..32 users + nix-direnv; config in config/system/etc/nix/nix.conf
 nix
 void-iso-nix-users
 nix-direnv

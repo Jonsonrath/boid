@@ -1,9 +1,9 @@
 # Profile MINIMAL (installed system). Flat list: one xbps package name per line; '#' starts a comment.
 # Full profile = minimal.txt + full.txt. Every name must resolve against the official Void repos or our signed
 # local repo (out/binpkgs, templates in pkgs/srcpkgs): verify with manifests/check.sh.
-# "ours" = custom template from Stage 2.
+# "ours" = custom template in pkgs/srcpkgs.
 
-# --- base system, kernel, firmware (D-OQ10: Void `linux` 6.18; linux-mainline stays the documented fallback)
+# --- base system, kernel, firmware (Void `linux`; linux-mainline is the fallback)
 base-system
 linux
 linux-firmware-amd
@@ -93,7 +93,7 @@ noto-fonts-emoji
 dejavu-fonts-ttf
 bibata-cursor-theme
 adwaita-icon-theme
-# --- apps (spec section 3: Firefox, Neovim; kitty + luciole added to Minimal so the desktop has a terminal/files, see D-S3-6)
+# --- apps (Firefox, Neovim; kitty + luciole so the desktop has a terminal and a file manager)
 firefox
 neovim
 kitty

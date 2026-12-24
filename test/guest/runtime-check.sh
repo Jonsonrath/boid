@@ -1,5 +1,5 @@
 #!/bin/bash
-# Guest-side runtime checks of an INSTALLED test system (Stage 6). Runs as root (sudo) from a seed cdrom; user checks go through runuser.
+# Guest-side runtime checks of an INSTALLED test system. Runs as root (sudo) from a seed cdrom; user checks go through runuser.
 #   runtime-check.sh <S-01|S-10> <user> live-tui|sys|launch|luciole|gui|runkit|verify [full|minimal]
 # Prints one line per check:  CHK|<name>|PASS|FAIL|SKIP|<detail, one line>   and a CHK_SUMMARY line at the end of each phase.
 CFG=$1; U=$2; PH=${3:-sys}; PROF=${4:-full}; UID_=$(id -u "$U"); P=pass; F=fail; N=0; NF=0
@@ -13,7 +13,7 @@ AU=/tmp/as_user   # a script (not a function) so that `timeout` can run it
 printf '#!/bin/bash\nexec runuser -u %s -- env $(cat %s 2>/dev/null) HOME=/home/%s "$@"\n' "$U" "$ENVF" "$U" > $AU; chmod 755 $AU
 sv_up() { sv status "/etc/runit/runsvdir/default/$1" 2>&1 | grep -q '^run:'; }
 svchk() { local o i; for i in 1 2 3 4; do o=$(sv status "/etc/runit/runsvdir/default/$1" 2>&1); case $o in run:*) break;; esac; sleep 3; done; case $o in run:*) res "svc-$1" PASS "$o";; *) res "svc-$1" FAIL "$o"; grep -ah "$1" /var/log/socklog/*/current 2>/dev/null | tail -n 4 | cut -c1-200 | sed "s/^/CHK_RAW|svc-$1-log|/";; esac; }
-polkit_sup() { # exactly one polkitd, child of the runit service (a D-Bus-activated orphan makes the service loop; fix round 2)
+polkit_sup() { # exactly one polkitd, child of the runit service (a D-Bus-activated orphan makes the service loop)
   local n pp p; n=$(pgrep -cx polkitd); pp=$(awk '/^PPid:/{print $2}' "/proc/$(pgrep -ox polkitd)/status" 2>/dev/null); p=$(cat "/proc/${pp:-0}/comm" 2>/dev/null)
   grep -q '^Exec=/usr/bin/false' /usr/local/share/dbus-1/system-services/org.freedesktop.PolicyKit1.service 2>/dev/null && [ "$n" = 1 ] && [ "$p" = runsv ] \
     && res polkitd-supervised PASS "1 polkitd under runsv; D-Bus activation stub present" || res polkitd-supervised FAIL "count=$n parent=${p:-none} stub=$(ls /usr/local/share/dbus-1/system-services/ 2>&1 | tr '\n' ' ')"; }
@@ -33,7 +33,7 @@ if [ "$PH" = sys ]; then
   chk user-reads-syslog runuser -u "$U" -- sh -c 'logger boid-check-$$; sleep 2; grep -h boid-check-$$ /var/log/socklog/everything/current'
   # firewall: default-deny inbound, sshd installed but off
   chk firewall-input-policy-drop sh -c "nft list chain inet filter input | grep -q 'policy drop' && nft list chain inet filter input | grep -c accept"
-  # r17: restarting or stopping the firewall service must not delete other programs' tables (Mullvad's lockdown, libvirt, podman)
+  # restarting or stopping the firewall service must not delete other programs' tables (Mullvad's lockdown, libvirt, podman)
   cat > /tmp/fw.sh <<'EOS'
 set -e; grep -q ^preserve=/etc/sv/nftables/finish /etc/xbps.d/21-boid-nftables.conf
 nft add table inet boidtest; sv restart nftables; sleep 2; nft list table inet boidtest >/dev/null; nft list chain inet filter input | grep -q 'policy drop'
@@ -67,8 +67,8 @@ EOS
   T=900 chk nix-flake-eval-python-devshell $AU nix --extra-experimental-features 'nix-command flakes' eval --raw "/home/$U/dev-shells/python#devShells.x86_64-linux.default.drvPath"
   fi
   # shell + editor
-  # zinit clones the zsh plugins from GitHub on the first interactive start (network needed, same behaviour as on the Fedora host): warm up, then check a normal start
-  # r11: offline first start in a throw-away HOME (curl/git see a dead proxy): zsh must start quietly without zinit
+  # zinit clones the zsh plugins from GitHub on the first interactive start (network needed): warm up, then check a normal start
+  # offline first start in a throw-away HOME (curl/git see a dead proxy): zsh must start quietly without zinit
   rm -rf /tmp/zoff; mkdir -p /tmp/zoff/.config; cp /home/$U/.zshrc /tmp/zoff/; cp -r /home/$U/.config/zsh /tmp/zoff/.config/ 2>/dev/null; chown -R $U /tmp/zoff
   timeout 120 $AU env HOME=/tmp/zoff https_proxy=http://127.0.0.1:9 TERM=dumb zsh -i -c 'echo ZOFF' > /tmp/zsh-off.log 2>&1 < /dev/null
   if grep -aq ZOFF /tmp/zsh-off.log && ! grep -aiE 'zinit|clone|fatal|rror|not found|No such' /tmp/zsh-off.log >/dev/null && [ ! -e /tmp/zoff/.local/share/zinit ]; then res zsh-offline-first-start PASS "quiet, no zinit installed offline"
@@ -80,10 +80,10 @@ EOS
   tr -d '\r' < /tmp/zsh-err.log | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | tr -cd '[:print:]\n' | grep -av 'OBJ:\|Receiving\|Resolving\|remote:' | tail -n 12 | sed 's/^/CHK_RAW|zsh-stderr|/' | cut -c1-200
   if grep -aq 'rando: function' /tmp/zsh-out.log && grep -aq ZSH_DONE /tmp/zsh-out.log && [ $zrc -eq 0 ] && ! grep -aiE 'error|not found|no such file|command not found|fatal' /tmp/zsh-err.log >/dev/null; then res zsh-interactive-rando PASS "$(tr -d '\r' < /tmp/zsh-out.log | tr '\n' ' ')"
   else res zsh-interactive-rando FAIL "rc=$zrc out=$(tr -d '\r' < /tmp/zsh-out.log | tr '\n' ' ') err=$(tr -d '\r' < /tmp/zsh-err.log | tr -cd '[:print:]' | grep -ao '[A-Za-z].*\(error\|not found\|fatal\|No such\).*' | head -c 300)"; fi
-  # item 5 (r10): zinit prints "compile plugin hook returned with 1" and similar to stdout/stderr, which the pattern above does not catch
+  # zinit prints "compile plugin hook returned with 1" and similar to stdout/stderr, which the pattern above does not catch
   if cat /tmp/zsh-warm-all.log /tmp/zsh-out.log /tmp/zsh-err.log 2>/dev/null | tr -cd '[:print:]\n' | grep -aB3 -E 'returned with|zinit: |ZINIT.*(rror|ailed)' | grep -avE 'OBJ:|Receiving|Resolving' > /tmp/zsh-zinit-err.txt; then res zsh-no-zinit-errors FAIL "$(head -c 300 /tmp/zsh-zinit-err.txt)"
   else res zsh-no-zinit-errors PASS "no zinit hook/plugin errors in the warm-up and normal starts"; fi
-  # item 4 (r10): a pre-seeded system connection autoconnects at boot with no user logged in; one limited to a user that is not logged in does not
+  # a pre-seeded system connection autoconnects at boot with no user logged in; one limited to a user that is not logged in does not
   # (the mechanism behind the lost Wi-Fi: live-user `permissions=user:...;`; the installer strips it). veth pair because a VM has no radio.
   nmseed() { printf '[connection]\nid=%s\nuuid=%s\ntype=ethernet\ninterface-name=%s\nautoconnect=true\n%s\n[ethernet]\n[ipv4]\nmethod=manual\naddress1=%s/24\n[ipv6]\nmethod=disabled\n' "$1" "$2" "$1" "$3" "$4" > /etc/NetworkManager/system-connections/$1.nmconnection; chmod 600 /etc/NetworkManager/system-connections/$1.nmconnection; }
   nmseed vtok 7a1f0000-0000-4000-8000-0000000000a1 "" 192.0.2.1; nmseed vtperm 7a1f0000-0000-4000-8000-0000000000a2 "permissions=user:nosuchuser:;" 192.0.2.2
@@ -93,19 +93,19 @@ EOS
   [ "$okc" = vtok:connected ] && res nm-autoconnect-preseeded PASS "system keyfile profile autoconnected without a user session ($okc)" || res nm-autoconnect-preseeded FAIL "$okc"
   [ "$pc" != vtperm:connected ] && res nm-permissions-profile-control PASS "profile limited to another user did NOT autoconnect ($pc): why the installer strips permissions=" || res nm-permissions-profile-control FAIL "$pc"
   for d in vtok vtperm; do nmcli connection delete $d >/dev/null 2>&1; ip link del $d 2>/dev/null; done
-  # item 4 (r10), installer copy of live network profiles (cell s01-min seeds a FAKE Wi-Fi profile + iwd network in the live session, COPY_NETWORK=yes)
+  # installer copy of live network profiles (cell s01-min seeds a FAKE Wi-Fi profile + iwd network in the live session, COPY_NETWORK=yes)
   nf=/etc/NetworkManager/system-connections/voidfake.nmconnection
   if [ -f $nf ]; then
     [ "$(stat -c '%U:%a' $nf)" = root:600 ] && ! grep -qE '^(permissions|interface-name)=' $nf && grep -q '^psk-flags=0' $nf && [ "$(stat -c '%U:%a' /var/lib/iwd/voidfake.psk 2>/dev/null)" = root:600 ] \
       && res netcopy-sanitized PASS "NM profile root 0600, permissions=/interface-name= stripped, psk-flags=0; iwd known network copied root 0600" || res netcopy-sanitized FAIL "$(stat -c '%U:%a' $nf) $(grep -E '^(permissions|interface-name|psk-flags)=' $nf | tr '\n' ' ') iwd=$(stat -c '%U:%a' /var/lib/iwd/voidfake.psk 2>&1)"
     rm -f $nf /var/lib/iwd/voidfake.psk; nmcli connection reload 2>/dev/null
   else res netcopy-sanitized SKIP "no seeded profile in this cell"; fi
-  # item 3 (r10): the greeter starts through the wrapper that aligns its scale with the Mango session
+  # the greeter starts through the wrapper that aligns its scale with the Mango session
   if [ -e /etc/runit/runsvdir/default/greetd ]; then
   grep -q '^command = "/usr/local/bin/void-greeter-session"' /etc/greetd/config.toml && [ -x /usr/local/bin/void-greeter-session ] && res greeter-wrapper PASS "greetd command = void-greeter-session" || res greeter-wrapper FAIL "$(grep command /etc/greetd/config.toml)"
   res greeter-scales INFO "$(grep -A3 'void-iso-auto-begin' /var/lib/noctalia-greeter/sync.toml 2>/dev/null | grep scales) | $(grep -aiE 'scale|mode' /tmp/noctalia-greeter.log 2>/dev/null | head -4 | tr '\n' ' ')"
   else res greeter-wrapper SKIP "no greetd in this image"; fi
-  # item 2 (r10): zramen is quiet (its INFO "Continuing without any backing device" was the boot message)
+  # zramen is quiet (its INFO "Continuing without any backing device" was the boot message)
   chk zramen-quiet sh -c "grep -q '^export ZRAMEN_QUIET=1' /etc/sv/zramen/conf && swapon --show | grep -c zram"
   W=400 T=300 chk nvim-headless $AU sh -c '</dev/null nvim --headless "+lua io.write(vim.version().major..\".\"..vim.version().minor)" +qa 2>&1; echo'
   chk kitty-version kitty --version
@@ -118,7 +118,7 @@ EOS
     [ "$(command -v xbps-install)" = /usr/local/sbin/xbps-install ] && res shim-first-in-path PASS "xbps-install -> /usr/local/sbin (sudo secure_path)" || res shim-first-in-path FAIL "$(command -v xbps-install)"
     chk rollback-tool sh -c "ls -l /usr/local/sbin/void-rollback /usr/local/sbin/void-boot-sync && void-rollback 2>&1 | head -3; true"
     chk snapper-baseline sh -c "snapper -c root list | grep -c 'installer baseline'"
-    # item 6 (r10): a no-op update must not take a snapshot (through the shim, with the real repository)
+    # a no-op update must not take a snapshot (through the shim, with the real repository)
     pend=$(/usr/bin/xbps-install -n -Su 2>/dev/null | awk '$2 ~ /^(install|update|remove|reinstall|configure|download|hold)$/' | wc -l)
     if [ "$pend" = 0 ]; then n1=$(snapper --no-dbus -c root list | wc -l); so=$(T=300 timeout 300 /usr/local/sbin/xbps-install -Su -y 2>&1); n2=$(snapper --no-dbus -c root list | wc -l)
       case $so in *"no snapshot taken"*) [ "$n1" = "$n2" ] && res shim-no-snapshot-on-noop PASS "'nothing to update, no snapshot taken'; snapshots $n1 -> $n2" || res shim-no-snapshot-on-noop FAIL "message but snapshots $n1 -> $n2";; *) res shim-no-snapshot-on-noop FAIL "no 'no snapshot taken' message: $so";; esac
@@ -204,7 +204,7 @@ if [ "$PH" = runkit ]; then   # Full profile: runkit in all three forms: command
   o=$($AU runkit doctor 2>&1); rc=$?; [ $rc -le 1 ] && ! echo "$o" | grep -q "^Error" && res runkit-doctor PASS "rc=$rc $o" || res runkit-doctor FAIL "rc=$rc $o"
   for x in "runkit-helper runkit runkit.manage" "runkit-snapshot-helper runkit.snapshots runkit.snapshots"; do set -- $x   # root helpers of the GUI: not setuid, password every time
     chk $1 sh -c '[ "$(stat -c "%U:%G %a" /usr/libexec/$1)" = "root:root 755" ] && [ "$(stat -c "%U:%G %a" /usr/share/polkit-1/actions/io.github.jonsonrath.$2.policy)" = "root:root 644" ] && pkaction --action-id io.github.jonsonrath.$3 --verbose | grep -E "implicit active: +auth_admin$"' - $x; done
-  T=300 chk runkit-state-matches-sv python3 /mnt/seed/runkit-state.py $AU runkit list --json   # r18: the normal user sees real states and PIDs
+  T=300 chk runkit-state-matches-sv python3 /mnt/seed/runkit-state.py $AU runkit list --json   # the normal user sees real states and PIDs
   chk runkit-refuses-root sh -c '! runkit list 2>/dev/null'
   # drop folder: a made-up CSV put there is encrypted by the user service, the CSV is gone and the value is readable only through sops
   R=/home/$U/drop-check; $AU secrets-drop setup $R > /tmp/drop.log 2>&1; sleep 9
@@ -228,7 +228,7 @@ if [ "$PH" = verify ]; then   # after the screenshot: still alive? then close th
   o=$($AU sv status $s 2>&1); p=$(cat $s/supervise/pid 2>/dev/null)
   case $o in run:*) grep -qz '^DBUS_SESSION_BUS_ADDRESS=' "/proc/$p/environ" && res user-services PASS "$o" || res user-services FAIL "no session bus: $o";; *) res user-services FAIL "$o; $(pgrep -u "$U" -a runsvdir)";; esac
   $AU sh -c "sv down $s; rm -rf $s"
-  # r17: the panel comes back after a crash, and a deleted mango config is put back by mango-session
+  # the panel comes back after a crash, and a deleted mango config is put back by mango-session
   p=$(pgrep -u "$U" -x noctalia | head -1); pkill -SEGV -u "$U" -x noctalia; sleep 7; n=$(pgrep -u "$U" -x noctalia | head -1)
   [ -n "$n" ] && [ "$n" != "$p" ] && res panel-restarts-after-crash PASS "pid $p -> $n" || res panel-restarts-after-crash FAIL "before ${p:-none}, after ${n:-none}"
   echo "CHK_SUMMARY|verify|$N|$NF"

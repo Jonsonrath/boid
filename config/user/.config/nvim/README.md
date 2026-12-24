@@ -154,9 +154,7 @@ import settings belong in that project's `.qmlls.ini`, not in this global
 Neovim configuration.
 
 On save, `qmlformat` is used when it is on `PATH`; otherwise formatting falls
-back to `qmlls`. Fedora's Qt tool is available at
-`/usr/lib64/qt6/bin/qmlformat` on this machine, but this configuration does not
-change your system or `PATH` automatically.
+back to `qmlls`. This configuration does not change your system or `PATH`.
 
 ## Go
 
@@ -231,11 +229,7 @@ Git signs are always sufficient for basic work; LazyGit is an optional extra.
 Required for the full search and Go experience: Neovim 0.12+, Go, `git`,
 `ripgrep`, and `fd`. `gopls` is installed by Mason on first use.
 
-Recommended optional tools on Fedora:
-
-```bash
-sudo dnf install golang-x-tools-goimports golangci-lint delve lazygit
-```
+Recommended optional tools: `goimports`, `golangci-lint`, `delve` and `lazygit`.
 
 Nothing in this configuration runs `sudo` or installs system packages. Missing
 `goimports`, `golangci-lint`, `dlv`, or `lazygit` is handled gracefully.

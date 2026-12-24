@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# desktop.sh - desktop/session configuration from the Stage 3 overlay (apply.sh) and the greeter.
+# desktop.sh - desktop/session configuration from config/ (apply.sh) and the greeter.
 desktop_apply() {
   command -v rsync >/dev/null || die "rsync is required by config/system/apply.sh"
   run bash "$INSTALLER_ROOT/config/system/apply.sh" "$MNT" "$PROFILE" "$USERNAME"

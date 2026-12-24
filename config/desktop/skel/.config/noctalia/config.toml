@@ -1,9 +1,6 @@
-# Noctalia base config for the void-iso desktop.
-# Migrated from the Fedora GUI-state file ~/.local/state/noctalia/settings.toml (config_version 20).
-# Adapted: only the laptop-panel desktop/lockscreen widgets kept (external-monitor ones dropped); desktop widgets have no
-# `output`, so they appear on the first monitor of any machine and scale with its logical size (placement_* = 1728x1152 reference), wallpapers point at the
-# bundled /usr/share/backgrounds/void-iso, the Hyprland-only plugins (hypr-layout-switcher, hypr-submap,
-# hyprland-visual-editor, special-workspaces) are not enabled, keybind-cheatsheet reads Mango, no personal avatar.
+# Noctalia base config for the Boid desktop.
+# Desktop widgets have no `output`, so they appear on the first monitor of any machine and scale with its logical size (placement_* = 1728x1152 reference), wallpapers are read from
+# /usr/share/backgrounds/void-iso, keybind-cheatsheet reads Mango.
 # Lives in ~/.config/noctalia/ (hand-written layer); GUI changes are stored by Noctalia in ~/.local/state/noctalia/settings.toml.
 
 [accessibility]

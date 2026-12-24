@@ -1,5 +1,5 @@
 #!/bin/bash
-# Forces the polkitd D-Bus-activation race (fix round 2): runit's polkitd is stopped, a client asks for org.freedesktop.PolicyKit1
+# Forces the polkitd D-Bus-activation race: runit's polkitd is stopped, a client asks for org.freedesktop.PolicyKit1
 # (D-Bus activation starts a second, unsupervised polkitd), then runit's polkitd is started again. Without the activation stub the
 # runit service loops down/up because the name is taken; with the stub only the runit copy runs. Prints PROBE_FAIL on the bad result.
 echo PROBE_UPTIME; S=/etc/runit/runsvdir/default/polkitd

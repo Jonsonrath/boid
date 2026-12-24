@@ -1,6 +1,4 @@
-# Migrated from the Fedora ~/.gitconfig. The two [credential] helper sections
-# (`!/usr/bin/gh auth git-credential`) were dropped: they depend on a gh login. After
-# `gh auth login` run `gh auth setup-git` to re-create them. No tokens live in this file.
+# No credential helpers here: after `gh auth login` run `gh auth setup-git`. No tokens live in this file.
 [filter "lfs"]
 	process = git-lfs filter-process
 	required = true

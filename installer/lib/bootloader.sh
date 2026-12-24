@@ -75,13 +75,13 @@ bl_grub_install() {
   BOOT_TOUCHED=1
   run chroot "$MNT" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Boid --removable --no-nvram --recheck
   efi_mode && run_try chroot "$MNT" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Boid --recheck || true
-  # BIOS machines (D-BIOS-1)
+  # BIOS machines
   if ! disk_has_bios_boot "$DISK"; then
     bios_boot_optional || die "no BIOS boot partition found on $DISK: GRUB for BIOS cannot be installed"
     log "$DISK has no BIOS boot partition: GRUB for UEFI only"; return 0
   fi
   run chroot "$MNT" grub-install --target=i386-pc --recheck "$DISK"
-  # some old firmware ignores a GPT disk without an active protective MBR entry; the UEFI spec wants it unset (D-BIOS-1)
+  # some old firmware ignores a GPT disk without an active protective MBR entry; the UEFI spec wants it unset
   efi_mode || run_try parted -s "$DISK" disk_set pmbr_boot on || ui_warn "could not mark the protective MBR entry active: some old BIOSes will not start this disk"
 }
 bl_grub_finalize() { crun grub-mkconfig -o /boot/grub/grub.cfg; }

@@ -6,7 +6,7 @@ DISK=$VM_DIR/builder.qcow2
 [ -f "$DISK" ] || die "no builder disk; run builder/create.sh first"
 require_no_vm
 rm -f "$VM_DIR/builder.pid" "$VM_DIR/builder.serial.sock"
-# BUILDER_TEST_DISK=vm/x.qcow2 attaches a second, throwaway qcow2 (never a host disk) as /dev/vdb: the installer's target (Stage 4)
+# BUILDER_TEST_DISK=vm/x.qcow2 attaches a second, throwaway qcow2 (never a host disk) as /dev/vdb: the installer's target
 EXTRA=(); [ -n "${BUILDER_TEST_DISK:-}" ] && { case $BUILDER_TEST_DISK in *.qcow2) ;; *) die "test disk must be a qcow2 file";; esac
   [ -f "$BUILDER_TEST_DISK" ] || die "no such test disk $BUILDER_TEST_DISK"; EXTRA=(-drive file="$BUILDER_TEST_DISK",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=testdisk); }
 qemu-system-x86_64 -enable-kvm -cpu host -smp "$BUILDER_CPUS" -m "$BUILDER_RAM" \

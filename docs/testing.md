@@ -1,70 +1,74 @@
-# Testing harness (test/)
+# Tests
 
-`test/run-iso.sh` boots an ISO or an installed disk in QEMU + KVM + OVMF (UEFI, q35, 4M OVMF pair from
-`/usr/share/edk2/ovmf/`), headless, user-mode networking (ssh forwarded to 127.0.0.1:2223 only), and writes everything
-to `test/logs/<timestamp>-<name>/` (gitignored):
+Most tests boot a virtual machine. Run them from a clone of the repository, not from a git worktree: a long path exceeds the limit for
+QEMU's socket names. What has been run so far, and what has not, is in [install-guide.md](install-guide.md), "What has been tested".
 
-| file | content |
+## Unit tests (no virtual machine)
+| Command | What it checks |
 |---|---|
-| `serial.log` | guest serial console (`-serial`); needs `console=ttyS0` on the guest kernel cmdline |
-| `screen-NNN.png`, `final.png` | QMP `screendump` (PNG) every ~30 s and at the end |
-| `final-ocr.txt` | tesseract OCR of the final screen (when `--ocr` is used) |
-| `OVMF_VARS.qcow2` | per-run copy of the UEFI variable store (NVRAM never shared between runs) |
-| `disk.qcow2` / `overlay.qcow2` | disposable target disk (`--iso`) or throwaway overlay over an installed disk (`--disk`) |
-| `qmp.sock`, `qemu.pid`, `cmdline.txt`, `qemu.log`, `result.txt` | control socket, pid, exact command line, stderr, verdict |
+| `test/installer-input-test.sh` | the installer's checks of your answers, menus, confirmation, BIOS handling |
+| `test/netcopy-test.sh` | copying the live system's network profiles to the installed system |
+| `test/netwizard-test.sh` | the Wi-Fi step, against a stand-in `nmcli` |
+| `test/secrets-drop-test.sh` | `secrets-drop` with made-up data, in a Void container (needs podman) |
+| `test/mirror.py --selftest` | the package cache below |
+| `manifests/gen.sh --check` | the generated package lists are up to date |
 
-```
-test/run-iso.sh --iso out/iso/<iso> --name stock --timeout 300 --ocr 'login:'      # screen-based check
-test/run-iso.sh --iso out/iso/<serial-iso> --expect 'login:'                        # serial-based check
-test/run-iso.sh --disk vm/installed.qcow2 --expect 'login:' --timeout 240           # installed system (later stages)
-```
-Exit code 0 = success pattern seen before the timeout. `test/qmp.py SOCK screendump F.png | send-key KEY... | quit` is a
-stdlib QMP client for ad-hoc interaction (e.g. driving a TUI installer with `send-key`).
+## Booting an ISO or a disk
+`test/run-iso.sh` boots an ISO or an installed disk in QEMU with KVM, headless, with user-mode networking: UEFI (OVMF) by default,
+SeaBIOS with `--bios`, the ISO as a USB stick with `--usb`. It writes everything to `test/logs/<time>-<name>/` (ignored by git):
 
-Guarantees: lock file `state/locks/test-vm.lock` (PID + start time); refuses to start if two project VMs are already alive (max 2 since Stage 5: builder-vm, test-vm, test-vm2; each <=4 vCPU/6 GiB) or if its own lock name is in use; nothing from the host is shared with the guest (no virtfs, no raw devices).
-
-- `test/runkit-shots.sh <S-10 full install run> <secrets-env> <out> [check-only]`: `runkit list` against `sv status` and screenshots of runkit's screens on an overlay of an installed disk. `test/wifi-list-test.sh <ISO> <out>`: the installer's Wi-Fi picker on the live ISO with a stand-in `nmcli`.
-- `test/boid-init-test.sh <install-run-dir> <secrets-env> <out> [--lock test-vm2 --ssh-port 2224]`: the `boid` package from `out/binpkgs` on an overlay of a fresh install: `init --yes` (sudo asks for the password), `check`, `diff` empty; a group added by hand is the only change reported, and `diff` is empty after removing it; reboot, desktop login, `diff` empty again; Neovim file type with an empty and with the shipped config. Results: `docs/evidence/boid/stage1/<cell>/`.
-- `test/unlock-screen-test.sh <install-run-dir> <secrets-env>`: the S-01 unlock screen (wrong/right passphrase, snapshot and rescue entries, serial console, broken and missing script, 2256x1504) on overlays of an installed disk; writes `docs/evidence/unlock-screen/`.
-
-## quicktest (github.com/quickemu-project/quicktest, MIT, commit 5eaf1c4)
-Reviewed read-only (cloned into the gitignored `vm/untrusted/`, never executed). It is a ~990 line Bash driver on top of
-**quickemu/quickget** (not installed, and installing it would modify the Fedora host): it downloads distro ISOs with quickget,
-boots them through quickemu, types keys through the QEMU HMP monitor (`sendkey`), grabs `screendump`s and runs ImageMagick +
-tesseract OCR to wait for expected text (`qt_wait_for_text`), timing out with exit 99. It cannot take a raw QEMU command line
-(only quickemu `.conf` files), so a custom UEFI/OVMF per-run-VARS/QMP setup, and our "installed disk" scenario, do not fit.
-**Decision:** not integrated. Our own harness covers boot + screenshots + serial + OCR; we borrow quicktest's ideas
-(screendump -> negate -> tesseract text polling, scripted sendkey sequences) and use the same OCR tools (tesseract and
-ImageMagick are already on the host). Revisit if we want its testcase format for the installer TUI.
-
-## Stage 5 additions
-- `test/run-iso.sh`: `--lock test-vm|test-vm2` + `--ssh-port` (two VMs at most, 4 vCPU / 6 GiB each), `--seed ISO` (second read-only cdrom), `--vars FILE` (start from a copy of another run's OVMF VARS: used to boot an installed disk with the NVRAM entry the installer wrote), `--extra-disk RAW` (xbps cache through a qcow2 overlay), the serial console is now a unix socket (`serial.sock`, also logged to `serial.log`), the target disk has `serial=target`.
-- `test/live-install.sh ISO S-01|S-10 full|minimal NAME`: unattended install from the live ISO (secrets on a seed cdrom, read through fd 3; serial login with `builder/serial_drive.py`).
-- `test/wizard-s10.sh ISO NAME`: the interactive wizard through QMP keystrokes (needs `--disk-size 40G`).
-- `builder/serial_drive.py`: env `SD_USER`/`SD_PASS_FILE`/`SD_SUDO=1` (log into an installed system as the test user and `sudo -v` with the random test password from the gitignored file), `SD_INTR=1` (interrupt a command left by an earlier driver). Prompt detection is `bash...# ` only (the MOTD banner ends in `#`).
-- `test/qmp.py type us|de`: letters, digits and `- _ . /` on both layouts (the Mango session uses the German layout, the live console `us`).
-
-## Stage 6: the repeatable matrix
-One command runs everything for a given ISO (the `bios-*` cells use SeaBIOS; first run on r19, `docs/evidence/bios/`):
-```
-builder/down.sh                                   # the builder counts as a project VM; the matrix uses both slots (test-vm + test-vm2)
-test/matrix.sh out/iso/<iso> [--cells "live s01-full ... bios-s10-min"] [--out docs/evidence/stage6/<tag>]
-```
-It starts the package mirror, runs the cells two at a time (`test/cell.sh`) and writes `<out>/matrix.md` (ISO path, size, sha256, one row per cell) plus `<out>/<cell>/` (`result.env`, `runtime-check.txt`, `failures.txt`, `install.log`, `efibootmgr-install.txt`, screenshots). Run directories stay in `test/logs/` (gitignored).
-
-| piece | job |
+| File | Content |
 |---|---|
-| `test/matrix.sh` | scheduling (2 slots), table, ISO sha |
-| `test/cell.sh <iso> <cell> <lock> <port> <out>` | one cell: install (or boot the live ISO) -> clean poweroff -> boot the installed disk with the install run's OVMF VARS (NVRAM entry) -> greeter screenshot -> password typed through QMP -> `launch`/`luciole`/`verify`/`sys` check phases over the serial console -> poweroff |
-| `test/live-install.sh` | unattended install from the live ISO (reused, now adds the mirror automatically) |
-| `test/wizard.sh <iso> <name> --config S-10\|S-01 --mode auto\|manual` | the interactive gum wizard through QMP keystrokes (S-01 includes the LUKS passphrase prompts; `manual` drives cfdisk via `test/cfdisk-keys.sh`) |
-| `test/guest/runtime-check.sh` | guest-side checks, one `CHK\|name\|PASS\|FAIL\|SKIP\|detail` line each (delivered on a seed cdrom `VOIDSEED`, no ssh, nothing disabled for the test: sshd stays off, nftables stays on) |
-| `test/mirror.sh` + `test/mirror.py` | package mirror for the tests (below) |
-| `test/grub-pick.sh`, `run-iso.sh --usb` | pick a GRUB entry of the live ISO by OCR + QMP keys; present the ISO as a USB stick |
+| `serial.log`, `serial.sock` | the guest's serial console; needs `console=ttyS0` on the guest's kernel command line |
+| `screen-NNN.png`, `final.png` | screenshots, about every 30 s and at the end |
+| `final-ocr.txt` | text recognised on the last screen (with `--ocr`) |
+| `OVMF_VARS.qcow2` | this run's copy of the UEFI settings |
+| `disk.qcow2` / `overlay.qcow2` | a throwaway target disk (`--iso`), or a throwaway layer over an installed disk (`--disk`) |
+| `qmp.sock`, `qemu.pid`, `cmdline.txt`, `qemu.log`, `result.txt` | control socket, process id, command line, errors, verdict |
 
-### Package mirror (test accelerator)
-`test/mirror.sh start` runs a pull-through caching proxy of `repo-default.voidlinux.org/current` on `127.0.0.1:8099` (stdlib Python, cache in the gitignored `vm/mirror/`). Guests reach it as `http://10.0.2.2:8099/current` (SLIRP host address); `test/live-install.sh` adds `REPO_OFFICIAL=` to the answers when it is running. Package files are immutable and cached forever, `*-repodata` is refreshed after 6 h. `test/mirror.sh seed` imports the files of an older xbps cache image (`vm/xcache.img`) once. The installer does **not** persist a `10.0.2.2` mirror into the installed system's `/etc/xbps.d` (`system_xbps_conf`). A real install uses the official mirror plus the embedded local repo, untouched. The interactive wizard has no mirror knob and therefore uses the official mirror (Minimal only). `test/mirror.py --selftest` checks fill, offline hit, Range and 404/traversal.
+```
+test/run-iso.sh --iso out/iso/<iso> --name boot --timeout 300 --ocr 'Keyboard layout'
+test/run-iso.sh --iso out/iso/<iso> --expect 'login:'
+test/run-iso.sh --disk <installed disk> --expect 'login:' --timeout 240
+```
+Exit code 0 means the pattern appeared in time. `test/qmp.py SOCK screendump F.png | send-key KEY... | type us|de | quit` controls a running
+machine, for example to drive the installer. All options are listed at the top of `test/run-iso.sh`.
 
-### Stage 6 result
-Final run of `test/matrix.sh` on ISO `void-iso-live-x86_64-20261221-r7.iso` (sha256 `5b1d8c1d...403d78`): live, S-01 Full, S-10 Full, S-01 Minimal, S-10 Minimal, wizard S-01 Minimal (LUKS prompts), wizard S-10 Minimal with cfdisk: all PASS, 0 failed checks (`docs/evidence/stage6/r7/matrix.md`). `s01-full` was run a second time on its own because the first attempt (`FAIL-no-vm`) found the test-vm slot held by a leftover debug VM of mine; the table shows the rerun. The wizard cells are judged on screen (no serial console and no runtime-check suite in wizard installs).
-Evidence hygiene: `mullvad status` prints the public IP; `runtime-check.sh` now masks IPv4/IPv6 (`x.x.x.x`) and the committed evidence was masked by sed. Raw run logs under `test/logs/` (gitignored) still contain it.
+At most two project virtual machines run at once (lock files in `state/locks/`), each with up to 4 CPU cores and 6 GiB of RAM.
+
+## Installing in a virtual machine
+| Command | What it does |
+|---|---|
+| `test/live-install.sh <ISO> S-01\|S-10 full\|minimal <name>` | unattended install from the live ISO; random test passwords are passed on a read-only CD and never over the serial console |
+| `test/wizard.sh <ISO> <name> --config S-10\|S-01 --mode auto\|manual` | the interactive installer, driven by keystrokes (`manual` partitions with cfdisk) |
+| `test/install-in-builder.sh S-01\|S-10 full\|minimal <name>` | run the installer inside the builder against a throwaway disk |
+| `test/target-shell.sh`, `test/prep-ssh.sh`, `test/vmssh.sh`, `test/vmroot.sh` | open an installed test disk, enable ssh on it (test disks only), run commands in it |
+
+Boot the result with `test/run-iso.sh --disk <run>/disk.qcow2 --vars <run>/OVMF_VARS.qcow2 --luks-secret vm/secrets/<name>.env --layout de`,
+so that the boot entry written by the installer is the one that starts.
+
+## The test matrix
+```
+builder/down.sh                       # the builder counts as one of the two machines
+test/matrix.sh out/iso/<iso> [--cells "live s01-full ..."] [--out <folder>]
+```
+It runs every case (live system; S-01 and S-10, Full and Minimal; the interactive installer; the same without UEFI), two at a time, and
+writes `<folder>/matrix.md` with the ISO's checksum, plus logs and screenshots per case. Each case installs, powers off, boots the installed
+disk, logs in at the greeter and runs `test/guest/runtime-check.sh`, which prints one `CHK|name|PASS/FAIL/SKIP|detail` line per check.
+Nothing is switched off for the test. The interactive cases are judged by the screen only.
+
+`test/mirror.sh start` runs a caching proxy of the official package mirror on `127.0.0.1:8099`, which makes repeated installs much faster.
+Test installs use it when it is running; it is never written into the installed system.
+
+Run logs under `test/logs/` can contain your public IP address (`mullvad status` prints it); the runtime checks mask it in their own output.
+
+## Single subjects
+| Command | What it checks |
+|---|---|
+| `test/limine-update-test.sh` | an update of Limine reaches the EFI partition and the system still boots |
+| `test/unlock-screen-test.sh <install run> <secrets file>` | the disk unlock screen: wrong and right passphrase, snapshot and rescue entries, serial console, a broken script |
+| `test/secrets-test.sh` | the sops + age scripts on an installed system ([secrets.md](secrets.md)) |
+| `test/monitor-check.sh <ISO> <width>x<height> <folder>` | monitor setup at a given screen size |
+| `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
+| `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
+| `test/runkit-shots.sh`, `test/boid-init-test.sh` | `runkit` and `boid` on an installed disk (need those packages) |

@@ -1,5 +1,5 @@
 #!/bin/bash
-# build-live-iso.sh : build the live-desktop ISO in the builder (iso/build-live.sh, mklive.sh -x iso/postsetup.sh), copy it to
+# build-live-iso.sh : build the live ISO in the builder (iso/build-live.sh, mklive.sh -x iso/postsetup.sh), copy it to
 # out/iso/ and write the .sha256. The builder must be running; never run two ISO builds at once (lock: state/locks/iso-build.lock).
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"

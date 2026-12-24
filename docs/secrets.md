@@ -1,9 +1,8 @@
-# Secret management for the Nix environment (GitHub issue #1)
+# Encrypted secrets with sops and age
 
-Status: optional, personal use. From ISO r16 the **Full** profile has `sops`, `age` and the scripts of `secrets/bin` in `/usr/local/bin` (D-SEC-1).
-The ISO contains **no key and no secret**, and nothing runs until you call `secrets-drop setup`. The scripts live in `secrets/`
-of this repository; the encrypted files live in **your own private configuration repository**.
-Everything here was tested with fake data only (section 10). The real Firefox export is handled by you alone (section 8).
+Optional. The **Full** profile has `sops`, `age` and the scripts of `secrets/bin` in `/usr/local/bin`. The ISO contains **no key and no
+secret**, and nothing runs until you call `secrets-drop setup`. The scripts are in `secrets/`; your encrypted files live in **your own private
+repository**. Everything here was tested with made-up data only (section 10).
 
 ## 0. The short way: a drop folder
 
@@ -21,22 +20,23 @@ From then on, put a CSV into `~/private-config/drop`. A few seconds later a noti
 - File names stay readable in git, only the contents are encrypted. Nothing is committed or pushed for you.
 - **Back up the key (section 4) before you rely on it.** Without the key nobody can read the files.
 
-It runs as your own service (`runkit new`, see `config-migration.md`); its log, with file names but no values, is in `~/.config/service/secrets-drop/log/main`.
-To stop using it: `sv down ~/.config/service/secrets-drop` and delete that folder. Test with made-up data: `test/secrets-drop-test.sh` (container, about a minute); by hand on an installed desktop: [Firefox save dialog](evidence/secrets/drop/save-dialog.png), [moved into the folder](evidence/secrets/drop/moved-into-folder.png).
+It runs as your own service (`runkit new`; `runkit` is Boid's service manager); its log, with file names but no values, is in `~/.config/service/secrets-drop/log/main`.
+`runkit` may be missing (a public ISO does not include it yet). Then `setup` stops with an error at its last step, after everything else is done:
+run `secrets-drop watch ~/private-config` in a terminal while you use the folder.
+To stop using it: `sv down ~/.config/service/secrets-drop` and delete that folder. Test with made-up data: `test/secrets-drop-test.sh` (in a container, about a minute).
 
-## 1. Recommendation
+## 1. Why plain sops and age
 
-**Plain `sops` + `age` as command-line tools** (Void packages `sops` 3.13.3_1 and `age` 1.4.0_1, both binary-verified in the main repo:
-`research/void-index.tsv`), driven by five small scripts in `secrets/bin/`. Nix is optional glue only: a flake dev shell
+**Plain `sops` + `age` as command-line tools** (Void packages `sops` 3.13.3_1 and `age` 1.4.0_1, both in Void's main repository), driven by small scripts in `secrets/bin/`. Nix is optional glue only: a flake dev shell
 (`secrets/flake.nix`) can provide the same tools, and project dev shells consume secrets at run time with `sops exec-env`.
 No Home Manager, no NixOS module, no systemd.
 
-Why not the Nix-integrated tools (compatibility evidence, read from upstream source on 2026-12-21, not run here):
+Why not the Nix-integrated tools (read from their sources, not run):
 
 | | sops + age CLI (recommended) | sops-nix | agenix |
 |---|---|---|---|
 | Works on Void/runit, non-NixOS | yes (tested, section 10) | system module is NixOS-only. The Home Manager module starts a **`systemd.user.services.sops-nix`** unit (`modules/home-manager/sops.nix:409`; README: "requires systemd/user ... rather than an activation script"). No systemd user manager on Void | system module NixOS-only. Home Manager module `age-home.nix:264`: **`systemd.user.services.agenix`** (launchd on macOS). Same blocker |
-| Needs Home Manager | no | yes (standalone HM, not packaged on Void: absent from `research/void-index.tsv`) | yes |
+| Needs Home Manager | no | yes (standalone Home Manager, not packaged by Void) | yes |
 | Runtime decrypt dir | `$XDG_RUNTIME_DIR/secrets` (our `secrets-unlock`) | `$XDG_RUNTIME_DIR/secrets.d` | `$XDG_RUNTIME_DIR/agenix` |
 | Secrets in /nix/store | never (Nix never sees them) | only ciphertext, if the encrypted file is a flake input | only ciphertext (`.age` files are copied into the store by design) |
 | File format | sops JSON/YAML/dotenv: keys readable, values encrypted, per-value MAC, partial diffs | sops | whole-file age blobs, rules in `secrets.nix` (needs Nix evaluation) |
@@ -51,7 +51,7 @@ If Home Manager is ever adopted for other reasons, the sops files below stay val
 ## 2. Layout
 
 ```
-this repo   secrets/bin/secrets-init  secrets-import-firefox  secrets-unlock  secrets-lock  secrets-audit
+this repo   secrets/bin/secrets-init  secrets-import-firefox  secrets-unlock  secrets-lock  secrets-audit  secrets-drop
             secrets/flake.nix            dev shell with sops, age, python3 (optional)
             secrets/example/             project dev shell + .envrc consuming a secret via sops exec-env
 your private repo (not this one)
@@ -68,7 +68,7 @@ name or any other secret as a JSON *key*. The importer stores a list of objects,
 ## 3. Install and bootstrap (per machine)
 
 ```
-sudo xbps-install sops age                  # already there in the Full profile from r16; or: nix develop ./secrets   (same tools from nixpkgs)
+sudo xbps-install sops age                  # already there in the Full profile; or: nix develop ./secrets   (same tools from nixpkgs)
 export PATH="$PWD/secrets/bin:$PATH"        # or copy secrets/bin somewhere on PATH
 secrets-init ~/private-config               # creates the age identity once, writes .sops.yaml with the PUBLIC key
 ```
@@ -111,7 +111,7 @@ Never put either file, or a photo of it, into git, the ISO, a chat or a ticket.
   a git flake copies every tracked file), `builtins.readFile` / `fetchurl`-style access to a decrypted file at evaluation time,
   values on a command line (visible in `ps` and shell history), secrets in `nix-shell --run` strings.
 - **User service**: Void has no systemd user units. A runit user service (`runsvdir` under your account) should start through a wrapper
-  `sops exec-env ENCFILE 'exec daemon'`. `mango-session` starts such services at login (`runkit new NAME COMMAND`); with `sops exec-env` not tested.
+  `sops exec-env ENCFILE 'exec daemon'`. `mango-session` starts such services at login (`runkit new NAME COMMAND`); not tested together with `sops exec-env`.
 
 ## 7. Threat model and limits
 
@@ -133,20 +133,20 @@ Not protected:
 - sops metadata shows recipients, key names, the file layout and modification times.
 - `age-keygen` 1.4.0 creates post-quantum keys (`age1pq1...`). An older key (`age1...`, 62 characters) is not post-quantum: a concern only for ciphertext stolen now and kept for many years.
 
-## 8. Doing the real Firefox dataset (you, by hand)
+## 8. Importing a real Firefox password export
+Do this yourself; the export must never be copied into a repository, an ISO, a chat or a ticket.
 
-**The assistant/agent never handles the real export.** It must never be copied into this repository, the ISO, a chat, a ticket or a VM image, and it is not part of any test.
-
-1. Install and bootstrap as in section 3; set up a recovery recipient (section 4) before importing anything.
+1. Install as in section 3 and set up a recovery recipient (section 4) before you import anything.
 2. In Firefox open `about:logins`, menu (three dots) -> **Export Passwords...**, and save the CSV to **tmpfs**: type
-   `/run/user/<your uid>/logins.csv` in the file dialog (`id -u` shows the uid). Not `~/Downloads`, not the repo.
-3. Import and remove the plaintext in one step (tmpfs `shred -u` is exact; the tool decrypts the new file and compares it with the input first, and keeps the CSV if anything fails):
+   `/run/user/<your uid>/logins.csv` in the file dialog (`id -u` shows the uid). Not `~/Downloads`, not the repository.
+3. Encrypt it and remove the plaintext in one step (the tool decrypts the new file and compares it first, and keeps the CSV if anything fails):
    ```
    secrets-import-firefox "$XDG_RUNTIME_DIR/logins.csv" -o ~/private-config/firefox-logins.enc.json --shred
    ```
-4. Check: `ls "$XDG_RUNTIME_DIR"` (no csv), remove the entry from Firefox's download list, then `secrets-audit ~/private-config`, then commit only `*.enc.json` and `.sops.yaml`.
-5. Read it back only when needed: `secrets-unlock ~/private-config/firefox-logins.enc.json` and `secrets-lock` afterwards.
-6. Only after the encrypted copy, the key backup and a test decrypt exist: decide separately what to do about the passwords stored in Firefox.
+4. Check: `ls "$XDG_RUNTIME_DIR"` (no CSV), remove the entry from Firefox's download list, run `secrets-audit ~/private-config`, then commit
+   only `*.enc.json` and `.sops.yaml`.
+5. Read it when needed with `secrets-unlock ~/private-config/firefox-logins.enc.json`, then `secrets-lock`.
+6. Only when the encrypted copy, the key backup and a test decryption exist, decide what to do with the passwords stored in Firefox.
 
 ## 9. Audit procedure
 
@@ -156,28 +156,10 @@ no tracked or historically committed `keys.txt`, `*.csv`, `*.pem`, `.env`. Addit
 Put it in a pre-commit hook and in CI of your private repo. A finding in history means: rotate the secret at its source first, then rewrite history.
 `.gitignore` of this repo ignores `keys.txt`, `*.csv`, `vm/`, `test/logs/` (generated test data).
 
-## 10. Test results
+## 10. What is tested
+`test/secrets-test.sh` runs on a copy of an installed S-01 Full system in a virtual machine, with a generated 50-row export. Checked: encryption
+and decryption give the same data; no value appears in git, shell history, logs or `/nix/store`; file modes; clean failure with a wrong or
+missing key; decrypted files gone after logout and restart; adding and removing recipients and rotating the key; the audit finds planted plaintext.
 
-`test/secrets-test.sh vm --install-run <S-01 Full install run>`: boots an overlay of an installed **S-01 Full** disk (ISO r10 install, LUKS2 + Btrfs; the original disk is never modified), serial login as the test user, installs `sops` + `age` with `xbps-install`, runs the checks, powers off, boots the overlay again.
-The fake 50-row Firefox-export CSV (commas, doubled quotes, newlines, CRLF, unicode, empty and non-empty `httpRealm`) is generated per run into gitignored `vm/secrets/secrets-test/`, shipped on the seed cdrom and never printed; the guest prints only `CHK|name|PASS|FAIL|detail` lines.
-
-Final run: `docs/evidence/secrets/run4/` (`checks.txt`, `result.env`): **52 PASS, 0 FAIL**, plus one SKIP (below). sops 3.13.3, age 1.4.0 from `https://repo-default.voidlinux.org/current`, nix 2.35.2.
-
-| Requirement | Checks |
-|---|---|
-| Encrypt/decrypt round trip, quoting | `import-shred`, `roundtrip-equals-csv` (all 50 rows/9 fields equal to an independent `csv` parse, incl. comma/quote/newline/unicode rows), `ciphertext-has-no-values` |
-| No plaintext in store, git, logs | in the guest: `no-values-in-git-tree`, `no-values-in-git-history`, `no-values-in-shell-history`, a root scan of `/nix/store /nix/var /home /root /tmp /var /etc /opt /usr/local` for every generated value (`no-values-in-*`, with a planted positive control `scanner-finds-planted-control`); on the host: `host_grep_serial_and_evidence` (all run files incl. serial logs) and `host_grep_git_tree` (work tree and HEAD of this repo) |
-| Modes | `key-mode-0600` (file 0600, dir 0700), `enc-file-mode-0600`, `unlock-modes` (runtime dir 0700, file 0600, tmpfs) |
-| Wrong/missing key | `fails-cleanly-wrong-key`, `-missing-key-file`, `-no-default-key`: rc 128, nothing left in the runtime dir, empty stdout, error text without values; `refuses-without-runtime-dir`, `refuses-non-tmpfs-runtime-dir` |
-| Runtime-dir only, gone after logout and reboot | `decrypted-present-before-logout`, then `runtime-secrets-gone` after logout (elogind removed `/run/user/1000`) and `runtime-secrets-gone-after-reboot` |
-| Importer | refuses a non-Firefox CSV, refuses to overwrite, keeps the input on refusal, removes the input after `--shred` only after a verified round trip |
-| Rotation, recipients | `add-recipient-updatekeys`, `second-key-decrypts`, `remove-recipient-updatekeys`, `rotate-data-key`, `removed-key-cannot-decrypt`, `remaining-key-decrypts` |
-| Consumption | `exec-env-child-sees-secret` (hash of the value equal in the child), `parent-env-has-no-secret` |
-| Audit | `audit-clean-repo`; `audit-catches-plaintext-json-in-history`; `audit-catches-identity-and-csv` |
-| Nix | `store-copy-is-ciphertext-only`: a path flake directory is copied whole into `/nix/store` and only the ciphertext of `dev.enc.json` is there |
-
-Not verified:
-- `nix-flake-eval-example` is **SKIP**: evaluating `secrets/example/flake.nix` needs the nixpkgs tarball from GitHub and the download stalled for 600 s in the VM (the same step ran earlier in the matrix's `nix-flake-eval-python-devshell` check). So `nix develop` with `with-secrets` and `secrets/flake.nix` are **untested**; `sops exec-env` itself is tested without Nix.
-- `/nix/store` held almost nothing at scan time, so that scan is weak evidence; the offline store-copy check is the real one.
-- The passphrase-protected key backup (`age -p`, needs a tty), a runit user service and the S-10 case are untested. Only S-01 Full was used.
-- Earlier runs (`run2`, `run3`) failed and led to fixes: a read-only export could not be shredded (importer now `chmod`s first), the test's header-name needles matched plaintext JSON keys, a wrong key test passed because sops also tries the default key file, sops leaves empty strings unencrypted (audit accepts them), and the guest nix download stalled.
+Not tested: the Nix dev shell (`secrets/flake.nix`, `secrets/example/`), the passphrase-protected key backup, a runit user service that uses
+`sops exec-env`, and S-10.

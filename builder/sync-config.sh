@@ -1,5 +1,5 @@
 #!/bin/bash
-# sync-config.sh : copy config/, manifests/, assets/ (wallpapers, keys) and installer/, iso/ and pins.env into the builder VM (~/iso-cfg/) for Stage 3 tests.
+# sync-config.sh : copy config/, manifests/, assets/ (wallpapers, keys) and installer/, iso/ and pins.env into the builder VM (~/iso-cfg/) for the ISO build and the tests there.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 lock_alive builder-vm || die "builder not running"

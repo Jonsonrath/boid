@@ -20,8 +20,8 @@ ui_init() {
 ui_gum() { [ "${UI_GUM:-0}" = 1 ]; }
 
 ui_banner() {
-  if ui_gum; then gum style --border double --border-foreground "$UI_ACCENT" --padding "${UI_PAD:-0 4}" --margin "${UI_MARGIN:-0}" --bold "BOID  -  personal installer" >&2
-  else printf '\n%s== BOID personal installer ==%s\n\n' "$C_B" "$C_0" >&2; fi
+  if ui_gum; then gum style --border double --border-foreground "$UI_ACCENT" --padding "${UI_PAD:-0 4}" --margin "${UI_MARGIN:-0}" --bold "BOID  -  installer" >&2
+  else printf '\n%s== BOID installer ==%s\n\n' "$C_B" "$C_0" >&2; fi
 }
 # ui_logo FILE : the logo in its colours. $1 = bird (green), $2 = beak (amber) are literal markers in assets/logo/boid-ascii*.txt
 ui_logo() { sed "s/\$1/$C_G/g; s/\$2/$C_Y/g" "$INSTALLER_ROOT/assets/logo/$1"; printf %s "$C_0"; }   # a colour lasts until the next marker, also over line ends
@@ -51,7 +51,7 @@ ui_header() {
   printf '\e[H\e[2J\e[3J' >&2
   if [ "$cur" != Review ] && ui_logo_fits boid-ascii-small.txt 33; then
     n=0; while IFS= read -r line; do n=$((n+1)); right=
-      case $n in 4) right="${C_B}BOID$C_0";; 5) right="personal installer";; 7) right="Step $at of ${#UI_STEPS[@]}:  $C_B$cur$C_0";; esac
+      case $n in 4) right="${C_B}BOID$C_0";; 5) right="installer";; 7) right="Step $at of ${#UI_STEPS[@]}:  $C_B$cur$C_0";; esac
       printf '%s%s\e[27G%s\n' "$line" "$C_0" "$right"; done < <(ui_logo boid-ascii-small.txt) >&2
     echo >&2
   else UI_MARGIN=0; UI_PAD="0 4"; ui_banner; fi

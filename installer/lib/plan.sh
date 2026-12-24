@@ -35,7 +35,7 @@ answers_load() {
 
 plan_write() {
   local k; rule_decode "$CONFIG" || return 1
-  ( umask 077; : > "$PLAN_FILE"   # subshell: a global umask 077 once made every directory the installer created 0700
+  ( umask 077; : > "$PLAN_FILE"   # subshell: a global umask 077 would make every directory the installer creates 0700
     for k in $PLAN_KEYS; do printf '%s=%s\n' "$k" "${!k}" >> "$PLAN_FILE"; done
     printf 'FS=%s\nENC=%s\nBOOTLOADER=%s\n' "$FS" "$ENC" "$BOOTLOADER" >> "$PLAN_FILE" )
   log "plan written to $PLAN_FILE (no secrets)"

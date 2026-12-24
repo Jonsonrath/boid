@@ -2,7 +2,7 @@
 # Boot the live ISO N times and record who owns polkitd after boot (runit service vs D-Bus-activated copy):
 #   [PROBE_SCRIPT=file] [PROBE_DELAY=60] test/polkit-probe.sh <ISO> <outdir> [N]
 # Per boot: sv status polkitd, ps with parent pid/elapsed time of polkitd, dbus-daemon and runsv, then a 45 s watch of the restart counter.
-# Used for the fix-round-2 polkitd flake (docs/known-issues.md). Exit 1 when any boot shows polkitd not up under runit.
+# Catches the case where a D-Bus-activated polkitd beats the runit service. Exit 1 when any boot shows polkitd not up under runit.
 set -uo pipefail
 D=$(dirname "$(readlink -f "$0")"); . "$D/../builder/lib.sh"
 ISO=$(realpath "$1"); O=$(realpath -m "$2"); N=${3:-3}; mkdir -p "$O" "$VM_DIR/tmp"; SD="python3 $REPO/builder/serial_drive.py"

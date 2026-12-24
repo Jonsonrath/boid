@@ -23,7 +23,7 @@ ocr_wait() { local t=0 txt; while [ $t -lt "$2" ]; do $Q screendump "$RUN/ocr.pn
 # has at that point; the layout is loaded right after, so every later password is typed on de-latin1 (what tsec/t send).
 until grep -aq 'login:' "$RUN/serial.log"; do sleep 5; done
 ocr_wait 'Keyboard layout' 300 || { shot no-keymap-step; echo "FAIL: keyboard step not on the console"; exit 1; }; shot keymap-step
-# r18: the auto cells type only "de", which must be the first match; the manual cell keeps the full name
+# the auto cells type only "de", which must be the first match; the manual cell keeps the full name
 KB=de; [ "$MODE" = auto ] || KB=de-latin1
 printf '%s' "$KB" | $Q type us >/dev/null; sleep 2; shot keymap-filter; k ret
 env SD_USER=root python3 "$REPO/builder/serial_drive.py" "$RUN/serial.sock" "$RUN/keymap.log" 120 "KM_2DONE" -- "echo KEYMAP=\$(cat /run/void-iso/keymap).; echo KM_\$((1+1))DONE" >/dev/null 2>&1 || true
@@ -51,7 +51,7 @@ sleep 2; t en_US.UTF-8; shot locale; k ret          # locale
 sleep 2; shot copynet; k n                          # do not copy network profiles
 if [ "$CFG" = S-01 ]; then sleep 3; shot luks-passphrase; tsec LUKS_PASSPHRASE; k ret; tsec LUKS_PASSPHRASE; k ret; fi
 sleep 6; shot review
-DEV=vda; [ "$MODE" = auto ] || DEV=/dev/vda        # r18: the auto cells confirm with the bare disk name
+DEV=vda; [ "$MODE" = auto ] || DEV=/dev/vda        # the auto cells confirm with the bare disk name
 t ERASE; shot erase; k ret; sleep 2; t "$DEV"; shot device; k ret
 sleep 20; shot installing
 echo "wizard driven; installer running on tty1. run dir: $RUN"

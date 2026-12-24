@@ -3,7 +3,7 @@
 # session without a D-Bus session bus (Void has no systemd --user to start one) and without /etc/profile.d.
 # - greetd runs the session through the user's shell with -c (non-login), so source the profile files here
 # - dbus-run-session provides the session bus that Noctalia (sdbus), portals and PipeWire clients need
-# - PipeWire/WirePlumber/pipewire-pulse are started from mango's config (exec_once=pipewire), see docs/config-migration.md
+# - PipeWire/WirePlumber/pipewire-pulse are started from mango's config (exec_once=pipewire)
 [ -r /etc/profile ] && . /etc/profile
 [ -r "$HOME/.profile" ] && . "$HOME/.profile"
 export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=mango XDG_SESSION_DESKTOP=mango

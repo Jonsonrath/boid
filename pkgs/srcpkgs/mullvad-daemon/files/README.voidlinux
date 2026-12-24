@@ -12,4 +12,5 @@ fails). Requires kernel nf_tables support.
 DNS: auto-detects NetworkManager (needs dbus running) or resolvconf (openresolv). Force with
 TALPID_DNS_MODULE in /etc/sv/mullvad-daemon/conf (sourced by run), e.g. echo 'export TALPID_DNS_MODULE=resolvconf' >...
 
-Nothing here has been runtime-tested yet (build only). The GUI is not part of this package.
+Tested in virtual machines up to "daemon running, status answers"; logging in and connecting are untested.
+The GUI is the separate package mullvad-vpn.

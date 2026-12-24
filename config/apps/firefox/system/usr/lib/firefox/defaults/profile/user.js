@@ -1,5 +1,5 @@
 // Firefox user prefs for the Void Linux target profile.
-// Source: user profile prefs.js, non-portable state (sync, accounts, telemetry, bookkeeping, paths) excluded.
+// Defaults for new profiles; nothing about sync, accounts, telemetry or local paths.
 // Place this file as user.js in a fresh profile directory.
 user_pref("browser.uidensity", 2);
 user_pref("layout.css.devPixelsPerPx", "1.25");

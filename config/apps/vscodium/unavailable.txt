@@ -1,4 +1,4 @@
-# Extensions NOT on Open VSX (checked 2026-12-20). Format: id  -- reason / alternative
+# Extensions NOT on Open VSX (at the time of writing). Format: id  -- reason / alternative
 ms-dotnettools.csdevkit  -- Microsoft-licensed C# Dev Kit; no verified Open VSX equivalent
 ms-dotnettools.csharp  -- Microsoft-licensed; alternative muhammad-sammy.csharp 11.10.5 (on Open VSX, OmniSharp-based, not identical)
 ms-python.vscode-pylance  -- Microsoft-licensed; alternative detachhead.basedpyright 1.40.2 (on Open VSX)

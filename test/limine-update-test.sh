@@ -1,5 +1,5 @@
 #!/bin/bash
-# Q-S7-1 test: an S-01 install gets its Limine EFI binary refreshed after a package update, and still boots.
+# Test: an S-01 install gets its Limine EFI binary refreshed after a package update, and still boots.
 #   test/limine-update-test.sh <install-run-dir> <secrets-env> <outdir>
 # <install-run-dir> = the test/logs/<run> of an S-01 install (disk.qcow2 + OVMF_VARS.qcow2), <secrets-env> = vm/secrets/m-s01-full.env (user + LUKS passphrase).
 # Boots a throwaway overlay of the installed disk, then: (1) ESP loader == package loader, (2) simulates a new limine build by appending one byte to

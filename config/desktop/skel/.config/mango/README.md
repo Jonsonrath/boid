@@ -10,7 +10,7 @@
 ├── overview/       Super+Tab window overview (Quickshell), see overview/README.md
 └── README.md
 ```
-Border colours come from matugen (dark mode, `scheme-vibrant`, most saturated source colour), run on Noctalia's current wallpaper. The focused border uses the palette's primary colour and unfocused borders use `outline_variant`. `scripts/mango-matugen-borders` runs at Mango startup and from Noctalia's `wallpaper_changed` hook (`~/.config/noctalia/50-mango-borders.toml`). Mango reloads as soon as `colors.conf` changes. If `colors.conf` is missing, the static colours in `config.conf` are used instead.
+Border colours come from matugen (dark mode, `scheme-vibrant`, most saturated source colour), run on Noctalia's current wallpaper. The focused border uses the palette's primary colour and unfocused borders use `outline_variant`. `/usr/local/bin/mango-matugen-borders` runs at Mango startup and from Noctalia's `wallpaper_changed` hook (`~/.config/noctalia/50-mango-borders.toml`). Mango reloads as soon as `colors.conf` changes. If `colors.conf` is missing, the static colours in `config.conf` are used instead.
 
 ## Session (Void)
 - Log in through noctalia-greeter (greetd) and pick **Mango (Boid)**; it runs `/usr/local/bin/mango-session` (dbus-run-session + mango).
@@ -62,7 +62,7 @@ Border colours come from matugen (dark mode, `scheme-vibrant`, most saturated so
 - **Swallowing:** GUI apps launched from kitty replace the kitty window until they close (`is_term` on kitty).
 - **Gaps and borders:** 12 px inner and outer gaps and 2 px borders, kept even with a single window.
 - **Frosted glass:** unfocused windows are 88% opaque with a light blur behind them. The focused window is fully opaque, so SceneFX draws no blur on it. Opacity and border colour fade over 150 ms when focus changes. Video players stay opaque, and layer blur is on (`blur_layer=1`) for the layout picker and the window overview, and Noctalia's own surfaces are excluded from it by their `no_blur` layer rule.
-- **Reliable Super+N:** `focus_on_activate=0` stops an app's focus request (Claude/Electron on XWayland sends one when it is moved or left) from pulling the view back to its tag. Such apps get the urgent border instead. `allow_shortcuts_inhibit=0` means no focused app can swallow compositor shortcuts. The trade-off is that VMs and remote desktops can't capture Super either.
+- **Reliable Super+N:** `focus_on_activate=0` stops an app's focus request (Electron apps on XWayland send one when it is moved or left) from pulling the view back to its tag. Such apps get the urgent border instead. `allow_shortcuts_inhibit=0` means no focused app can swallow compositor shortcuts. The trade-off is that VMs and remote desktops can't capture Super either.
 - **Keyboard:** German layout. Bindings resolve through it, so `minus` and `comma` are the keys labelled with those characters on a German keyboard.
 - **Touchpad:** tap to click, clickfinger, natural scrolling off. Touchpad changes need a relogin.
 
@@ -82,6 +82,3 @@ mmsg dispatch <func>,<args>      # call any compositor function
 
 ## Install on Void
 Shipped by the ISO in the user skeleton (`config/desktop/skel/`): `~/.config/mango`, `~/.config/quickshell/mango-layouts` (Super+Shift+N picker), `~/.config/noctalia`. Border colours: `/usr/local/bin/mango-matugen-borders` (matugen). The Super+Tab overview runs in place from `~/.config/mango/overview`.
-
-## Auto-sync to GitHub (NOT enabled)
-The Fedora setup had `mango-git-autosync` (a systemd user timer that ran `git add -A mango`, commit and push every minute). It is **not** shipped enabled and the systemd units are not ported. The script is kept under `/usr/share/doc/void-iso/mango-autosync/` for reference. Read docs/config-migration.md (section "Mango autosync") before enabling anything: the script has no secret guard of its own.

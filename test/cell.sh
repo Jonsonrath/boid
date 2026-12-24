@@ -1,5 +1,5 @@
 #!/bin/bash
-# One test cell end to end (Stage 6): install from the live ISO (or boot the live ISO), boot the result under UEFI, log in at the
+# One test cell end to end: install from the live ISO (or boot the live ISO), boot the result under UEFI, log in at the
 # greeter through QMP, run the guest-side runtime checks over the serial console, take the screenshots, power off.
 #   test/cell.sh <ISO> <cell> <test-vm|test-vm2> <ssh-port> <outdir>
 # cells: live | s01-full | s10-full | s01-min | s10-min | wiz-s01-min (interactive gum wizard, S-01) | wiz-s10-cfdisk (manual partitioning, cfdisk)
@@ -66,7 +66,7 @@ if [ $KIND != live ]; then
   if [ $KIND = wizard ]; then wait_for "$RUN" "$GREET" 900 && rec boot_login_prompt "PASS(screen)" || { rec boot_login_prompt FAIL; rec verdict FAIL-boot; shot "$RUN" "$O/boot-fail.png"; stop_vm "$RUN"; exit 1; }
   elif wait_serial "$RUN" 'login:' 900; then rec boot_login_prompt PASS; else rec boot_login_prompt FAIL; rec verdict FAIL-boot; shot "$RUN" "$O/boot-fail.png"; stop_vm "$RUN"; exit 1; fi
   [ -f "$RUN/luks-prompt.png" ] && cp "$RUN/luks-prompt.png" "$O/luks-prompt.png"
-  # r18: a fresh S-01 install shows the unlock screen, not the bare prompt
+  # a fresh S-01 install shows the unlock screen, not the bare prompt
   if [ "$CFG" = S-01 ]; then t=$(convert "$O/luks-prompt.png" -negate -resize 200% png:- 2>/dev/null | tesseract - - 2>/dev/null)
     grep -qi 'disk is encrypted' <<<"$t" && grep -qi 'Keyboard: *de' <<<"$t" && rec unlock_screen PASS || rec unlock_screen FAIL; fi
   if wait_for "$RUN" "$GREET" 240; then rec greeter_seen PASS; shot "$RUN" "$O/greeter.png"; else rec greeter_seen FAIL; shot "$RUN" "$O/greeter-fail.png"; fi

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Boid (Void Linux) personal installer - main. Flow:
+# Boid (Void Linux) installer - main. Flow:
 #   collect answers -> build the plan -> validate -> review -> typed confirmation -> execute -> post-install checks -> summary
 # Usage:  main.sh                                    interactive (gum TUI, plain prompts if gum/tty is missing)
 #         main.sh --answers FILE --secrets-fd 0      unattended (CONFIRM_WIPE=<disk> required in FILE)

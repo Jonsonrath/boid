@@ -1,5 +1,5 @@
 #!/bin/bash
-# Boot the live ISO in QEMU/UEFI (--bios: SeaBIOS) and run the installer UNATTENDED from it (Stage 5 test b/c).
+# Boot the live ISO in QEMU/UEFI (--bios: SeaBIOS) and run the installer UNATTENDED from it.
 #   test/live-install.sh <ISO> <S-01|S-10> <full|minimal> <name> [--extra-disk RAW] [--lock test-vm|test-vm2] [--ssh-port N] [--disk-size 80G] [--bios] [KEY=value ...]
 # Secrets: random test values in gitignored vm/secrets/<name>.env, delivered on a read-only seed cdrom (label VOIDSEED, also in
 # vm/secrets/, deleted afterwards) and read through fd 3; they never travel over the serial console. The serial console is driven
@@ -33,7 +33,7 @@ case " ${RIA[*]} " in *--extra-disk*) echo "XBPS_CACHE=/mnt/xcache" >> "$SEED/an
 # package mirror for the tests: the pull-through cache on the host (test/mirror.sh start), guest view http://10.0.2.2:8099/current
 [ -f "$REPO/vm/mirror/mirror.pid" ] && kill -0 "$(cat "$REPO/vm/mirror/mirror.pid")" 2>/dev/null && echo "REPO_OFFICIAL=http://10.0.2.2:${MIRROR_PORT:-8099}/current" >> "$SEED/answers.env"
 # NETSEED=1: a fake live-session Wi-Fi profile (user-limited permissions, interface-name, agent-owned PSK flag, FAKE secret) + a fake iwd known network,
-# copied with COPY_NETWORK=yes; runtime-check.sh then verifies the installed copies (test of net_copy_profiles, item 4 of the r10 round)
+# copied with COPY_NETWORK=yes; runtime-check.sh then verifies the installed copies (test of net_copy_profiles)
 if [ "${NETSEED:-0}" = 1 ]; then echo "COPY_NETWORK=yes" >> "$SEED/answers.env"; cat > "$SEED/netseed.sh" <<'EOS'
 mkdir -p /etc/NetworkManager/system-connections /var/lib/iwd
 printf '[connection]\nid=voidfake\nuuid=7a1f0000-0000-4000-8000-0000000000f1\ntype=wifi\ninterface-name=wlp0s0\npermissions=user:anon:;\n\n[wifi]\nssid=voidfake\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk-flags=1\npsk=fakefakefake\n' > /etc/NetworkManager/system-connections/voidfake.nmconnection
