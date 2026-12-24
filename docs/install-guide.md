@@ -91,6 +91,8 @@ A Full install downloads about 3.4 GB: 5 to 10 minutes on a fast connection, abo
 **Full** adds developer tools, VSCodium, Docker, Podman and Distrobox, Nix with example dev shells, virtual machines (libvirt, QEMU,
 virt-manager), the Mullvad VPN app, Framework tools and desktop utilities. The exact lists are in `manifests/minimal.txt` and `manifests/full.txt`.
 
+After the login, with no program open, the desktop needs about 410 MiB of memory with Minimal and 490 MiB with Full.
+
 For repeated installs without questions: `sudo /opt/void-iso/installer/main.sh --answers FILE --secrets-fd N`, see `installer/answers.example`
 and [installer.md](installer.md).
 
