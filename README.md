@@ -30,6 +30,60 @@ shell, and, if you want it, a fully encrypted disk with snapshots you can go bac
 | **S-01** | Btrfs on LUKS2, snapshots, rollback | Limine | UEFI |
 | **S-10** | ext4, not encrypted | GRUB | UEFI or BIOS |
 
+## Key bindings
+
+`Super` is the Windows key. Change them in `~/.config/mango/binds.conf`; Mango reloads the file when you save it. The full configuration is in
+[`config/desktop/skel/.config/mango/`](config/desktop/skel/.config/mango/README.md).
+
+### MangoWC: windows and workspaces
+
+| Keys | Action |
+|---|---|
+| `Super+Q` | terminal (Kitty) |
+| `Super+E` | file manager (Luciole) |
+| `Super+C` | close the window |
+| `Super+T` / `Super+F` / `Super+Shift+F` | floating / full screen / maximize |
+| `Super+Arrows`, `Super+J` / `Super+K` | focus in that direction, next / previous window |
+| `Super+Shift+Arrows` | swap the window with its neighbour, or move a floating one |
+| `Super+H` / `Super+L`, with `Shift` | move the split edge left / right, up / down |
+| `Super+R` | resize mode: `H` `J` `K` `L` or arrows, `Esc` or `Enter` to leave |
+| `Super+D` | turn the current split |
+| `Super+N` | next layout |
+| `Super+Shift+N` or `Super+I` | layout picker with previews |
+| `Super+Tab` | overview of all windows |
+| `Super+1` to `Super+9` | go to a workspace |
+| `Super+Shift+1` to `9` | send the window to a workspace |
+| `Super+Shift+Tab` | workspace to the left |
+| `Super+` key left of `1` | overview of the workspaces in use |
+| `Super+Shift+-` / `Super+-` | put the window away (scratchpad) / show it again |
+| `Super+Ctrl+Arrows`, `Super+G` | join the neighbour's tab group, leave the group |
+| `Super+Ctrl+J` / `Super+Ctrl+K` | next / previous tab |
+| `Super+Alt+Left` / `Right`, with `Shift` | go to another screen, move the window there |
+| `Super+Shift+Ctrl+R` / `Super+Shift+Ctrl+C` | reload the configuration / leave Mango |
+
+| Mouse and touchpad | Action |
+|---|---|
+| `Super` + drag with the left / right button | move / resize the window |
+| `Super` + wheel, three fingers left / right | next or previous workspace in use |
+| three fingers up / down | open / close the workspace overview |
+| four fingers left / right | focus the window to the right / left |
+
+### Noctalia: panel, launcher and system
+
+| Keys | Action |
+|---|---|
+| `Super+Space` | launcher |
+| `Alt+Tab` | window switcher |
+| `Super+S` | control center |
+| `Super+,` | settings |
+| `Super+B` | show or hide the bar |
+| `Super+V` | clipboard history |
+| `Super+W` | wallpapers |
+| `Super+Esc` | lock the screen |
+| `Print` or `Super+Shift+S` | screenshot of an area (clipboard and file) |
+| `Shift+Print` / `Ctrl+Print` | screenshot of the screen / the window |
+| volume, microphone, brightness and media keys | as labelled, also on the lock screen |
+
 ## Getting started
 
 There is no ISO to download yet. To build one you need Linux with KVM, QEMU, OVMF, `xorriso`, `rsync` and about 150 GB of free disk. Everything is
