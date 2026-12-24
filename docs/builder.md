@@ -23,17 +23,31 @@ need no root on your computer and install nothing on it: everything runs as your
 ```
 # 1. an ssh key that only the builder knows (keys/ is ignored by git)
 mkdir -p keys && ssh-keygen -t ed25519 -N '' -f keys/builder_ed25519
-# 2. the official Void base ISO, used only to install the builder
-mkdir -p iso-src && cd iso-src
-curl -O https://repo-default.voidlinux.org/live/20250202/void-live-x86_64-20250202-base.iso
-echo '0f7439f500740f62dd18972cae448cec7d8a85032c7eb8f1bf946100d9a92161  void-live-x86_64-20250202-base.iso' > local.sha256
-cd ..
-# 3. install it, start it, install the build tools
+# 2. install it, start it, install the build tools
 builder/create.sh && builder/up.sh && builder/provision.sh
 ```
-`create.sh` boots the base ISO with a serial console, drives it with `builder/serial_drive.py` and runs `builder/bootstrap.sh` from a small
-seed ISO (partitioning, base system, GRUB, a key-only user). The time is mostly download time.
+`create.sh` downloads the official Void base ISO (1 GB, address and checksum in `builder/pins.env`) into `iso-src/`, boots it with a serial console, drives it with `builder/serial_drive.py` and runs `builder/bootstrap.sh` from a small
+seed ISO (partitioning, base system, GRUB, a key-only user). That took 15 minutes in one run and `provision.sh` 4 minutes, mostly download time.
 `provision.sh` installs the build tools, checks out void-packages and void-mklive at the commits in `builder/pins.env` and bootstraps xbps-src.
+
+## Once: build the packages and the first ISO
+```
+export BUILDER_RAM=6G LC_ALL=en_US.UTF-8
+builder/up.sh
+builder/build-many.sh bibata-cursor-theme font-jetbrains-mono-nerd nix-direnv distrobox void-iso-nix-users deno dotnet-sdk vscodium \
+  noctalia noctalia-greeter luciole mullvad-daemon mullvad-vpn
+builder/sign-repo.sh          # makes the signing key on its first run; the packages must be there already
+builder/build-live-iso.sh
+builder/down.sh
+```
+The packages can be built in any order; signing comes after all of them, and the ISO after signing. In one run on 4 cores the packages took
+45 minutes together: `vscodium` 21, `noctalia` 9, `mullvad-daemon` 5, the others 3 or less each. The ISO took 2 to 10 minutes. `vm/` and
+`out/` together held 30 GB afterwards.
+
+- With 4 GB of RAM the build of `mullvad-daemon` runs out of memory; keep the 6 GB.
+- If a package fails to link, or xbps-src starts to build Void's own packages such as `mesa` or `libarchive`, the pinned void-packages is
+  older than the mirror. Set `VOID_PACKAGES_REF` in `builder/pins.env` to a current commit and run `builder/provision.sh` again. That replaces
+  the checkout in the builder **with every package built in it**, so build the packages again afterwards.
 
 ## Daily use
 | Step | Command |
@@ -73,7 +87,7 @@ your computer                                     builder VM (QEMU/KVM, BIOS boo
 
 ## Pins
 `builder/pins.env` fixes the commits of [void-packages](https://github.com/void-linux/void-packages) and
-[void-mklive](https://github.com/void-linux/void-mklive) and the package mirror. The mirror is a rolling release: two builds on
+[void-mklive](https://github.com/void-linux/void-mklive), the base ISO and the package mirror. The mirror is a rolling release: two builds on
 different days can contain different package versions.
 
 ## Custom packages

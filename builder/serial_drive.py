@@ -9,6 +9,7 @@ sock_path, logf, timeout, sentinel = sys.argv[1], sys.argv[2], int(sys.argv[3]),
 USER = os.environ.get("SD_USER", "root"); PW = "voidlinux"
 if os.environ.get("SD_PASS_FILE"):   # installed test systems: random test password from a gitignored file (never on argv, not echoed by the tty)
     PW = next(l.split("=", 1)[1].strip() for l in open(os.environ["SD_PASS_FILE"]) if l.startswith("USER_PASSWORD="))
+PROMPT = r"bash[-0-9.]*[#$] $" + (r"|(?:^|[\r\n])# $" if USER == "root" else "")   # root on the base live ISO has a plain sh: "# "
 SUDO = os.environ.get("SD_SUDO") == "1"   # run `sudo -v` first so the command can use sudo without a prompt
 ASK = os.environ.get("SD_ASK") == "1"   # answer one sudo prompt of the command itself, and say that it asked
 # SD_ANSWERS: file of "regex<TAB>answer" lines. Each is answered once, in order, and only after the output shows the regex;
@@ -49,17 +50,17 @@ while time.time() < deadline:
             print("answered: " + hit[0]); buf = b""; continue
     if state == "login" and re.search(r"login: ?$", tail):
         s.sendall((USER + "\n").encode()); state = "password"; buf = b""
-    elif state == "login" and re.search(r"bash[-0-9.]*[#$] $", tail):
+    elif state == "login" and re.search(PROMPT, tail):
         state = "shell"; continue   # already logged in (reconnect to a live session)
     elif state == "password" and re.search(r"[Pp]assword: ?$", tail):
         s.sendall((PW + "\n").encode()); state = "sudopw" if SUDO else "shell"; buf = b""; time.sleep(2)
         if USER != "root":   # the test user's login shell is zsh (p10k): switch to a plain bash so the prompt is recognisable
             time.sleep(6); s.sendall(b"exec env PATH=$PATH HOME=$HOME TERM=dumb bash --norc --noprofile\n")
-    elif state == "sudopw" and re.search(r"bash[-0-9.]*[#$] $", tail):
+    elif state == "sudopw" and re.search(PROMPT, tail):
         s.sendall(b"sudo -v\n"); state = "sudoask"; buf = b""
     elif state == "sudoask" and re.search(r"[Pp]assword[^\n]*: ?$", tail):
         s.sendall((PW + "\n").encode()); state = "shell"; buf = b""; time.sleep(2)
-    elif state == "shell" and re.search(r"bash[-0-9.]*[#$] $", tail):
+    elif state == "shell" and re.search(PROMPT, tail):
         s.sendall((cmd + "\n").encode()); state = "running"; buf = b""
     elif state == "running" and ASK and re.search(r"(?:^|[\r\n])(?:\[sudo\] )?Password(?: for \S+)?: ?$", tail):   # the prompt line, not "password ...:" in a sentence
         s.sendall((PW + "\n").encode()); print("sudo asked for the password"); ASK = False; buf = b""
