@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # vim: set ts=4 sw=4 et:
 # Mullvad early-boot firewall: runit stage 1, before runsvdir starts any network service.
 # Mirrors mullvad-early-boot-blocking.service (daemon --initialize-early-boot-firewall) with the

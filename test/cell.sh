@@ -23,7 +23,7 @@ clean() { local f; for f in "${RUNS[@]:-}"; do [ -n "$f" ] && [ -d "$f" ] && tou
 ansi() { sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | tr -d '\r'; }
 ocr() { $QMP "$1/qmp.sock" screendump "$1/ocr.png" >/dev/null 2>&1; convert "$1/ocr.png" -negate -resize 200% png:- 2>/dev/null | tesseract - - 2>/dev/null; }
 wait_for() { # <run> <regex> <timeout s> : OCR poll
-  local t=0; while [ $t -lt "$3" ]; do ocr "$1" | grep -Eqi "$2" && return 0; sleep 6; t=$((t+6)); done; return 1; }
+  local t=0; while [ $t -lt "$3" ]; do ocr "$1" | grep -Ei "$2" >/dev/null && return 0; sleep 6; t=$((t+6)); done; return 1; }
 wait_serial() { local t=0; while [ $t -lt "$3" ]; do grep -aEq "$2" "$1/serial.log" 2>/dev/null && return 0; sleep 5; t=$((t+5)); done; return 1; }
 shot() { sleep 1; $QMP "$1/qmp.sock" screendump "$2" >/dev/null 2>&1; }
 stop_vm() { # <run>: stop file + wait for QEMU to exit
@@ -73,7 +73,7 @@ if [ $KIND != live ]; then
   # 3. password login at the greeter (random test password through QMP, never on argv)
   sed -n 's/^USER_PASSWORD=//p' "$SF" | $QMP "$RUN/qmp.sock" type de --enter >/dev/null
   if [ $KIND = wizard ]; then   # session proof from the screen: the Noctalia bar (clock + date) is drawn after the password login
-    sleep 75; shot "$RUN" "$O/session.png"; convert "$O/session.png" -crop 1280x70+0+0 +repage -negate -resize 300% png:- 2>/dev/null | tesseract - - 2>/dev/null | grep -Eqi '[0-9]{1,2}:[0-9]{2}.*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)' && rec session_bar PASS || rec session_bar FAIL
+    sleep 75; shot "$RUN" "$O/session.png"; convert "$O/session.png" -crop 1280x70+0+0 +repage -negate -resize 300% png:- 2>/dev/null | tesseract - - 2>/dev/null | grep -Ei '[0-9]{1,2}:[0-9]{2}.*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)' >/dev/null && rec session_bar PASS || rec session_bar FAIL
     for f in keymap-filter auto-layout device review erase luks-passphrase cfdisk-table cfdisk-written installed; do cp "$INSTRUN"/w[0-9]*-$f.png "$O/" 2>/dev/null; done
     stop_vm "$RUN"; grep -q 'session_bar=PASS' "$O/result.env" && ! grep -qE '(unlock_screen|nvram_entry)=FAIL' "$O/result.env" && rec verdict PASS || rec verdict FAIL-session; exit 0
   fi
@@ -87,7 +87,7 @@ else
 fi
 
 # ---------------------------------------------------------------- 4. wait for the Mango session, launch the apps, screenshot
-SDENV=(SD_USER=$([ $KIND = live ] && echo root || echo $USERN)); [ $KIND != live ] && SDENV+=(SD_PASS_FILE="$SF" SD_SUDO=1)
+SDENV=("SD_USER=$([ $KIND = live ] && echo root || echo $USERN)"); [ $KIND != live ] && SDENV+=(SD_PASS_FILE="$SF" SD_SUDO=1)
 MNT='mkdir -p /mnt/seed; mountpoint -q /mnt/seed || mount -o ro /dev/disk/by-label/VOIDSEED /mnt/seed'
 sdrun() { # <logfile> <timeout> <sentinel-number> <command> : run on the serial console; the sentinel is built by arithmetic so the echoed command line cannot match it
   env "${SDENV[@]}" $SD "$RUN/serial.sock" "$RUN/$1" "$2" "SENT_$3" -- "$4; echo SENT_\$(($3-0))" >/dev/null 2>&1; }

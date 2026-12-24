@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared helpers for builder/*.sh and test/*.sh. Source, do not execute.
 # Host-safety: everything runs as the calling user; all files live inside the repo.
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
