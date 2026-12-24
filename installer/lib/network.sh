@@ -12,29 +12,68 @@ net_ensure() {
 # user session (nmcli/GUI) can carry `permissions=user:<live user>:;` (the user does not exist on the target, so NM never autoconnects it),
 # `interface-name=` of the live NIC, and an agent-owned secret (`psk-flags=1`). Prints one status line, never a secret.
 net_sanitize_profile() {
-  local f=$1 type name has_psk=no
+  local f=$1 type name k secret=no
   name=$(sed -n 's/^id=//p' "$f" | head -1); type=$(sed -n 's/^type=//p' "$f" | head -1)
   sed -i -e '/^permissions=/d' "$f"
-  [ "$type" = wifi ] || { echo "$type '$name': permissions cleared"; return 0; }
-  sed -i -e '/^interface-name=/d' "$f"   # any Wi-Fi device (the live and the installed NIC name can differ)
-  grep -q '^psk=.' "$f" && has_psk=yes
-  [ $has_psk = yes ] && sed -i -e 's/^psk-flags=[1-9].*/psk-flags=0/' "$f"   # secret is in the file: system-owned
-  grep -q '^autoconnect=false' "$f" && echo "wifi '$name': autoconnect=false in the live profile (kept)" || echo "wifi '$name': autoconnect on, stored password: $has_psk"
+  for k in psk password private-key-password; do   # secret is in the file: system-owned
+    if grep -q "^$k=." "$f"; then secret=yes; sed -i -e "s/^$k-flags=[1-9].*/$k-flags=0/" "$f"; fi
+  done
+  case $type in
+    wifi) sed -i -e '/^interface-name=/d' "$f";;   # any Wi-Fi device (the live and the installed NIC name can differ)
+    ethernet|802-3-ethernet)   # DHCP works on any port; a fixed address belongs to the one it was made for
+      grep -q '^method=manual' "$f" || sed -i -e '/^interface-name=/d' "$f"
+      echo "$type '$name': permissions cleared"; return 0;;
+    *) echo "$type '$name': permissions cleared"; return 0;;   # wireguard, bridge, ...: interface-name is the device they create
+  esac
+  grep -q '^private-key=.' "$f" && secret=yes   # 802.1X with a client certificate needs no password
+  if grep -q '^autoconnect=false' "$f"; then echo "wifi '$name': autoconnect=false in the live profile (kept)"
+  elif ! grep -qE '^\[(wifi-security|802-1x)\]' "$f"; then echo "wifi '$name': autoconnect on, open network"
+  else echo "wifi '$name': autoconnect on, stored password: $secret"; fi
 }
-net_copy_profiles() { # NetworkManager connection files (Wi-Fi/ethernet) + iwd known networks -> target; root-only 0600
+NET_SYS=${NET_SYS:-/sys/class/net}
+# net_profile_problem FILE (a live profile): why it cannot work on the installed system in $MNT; nothing = it can
+net_profile_problem() {
+  local f=$1 v p plugin nic
+  # certificates and keys given as a path ([802-1x] and [vpn] only: a WireGuard private-key is not a path)
+  while IFS= read -r v; do
+    v=${v#file://}
+    case $v in ''|data:*|pkcs11:*) continue;; /*) p=$v;; *) p=${f%/*}/$v;; esac   # relative: next to the profile
+    [ -e "$MNT$p" ] || { echo "the file $p is not in the installed system"; return 0; }
+  done < <(awk '/^\[/ { s=$0 }
+    (s=="[802-1x]" && /^((phase2-)?(ca-cert|client-cert|private-key|ca-path)|pac-file)=/) ||
+    (s=="[vpn]" && /^(ca|cert|key|ta|tls-crypt|tls-crypt-v2|static-key|extra-certs)=/) { sub(/^[^=]*=/, ""); print }' "$f")
+  plugin=$(sed -n 's/^service-type=org\.freedesktop\.NetworkManager\.//p' "$f" | head -1)
+  [ -z "$plugin" ] || [ -e "$MNT/usr/lib/NetworkManager/VPN/nm-$plugin-service.name" ] \
+    || { echo "the NetworkManager plugin for $plugin is not installed"; return 0; }
+  nic=$(sed -n 's/^interface-name=//p' "$f" | head -1)
+  if grep -qE '^type=(ethernet|802-3-ethernet)$' "$f" && grep -q '^method=manual' "$f" && [ -n "$nic" ] && [ ! -e "$NET_SYS/$nic" ]; then
+    echo "it has a fixed address for the interface $nic, which this computer does not have"
+  fi
+  return 0
+}
+net_copy_profiles() { # NetworkManager connection files (Wi-Fi/ethernet/VPN) + iwd known networks -> target; root-only 0600
   [ "$COPY_NETWORK" = yes ] || return 0
-  local src=/etc/NetworkManager/system-connections n=0 f i=0 l
+  local src=$NM_CONN_DIR iwd=$IWD_DIR n=0 f i=0 l why
   if [ -d "$src" ]; then install -d -m 755 "$MNT$src"
-    for f in "$src"/*; do [ -f "$f" ] || continue; install -m 600 "$f" "$MNT$src/"; n=$((n+1))
+    # certificates first: a profile may name one that lies next to it
+    for f in "$src"/*; do [ -f "$f" ] && ! grep -q '^\[connection\]' "$f" && install -m 600 "$f" "$MNT$src/"; done
+    for f in "$src"/*; do [ -f "$f" ] && grep -q '^\[connection\]' "$f" || continue
+      why=$(net_profile_problem "$f")
+      if [ -n "$why" ]; then l="network profile ${f##*/} not copied: $why; set it up again after the reboot"; log "$l"; ui_warn "$l"; continue; fi
+      install -m 600 "$f" "$MNT$src/"; n=$((n+1))
       l=$(net_sanitize_profile "$MNT$src/${f##*/}"); log "network profile: $l"; case $l in *"password: no"*) ui_warn "$l - no stored password; unless iwd knows the network you must reconnect once";; esac; done; fi
   # iwd known networks (iwctl connects): iwd connects to these without asking NetworkManager for the passphrase
-  if [ -d /var/lib/iwd ]; then install -d -m 700 "$MNT/var/lib/iwd"
-    for f in /var/lib/iwd/*.psk /var/lib/iwd/*.open /var/lib/iwd/*.8021x; do [ -f "$f" ] || continue; install -m 600 "$f" "$MNT/var/lib/iwd/"; i=$((i+1)); done; fi
+  if [ -d "$iwd" ]; then install -d -m 700 "$MNT/var/lib/iwd"
+    for f in "$iwd"/*.psk "$iwd"/*.open "$iwd"/*.8021x; do [ -f "$f" ] || continue
+      why=; while IFS= read -r l; do [ -e "$MNT$l" ] || why=$l; done < <(sed -nE 's/^[A-Za-z0-9-]*(CACert|ClientCert|ClientKey|ClientKeyBundle)=(\/.*)/\2/p' "$f")
+      if [ -n "$why" ]; then l="iwd network ${f##*/} not copied: the file $why is not in the installed system"; log "$l"; ui_warn "$l"; continue; fi
+      install -m 600 "$f" "$MNT/var/lib/iwd/"; i=$((i+1)); done; fi
   log "copied $n NetworkManager profiles, $i iwd known networks"
 }
 
 # ---- live medium: first-run network wizard (called from main.sh before the questions; never in --answers mode) -------------------------
 NM_CONN_DIR=${NM_CONN_DIR:-/etc/NetworkManager/system-connections}
+IWD_DIR=${IWD_DIR:-/var/lib/iwd}
 # net_keyfile_escape TEXT : TEXT as a keyfile string value (GKeyFile: '\' starts an escape, spaces at the ends are dropped)
 net_keyfile_escape() {
   local v=${1//'\'/'\\'}; v=${v// /'\s'}; printf '%s' "${v//$'\t'/'\t'}"
