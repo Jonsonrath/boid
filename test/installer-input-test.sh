@@ -88,4 +88,46 @@ mkdir -p "$MNT/boot/efi/EFI/BOOT" "$MNT/boot/grub/i386-pc"; FS_UUID=abc; DISK=$T
 v() { bl_grub_verify 2>/dev/null && echo y || echo n; }
 : >"$DISK"; a=$(v); : >"$MNT/boot/grub/i386-pc/normal.mod"; b=$(v); echo 'xxGRUB' >"$DISK"; ok "$a$b$(v)" nny "verify wants i386-pc modules and MBR boot code"
 BB=; a=$(v); PART_MODE=manual; b=$(v); UEFI=1; ok "$a$b$(v)" nny "verify: missing BIOS boot partition passes only for manual under UEFI"
+# console keymap -> XKB: every name Void's kbd 2.9.0 ships (with the template's renames) gives a layout and variant that base.lst lists
+. "$D/system.sh"; XKB_LST=/usr/share/X11/xkb/rules/base.lst; KEYMAP_DIR=$T/void; mkdir -p "$KEYMAP_DIR"
+for k in 3l adnw ANSI-dvorak apple-a1048-sv apple-a1243-sv apple-a1243-sv-fn-reverse apple-internal-0x0253-sv \
+  apple-internal-0x0253-sv-fn-reverse applkey azerty backspace bashkir be-latin1 bg_bds-cp1251 bg_bds-utf8 bg-cp1251 bg-cp855 bg_pho-cp1251 \
+  bg_pho-utf8 bone br-abnt br-abnt2 br-latin1-abnt2 br-latin1-us by by-cp1251 bywin-cp1251 ca carpalx carpalx-full cf colemak croat ctrl cz \
+  cz-cp1250 cz-lat2 cz-lat2-prog cz-qwertz cz-us-qwertz de de_alt_UTF-8 de_CH-latin1 defkeymap defkeymap_V1.0 de-latin1 de-latin1-nodeadkeys \
+  de-mobii dk dk-latin1 dvorak dvorak-ca-fr dvorak-de dvorak-es dvorak-fr dvorak-l dvorak-la dvorak-no dvorak-programmer dvorak-r dvorak-ru \
+  dvorak-sv-a1 dvorak-sv-a5 dvorak-uk dvorak-ukp emacs emacs2 en es es-cp850 es-olpc et et-nodeadkeys euro euro1 euro2 fa 'fi' fr fr-afnor \
+  fr-bepo fr-bepo-latin9 fr_CH fr_CH-latin1 fr-latin0 fr-latin1 fr-latin9 fr-old fr-pc ge gr gr-pc hcesar hu hu101 ie il il-heb il-phonetic \
+  is-latin1 is-latin1-us it it2 it-ibm jp106 kazakh keypad koy ky_alt_sh-UTF-8 kyrgyz la-latin1 lt lt.baltic lt.l4 lv lv-tilde mac-be \
+  mac-de_CH mac-de-latin1 mac-de-latin1-nodeadkeys mac-dk-latin1 mac-dvorak mac-es mac-euro mac-euro2 mac-fi-latin1 mac-fr mac-fr_CH-latin1 \
+  mac-fr-legacy mac-it mac-no-latin1 mac-pl mac-pt-latin1 mac-se mac-template mac-uk mac-us mk mk0 mk-cp1251 mk-utf mod-dh-ansi-us \
+  mod-dh-ansi-us-awing mod-dh-ansi-us-fatz mod-dh-ansi-us-fatz-wide mod-dh-ansi-us-wide mod-dh-iso-uk mod-dh-iso-uk-wide mod-dh-iso-us \
+  mod-dh-iso-us-wide mod-dh-matrix-us neo neoqwertz nl nl2 no no-latin1 pc110 pl pl1 pl2 pl3 pl4 pt pt-latin1 pt-latin9 pt-olpc ro ro_std \
+  ro_win ru ru1 ru2 ru3 ru4 ru-cp1251 ru-ms ru_win ruwin_alt-CP1251 ruwin_alt-KOI8-R ruwin_alt_sh-UTF-8 ruwin_alt-UTF-8 ruwin_cplk-CP1251 \
+  ruwin_cplk-KOI8-R ruwin_cplk-UTF-8 ruwin_ctrl-CP1251 ruwin_ctrl-KOI8-R ruwin_ctrl-UTF-8 ruwin_ct_sh-CP1251 ruwin_ct_sh-KOI8-R \
+  ruwin_ct_sh-UTF-8 ru-yawerty se-fi-ir209 se-fi-lat6 se-ir209 se-lat6 se-latin1 sg sg-latin1 sg-latin1-lk450 sg-mac sk-prog-qwerty \
+  sk-prog-qwertz sk-qwerty sk-qwertz slovene sr-cy sr-latin sv-latin1 tj_alt-UTF8 tralt trf trf-fgGIod tr_f-latin5 trq tr_q-latin5 \
+  ttwin_alt-UTF-8 ttwin_cplk-UTF-8 ttwin_ctrl-UTF-8 ttwin_ct_sh-UTF-8 ua ua-cp1251 ua-utf ua-utf-ws ua-ws uk unicode us us1 us-acentos \
+  wangbe wangbe2 windowkeys; do : >"$KEYMAP_DIR/$k.map.gz"; done
+o=; n=0
+for KEYMAP in $(keymap_list); do n=$((n+1)); xkb_layout 2>/dev/null
+  sed -n '/^! layout/,/^$/p' "$XKB_LST" | grep -q "^ *$XKB_LAYOUT " || o+=" $KEYMAP:$XKB_LAYOUT"
+  [ -z "$XKB_VARIANT" ] || awk -v v="$XKB_VARIANT" -v l="$XKB_LAYOUT:" '/^!/{s=$2=="variant"} s&&$1==v&&$2==l{f=1} END{exit !f}' "$XKB_LST" || o+=" $KEYMAP:$XKB_LAYOUT($XKB_VARIANT)"
+done
+[ -z "$o" ] && [ $n = "$(find "$KEYMAP_DIR" -type f | wc -l)" ] && echo "PASS $n keymaps give a listed XKB layout and variant" || { echo "FAIL xkb ($n):$o"; fail=1; }
+: >"$T/warn"; o=
+for k in us:us uk:gb de-latin1:de de-latin1-nodeadkeys:de/nodeadkeys de_CH-latin1:ch pl2:pl jp106:jp trq:tr sv-latin1:se dvorak:us/dvorak \
+  dvorak-de:de/dvorak cz:cz/qwerty cz-qwertz:cz la-latin1:latam et:ee mac-fr_CH-latin1:ch/fr br-abnt2:br; do
+  KEYMAP=${k%:*}; xkb_layout; g=$XKB_LAYOUT${XKB_VARIANT:+/$XKB_VARIANT}; [ "$g" = "${k#*:}" ] || o+=" $KEYMAP->$g"; done
+ok "$o$(cat "$T/warn")" "" "known keymaps map as expected, without a warning"
+KEYMAP=koy; UI_WARNED=0; ui_warn() { UI_WARNED=1; echo "$*" >>"$T/warn"; }; xkb_layout
+ok "$XKB_LAYOUT/$XKB_VARIANT $UI_WARNED $(grep -c "keymap 'koy'" "$T/warn")" "us/ 1 1" "unknown keymap falls back to us with a warning"
+# both desktop files get the variant, a second run neither doubles nor keeps it
+. "$D/desktop.sh"
+# shellcheck disable=SC2034  # read by desktop_apply
+{ INSTALLER_ROOT=$T; MNT=$T/dt; USERNAME=u; run() { :; }; rsync() { :; }; }
+g=$MNT/var/lib/noctalia-greeter/greeter.toml; m=$MNT/home/u/.config/mango/config.conf; mkdir -p "${g%/*}" "${m%/*}"
+cp "$D/../../config/system/var/lib/noctalia-greeter/greeter.toml" "$g"; cp "$D/../../config/desktop/skel/.config/mango/config.conf" "$m"
+dt() { KEYMAP=$1; desktop_apply; grep -hE '^(layout|variant|xkb_rules_(layout|variant)) ?=' "$g" "$m" | tr -d ' "' | xargs; }
+dt cz >/dev/null; ok "$(dt cz)" "layout=cz variant=qwerty xkb_rules_layout=cz xkb_rules_variant=qwerty" "variant reaches greeter and Mango, once"
+ok "$(dt de)" "layout=de xkb_rules_layout=de" "no variant: none left behind"
 exit $fail
