@@ -8,6 +8,8 @@ just void        # integration tests in Void Linux containers, glibc and musl (n
 just ci          # format, lints, tests, musl and GUI checks
 ```
 
+`tests/completions.sh` asks real bash, zsh and fish what the completions in `completions/` offer; it needs the three shells, but no build.
+
 The unit tests use fixture trees and a fake command runner; they never touch the system. Terminal screens are checked with insta snapshots.
 
 `tests/void/run.sh` runs throwaway containers of Void's official images: user services, system services through passwordless `sudo` under dash and busybox sh, the status reading without root, the system log, and `runkit-helper` run directly as root. The golden `supervise/status` files in `runkit-core/tests/fixtures/status/` were recorded with `tools/capture-fixtures.sh`.
