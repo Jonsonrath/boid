@@ -166,7 +166,8 @@ Boid keeps a system log in `/var/log/socklog`. You can read it without `sudo`, b
 - Example: `grep NetworkManager /var/log/socklog/everything/current`
 
 The log cannot grow forever: each of the 14 folders keeps one `current` file and 10 old ones, 1 MB each, so about
-**154 MB** at most. On S-01 `/var/log` is its own subvolume (`@var_log`): snapshots do not contain it, and a
+**154 MB** at most. A program that floods the log therefore pushes older lines out of `everything` and `messages` within
+minutes; `kernel` and `secure` have their own space. On S-01 `/var/log` is its own subvolume (`@var_log`): snapshots do not contain it, and a
 rollback keeps your logs as they are. On the live stick the log is in memory and is gone after a restart.
 
 Any program of any user can write a line under any name, so do not take a line as proof of who wrote it.
