@@ -165,6 +165,7 @@ execute
 ui_finish
 ui_box "Installation complete ($CONFIG / $PROFILE)" "" "Disk $DISK  user $USERNAME  host $HOSTNAME" \
   "Next: reboot and remove the installer medium." "$( [ "$ENC" = luks2 ] && echo 'At boot: enter the LUKS passphrase. ')Secure Boot: later, see void-secureboot." \
+  ${GREETER_FAILED:+"Login screen: its setup failed, it uses its default look (see the log)."} \
   "Manual: Mullvad login, Claude Code login. Hibernation is OFF (void-hibernate)." "Log: /var/log/void-iso-install.log (on the new system)"
 ui_flush; reboot_now() { if ui_gum; then gum confirm "Reboot now?" >&2; else ui_confirm "Reboot now?"; fi; }   # Esc = no
 if [ "$DO_REBOOT" = 1 ] || { [ "$UNATTENDED" != 1 ] && reboot_now; }; then trap - EXIT; cleanup; reboot; fi

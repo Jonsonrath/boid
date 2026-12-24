@@ -11,6 +11,6 @@ desktop_apply() {
 }
 desktop_greeter() { # noctalia-greeter: create sync.toml etc. as the docs require (non fatal: reported in the summary)
   [ -x "$MNT/usr/bin/noctalia-greeter-apply-appearance" ] || { ui_warn "noctalia-greeter not installed, skipped"; return 0; }
-  if run_try chroot "$MNT" noctalia-greeter-apply-appearance --setup-system; then log "noctalia-greeter appearance set up"; GREETER_SETUP=ok
-  else ui_warn "noctalia-greeter-apply-appearance --setup-system failed (see log); the greeter will use its defaults"; GREETER_SETUP=failed; fi
+  if run_try chroot "$MNT" noctalia-greeter-apply-appearance --setup-system; then log "noctalia-greeter appearance set up"
+  else ui_warn "noctalia-greeter-apply-appearance --setup-system failed (see log); the greeter will use its defaults"; GREETER_FAILED=1; fi
 }
