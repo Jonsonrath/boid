@@ -25,4 +25,5 @@ jobs:
       - run: bash test/netwizard-test.sh
       - run: bash test/ovmf-test.sh
       - run: bash test/xkb-list-test.sh
+      - run: bash test/xbps-install-shim-test.sh
       - run: manifests/gen.sh --check
