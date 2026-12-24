@@ -1,6 +1,6 @@
 # Helping with Boid
 
-1. Take an open issue without an assignee and write a comment that you are on it. The issues labelled `good to do in parallel` do not touch what is
+1. Take an open issue without an assignee and write a comment that you are on it. The issues labelled `parallel` do not touch what is
    being worked on at the moment.
 2. Work on a branch, one issue per pull request, and keep the change small.
 3. Say in the pull request what you tested and how, and what you could not test.
