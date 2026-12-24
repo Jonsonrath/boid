@@ -35,9 +35,13 @@ secret_load() {
   local src=$1 line k v
   { set +x; } 2>/dev/null
   while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%$'\r'}   # a file written on Windows: the CR would become part of the password
     [ -z "$line" ] && continue
     k=${line%%=*}; v=${line#*=}
-    case " $SECRET_KEYS " in *" $k "*) SECRET[$k]=$v;; *) die "secrets: unknown key (only: $SECRET_KEYS)";; esac
+    case " $SECRET_KEYS " in *" $k "*) SECRET[$k]=$v;; *)
+      # name the key only if it looks like one: a line without '=' can be the password itself
+      [ "$k" != "$line" ] && [[ $k =~ ^[A-Z_]+$ ]] || k=
+      die "secrets: unknown key${k:+ '$k'} (only: $SECRET_KEYS)";; esac
   done < "$src"
   line=; v=
 }

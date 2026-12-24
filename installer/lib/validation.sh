@@ -11,7 +11,7 @@ check_hostname() { [[ $1 =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || echo "hos
 # names that packages of the target bring along (the live system has only the base ones): useradd would fail after the disk is erased
 RESERVED_NAMES="root nobody nogroup daemon bin sys wheel users docker libvirt qemu podman greetd polkitd dbus rtkit avahi chrony colord cups lpadmin nixbld bluetooth pulse pipewire sshd openvpn dnsmasq socklog"
 check_username() {
-  [ -n "$1" ] || { echo "a username is needed"; return; }
+  [ -n "$1" ] || { echo "a username is needed (USERNAME)"; return; }
   [[ $1 =~ ^[a-z][a-z0-9_-]{0,30}$ ]] || { echo "username '$1' is invalid (starts with a lowercase letter; then lowercase letters, digits, '-', '_')"; return; }
   case " $RESERVED_NAMES " in *" $1 "*) echo "username '$1' is used by the system"; return;; esac
   if getent passwd "$1" >/dev/null || getent group "$1" >/dev/null; then echo "username '$1' is used by the system"; fi
@@ -71,9 +71,10 @@ validate_manual() { # validate_manual ROOT_MIN_GIB : the assigned partitions of 
 
 validate_plan() {
   VAL_ERRORS=(); VAL_WARNS=()
-  local m rmin_var="ROOT_MIN_GIB_$PROFILE" rmin
-  [[ $PROFILE =~ ^(minimal|full)$ ]] || verr "profile must be minimal or full (got '$PROFILE')"
-  rmin=${!rmin_var:-24}
+  local m rmin_var rmin=24
+  # ${!rmin_var} only for a checked PROFILE: an indirect expansion runs a command hidden in a subscript
+  if [[ $PROFILE =~ ^(minimal|full)$ ]]; then rmin_var="ROOT_MIN_GIB_$PROFILE"; rmin=${!rmin_var}
+  else verr "profile must be minimal or full (got '$PROFILE')"; fi
   # --- rule table: only offered combinations
   if rule_decode "$CONFIG"; then
     [ "$(rule_encode "$FS" "$ENC" "$BOOTLOADER")" = "$CONFIG" ] || verr "filesystem/encryption/bootloader combination is not in the rule table"
@@ -84,7 +85,7 @@ validate_plan() {
     elif ! grep -qx "$CONFIG" <<<"$(rule_offered)"; then verr "$CONFIG needs UEFI and this computer was not started in UEFI mode: choose S-10, or restart the installer in UEFI mode"; fi
   fi
   # --- disk
-  if [ -z "$DISK" ]; then verr "no target disk selected"
+  if [ -z "$DISK" ]; then verr "no target disk selected (DISK)"
   elif [ ! -b "$DISK" ]; then verr "$DISK is not a block device"
   else
     [ "$(lsblk -dno TYPE "$DISK" 2>/dev/null)" = disk ] || verr "$DISK is not a whole disk"
