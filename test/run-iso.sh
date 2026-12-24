@@ -30,13 +30,18 @@ while [ $# -gt 0 ]; do case $1 in
   --ram) RAM=$2; shift 2;; --cpus) CPUS=$2; shift 2;; --disk-size) DSIZE=$2; shift 2;; --ssh-port) SSHP=$2; shift 2;; --lock) LOCKN=$2; shift 2;; --seed) SEED=$(realpath "$2"); shift 2;; --vars) VARS=$(realpath "$2"); shift 2;; --extra-disk) CACHEIMG=$(realpath "$2"); shift 2;; --usb) USB=1; shift;; --bios) BIOS=1; shift;;
   *) die "unknown arg $1";; esac; done
 { [ -n "$ISO" ] || [ -n "$DISKIMG" ]; } || die "need --iso or --disk"
+REQ=(qemu-system-x86_64 qemu-img python3 virtio-vga)
+[ "$BIOS" = 1 ] || REQ+=(ovmf)
+[ -z "$OCR$LUKS" ] || REQ+=(tesseract convert)
+need "${REQ[@]}"
 require_no_vm
 lock_alive "$LOCKN" && die "$LOCKN is in use (use --lock test-vm2 and its own --ssh-port for a second VM)"
 RUN=$REPO/test/logs/$(date +%Y%m%d-%H%M%S)-$NAME; mkdir -p "$RUN"; echo "run dir: $RUN"
 FW=(); BI=
 if [ "$BIOS" = 1 ]; then BI=,bootindex=1
-else cp "${VARS:-$OVMF_DIR/OVMF_VARS_4M.qcow2}" "$RUN/OVMF_VARS.qcow2"
-  FW=(-drive if=pflash,format=qcow2,unit=0,readonly=on,file="$OVMF_DIR/OVMF_CODE_4M.qcow2" -drive if=pflash,format=qcow2,unit=1,file="$RUN/OVMF_VARS.qcow2"); fi
+else V=${VARS:-$OVMF_VARS}   # the per-run copy is always qcow2, whatever the source is
+  qemu-img convert -f "$(qemu_fmt "$V")" -O qcow2 "$V" "$RUN/OVMF_VARS.qcow2"
+  FW=(-drive if=pflash,format="$(qemu_fmt "$OVMF_CODE")",unit=0,readonly=on,file="$OVMF_CODE" -drive if=pflash,format=qcow2,unit=1,file="$RUN/OVMF_VARS.qcow2"); fi
 Q=(qemu-system-x86_64 -enable-kvm -cpu host -smp "$CPUS" -m "$RAM" -machine q35
   "${FW[@]}"
   -netdev user,id=n0,hostfwd=tcp:127.0.0.1:"$SSHP"-:22 -device virtio-net-pci,netdev=n0 -device virtio-rng-pci

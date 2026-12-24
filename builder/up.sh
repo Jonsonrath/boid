@@ -3,6 +3,7 @@
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 DISK=$VM_DIR/builder.qcow2
+need qemu-system-x86_64 ssh
 [ -f "$DISK" ] || die "no builder disk; run builder/create.sh first"
 require_no_vm
 rm -f "$VM_DIR/builder.pid" "$VM_DIR/builder.serial.sock"
