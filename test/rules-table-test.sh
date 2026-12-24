@@ -5,6 +5,7 @@
 #   packages         are listed in manifests/*.txt or built from pkgs/srcpkgs/. That they resolve in the Void repository is
 #                    checked by manifests/check.sh in the builder.
 # No root, no network, under 1 s.
+# ci: yes
 set -u; R=$(dirname "$(readlink -f "$0")")/..; fail=0
 . "$R/installer/lib/rules.sh"
 
