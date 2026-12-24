@@ -13,6 +13,7 @@ QEMU's socket names. What has been run so far, and what has not, is in [install-
 | `test/netwizard-test.sh` | the Wi-Fi step, against a stand-in `nmcli` |
 | `test/secrets-drop-test.sh` | `secrets-drop` with made-up data, in a Void container (needs podman) |
 | `test/ovmf-test.sh` | the UEFI firmware is found in every distribution's layout |
+| `test/monitor-setup-test.sh` | the scale chosen for made-up screens, in the session and on the login screen |
 | `test/mirror.py --selftest` | the package cache below |
 | `manifests/gen.sh --check` | the generated package lists are up to date |
 

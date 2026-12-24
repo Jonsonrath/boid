@@ -26,3 +26,4 @@ jobs:
       - run: bash test/ovmf-test.sh
       - run: bash test/xkb-list-test.sh
       - run: manifests/gen.sh --check
+      - run: bash test/monitor-setup-test.sh
