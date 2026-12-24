@@ -15,7 +15,9 @@ enc_luks2_format() {
   enc_luks2_open
 }
 enc_luks2_open() {
-  [ -e "/dev/mapper/$LUKS_NAME" ] || { secret_put LUKS_PASSPHRASE | run cryptsetup open --type luks2 --key-file=- "$ROOT_PART" "$LUKS_NAME"; }
+  [ -e "/dev/mapper/$LUKS_NAME" ] || {
+    LUKS_OPENED=1; : >"$ACTIVE"   # from here on clean-up (or, after kill -9, the next run) has a mapping to close
+    secret_put LUKS_PASSPHRASE | run cryptsetup open --type luks2 --key-file=- "$ROOT_PART" "$LUKS_NAME"; }
   ROOT_DEV=/dev/mapper/$LUKS_NAME
 }
 enc_luks2_header_check() { # post-install proof: argon2id keyslot and the passphrase really unlocks the header
