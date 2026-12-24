@@ -41,6 +41,10 @@ plan_write() {
   log "plan written to $PLAN_FILE (no secrets)"
 }
 
+plan_auto_sizes() { # plan_auto_sizes DISK_GIB : the sizes the installer proposes
+  ESP_SIZE_GIB=4; POOL_SIZE_GIB=0; SWAP_SIZE_GIB=auto; HOME_SIZE_GIB=0
+  ROOT_SIZE_GIB=$(( ($1 - ESP_SIZE_GIB) * 6 / 10 )); [ "$ROOT_SIZE_GIB" -le 50 ] || ROOT_SIZE_GIB=50
+}
 plan_swap_gib() { # effective swapfile size (GiB): auto = RAM rounded up, min 2, cap 64
   if [ "$SWAP_SIZE_GIB" = auto ]; then
     local kb; kb=$(awk '/MemTotal/{print $2}' /proc/meminfo); local g=$(( (kb + 1048575) / 1048576 )); [ $g -lt 2 ] && g=2; [ $g -gt 64 ] && g=64; echo $g

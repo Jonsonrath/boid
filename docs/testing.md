@@ -7,6 +7,7 @@ QEMU's socket names. What has been run so far, and what has not, is in [install-
 | Command | What it checks |
 |---|---|
 | `test/installer-input-test.sh` | the installer's checks of your answers, menus, confirmation, BIOS handling |
+| `test/disk-layout-test.sh` | the automatic partition layout for disks from 16 GB to 8 TB |
 | `test/boot-sync-test.sh` | the boot menu writer and `void-rollback` on made-up folders, in a container (needs podman) |
 | `test/xkb-list-test.sh` | the list of desktop keyboard layouts is read from the installed system |
 | `test/netcopy-test.sh` | copying the live system's network profiles to the installed system |

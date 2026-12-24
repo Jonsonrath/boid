@@ -24,5 +24,6 @@ jobs:
       - run: bash test/netcopy-test.sh
       - run: bash test/netwizard-test.sh
       - run: bash test/ovmf-test.sh
+      - run: bash test/disk-layout-test.sh
       - run: bash test/xkb-list-test.sh
       - run: manifests/gen.sh --check
