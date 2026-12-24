@@ -1,0 +1,7 @@
+#!/bin/sh
+exec 2>&1
+# The login screen needs elogind for its session. runit starts both at the same moment; if greetd is first, the login screen waits 10 s for a
+# session that never comes, exits, and only the second one works. Wait until elogind answers, but start without it after 15 s.
+ready() { dbus-send --system --print-reply --dest=org.freedesktop.DBus / org.freedesktop.DBus.NameHasOwner string:org.freedesktop.login1 2>/dev/null | grep -q 'boolean true'; }
+i=0; while [ $i -lt 150 ] && ! ready; do sleep 0.1; i=$((i+1)); done
+exec greetd
