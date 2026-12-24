@@ -203,6 +203,7 @@ virt-manager
 virt-viewer
 vlc
 void-iso-nix-users
+void-iso-zsh-plugins
 vscodium
 vulkan-loader
 wf-recorder
@@ -229,5 +230,7 @@ zip
 zoxide
 zramen
 zsh
+zsh-autosuggestions
 zsh-completions
+zsh-syntax-highlighting
 zstd

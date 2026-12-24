@@ -77,7 +77,7 @@ repository alone has not been tried from start to end yet; [issue 5](https://git
 ## Roadmap
 
 - `boid`, which describes a whole system in a few text files and applies them
-- a first ISO to download, and our own wallpapers ([why](assets/wallpapers/README.md))
+- a first ISO to download
 
 ## Publishing an ISO
 

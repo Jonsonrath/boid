@@ -109,7 +109,7 @@ for k in 3l adnw ANSI-dvorak apple-a1048-sv apple-a1243-sv apple-a1243-sv-fn-rev
   ttwin_alt-UTF-8 ttwin_cplk-UTF-8 ttwin_ctrl-UTF-8 ttwin_ct_sh-UTF-8 ua ua-cp1251 ua-utf ua-utf-ws ua-ws uk unicode us us1 us-acentos \
   wangbe wangbe2 windowkeys; do : >"$KEYMAP_DIR/$k.map.gz"; done
 o=; n=0
-for KEYMAP in $(keymap_list); do n=$((n+1)); xkb_layout 2>/dev/null
+for KEYMAP in $(keymap_list); do n=$((n+1)); xkb_layout 2>/dev/null; XKB_LAYOUT=${XKB_LAYOUT#us,} XKB_VARIANT=${XKB_VARIANT#,}
   sed -n '/^! layout/,/^$/p' "$XKB_LST" | grep -q "^ *$XKB_LAYOUT " || o+=" $KEYMAP:$XKB_LAYOUT"
   [ -z "$XKB_VARIANT" ] || awk -v v="$XKB_VARIANT" -v l="$XKB_LAYOUT:" '/^!/{s=$2=="variant"} s&&$1==v&&$2==l{f=1} END{exit !f}' "$XKB_LST" || o+=" $KEYMAP:$XKB_LAYOUT($XKB_VARIANT)"
 done
@@ -127,7 +127,9 @@ ok "$XKB_LAYOUT/$XKB_VARIANT $UI_WARNED $(grep -c "keymap 'koy'" "$T/warn")" "us
 { INSTALLER_ROOT=$T; MNT=$T/dt; USERNAME=u; run() { :; }; rsync() { :; }; }
 g=$MNT/var/lib/noctalia-greeter/greeter.toml; m=$MNT/home/u/.config/mango/config.conf; mkdir -p "${g%/*}" "${m%/*}"
 cp "$D/../../config/system/var/lib/noctalia-greeter/greeter.toml" "$g"; cp "$D/../../config/desktop/skel/.config/mango/config.conf" "$m"
-dt() { KEYMAP=$1; desktop_apply; grep -hE '^(layout|variant|xkb_rules_(layout|variant)) ?=' "$g" "$m" | tr -d ' "' | xargs; }
+dt() { KEYMAP=$1; desktop_apply; grep -hE '^(layout|variant|options|xkb_rules_(layout|variant|options)) ?=' "$g" "$m" | tr -d ' "' | xargs; }
 dt cz >/dev/null; ok "$(dt cz)" "layout=cz variant=qwerty xkb_rules_layout=cz xkb_rules_variant=qwerty" "variant reaches greeter and Mango, once"
-ok "$(dt de)" "layout=de xkb_rules_layout=de" "no variant: none left behind"
+ok "$(dt ru-yawerty)" "layout=us,ru variant=,phonetic_YAZHERTY options=grp:alt_shift_toggle xkb_rules_layout=us,ru xkb_rules_variant=,phonetic_YAZHERTY xkb_rules_options=grp:alt_shift_toggle" "a layout without Latin letters comes second, after us"
+ok "$(dt gr)|$(dt sr-latin)" "layout=us,gr options=grp:alt_shift_toggle xkb_rules_layout=us,gr xkb_rules_options=grp:alt_shift_toggle|layout=rs variant=latin xkb_rules_layout=rs xkb_rules_variant=latin" "Greek needs us, Serbian in Latin letters does not"
+ok "$(dt de)" "layout=de xkb_rules_layout=de" "no variant or options left behind"
 exit $fail

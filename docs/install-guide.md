@@ -60,7 +60,8 @@ The boot menu has a default entry and a "(RAM)" entry that copies the system to 
 read from it). Without a key press the default entry starts.
 - After about a minute you are in the **installer, in full screen on the text console**; there is no desktop. `Ctrl+Alt+F2` gives a rescue shell
   (the live system's root password is `voidlinux`). Add `void-iso.shell` to the kernel command line to get a shell instead of the installer.
-- **Keyboard layout:** type to filter the list (what you type is read as a US layout), then Enter. The layout is active at once, so your
+- **Keyboard layout:** with a layout that has no Latin letters (Russian, Greek, Hebrew and others), the login screen and the desktop start in
+  English; Alt+Shift switches. Type to filter the list (what you type is read as a US layout), then Enter. The layout is active at once, so your
   passwords and disk passphrase are typed with it.
 - **Network:** skipped when the computer is already online (for example by cable). Otherwise pick your Wi-Fi network and type its password.
   "Advanced" opens `nmtui` for enterprise Wi-Fi. If you skip this step, the install stops before touching the disk until there is a network.

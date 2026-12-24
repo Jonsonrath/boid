@@ -41,7 +41,7 @@ log "void-boot-sync sha256: $(sha256sum "$SYNC" | cut -c1-16)"
 guest "sudo mkdir -p /mnt/seed; sudo mount -o ro /dev/disk/by-label/VOIDSEED /mnt/seed; sudo install -m755 /mnt/seed/void-boot-sync /usr/local/sbin/void-boot-sync; sudo void-boot-sync; echo \"> installed\"" >> "$O/result.txt"
 rc=0; round=0
 for delay in "$@"; do round=$((round+1))
-  guest "sleep 45; sudo sed -i 's/^CMDLINE_COMMON=\"\\(boidcut=[0-9]* \\)*/CMDLINE_COMMON=\"boidcut=$round /' /etc/void-iso/boot.conf; sync; sleep 2; sudo void-boot-sync && sleep $delay && echo '> synced'" | grep -q '> synced' || { log "round $round: void-boot-sync did not run"; rc=1; break; }
+  out=$(guest "sleep 45; sudo sed -i 's/^CMDLINE_COMMON=\"\\(boidcut=[0-9]* \\)*/CMDLINE_COMMON=\"boidcut=$round /' /etc/void-iso/boot.conf; sync; sleep 2; sudo void-boot-sync && sleep $delay && echo '> synced'"); [[ $out == *'> synced'* ]] || { log "round $round: void-boot-sync did not run"; rc=1; break; }
   n=$(logins); reset; sleep 6
   unlock && wait_login "$n" || { log "round $round, reset after ${delay}s: FAIL, no first start"; rc=1; break; }
   first=$(guest "${LOOK//NN/$round}")

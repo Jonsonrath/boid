@@ -105,6 +105,7 @@ udisks2
 unzip
 upower
 usbutils
+void-iso-zsh-plugins
 vulkan-loader
 wget
 wireplumber
@@ -122,5 +123,7 @@ zip
 zoxide
 zramen
 zsh
+zsh-autosuggestions
 zsh-completions
+zsh-syntax-highlighting
 zstd

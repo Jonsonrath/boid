@@ -45,6 +45,9 @@ Claude Code is not a package: `void-iso-claude-code` runs Anthropic's official i
 | zsh-bat | fdellwing/zsh-bat | MIT |
 | zsh-you-should-use | MichaelAquilina/zsh-you-should-use | GPL-3.0 |
 
+Whoever publishes an ISO also has to offer the source of the prebuilt gitstatusd: <https://github.com/romkatv/gitstatus> at the version
+in the template, and the libgit2 fork named in its `build.info`.
+
 `djui/alias-tips` has no licence and cannot be packaged; you-should-use gives the same reminder.
 
 ## Mullvad

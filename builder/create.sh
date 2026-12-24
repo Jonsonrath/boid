@@ -6,7 +6,7 @@ set -euo pipefail
 . "$REPO/builder/pins.env"
 ISO=$REPO/iso-src/${BASE_ISO_URL##*/}
 DISK=$VM_DIR/builder.qcow2
-need qemu-system-x86_64 qemu-img xorriso python3 ssh rsync
+need qemu-system-x86_64 qemu-img xorriso python3 ssh rsync curl
 [ -f "$DISK" ] && die "$DISK exists; delete it (and vm/known_hosts) to recreate"
 [ -f "$KEY" ] || die "missing $KEY (mkdir -p keys && ssh-keygen -t ed25519 -N '' -f keys/builder_ed25519)"
 require_no_vm

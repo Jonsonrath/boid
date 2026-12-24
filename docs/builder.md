@@ -32,10 +32,10 @@ seed ISO (partitioning, base system, GRUB, a key-only user). That took 15 minute
 
 ## Once: build the packages and the first ISO
 ```
-export BUILDER_RAM=6G LC_ALL=en_US.UTF-8
+export BUILDER_RAM=6G
 builder/up.sh
 builder/build-many.sh bibata-cursor-theme font-jetbrains-mono-nerd nix-direnv distrobox void-iso-nix-users deno dotnet-sdk vscodium \
-  noctalia noctalia-greeter luciole mullvad-daemon mullvad-vpn
+  noctalia noctalia-greeter luciole mullvad-daemon mullvad-vpn void-iso-zsh-plugins runkit runkit-gui
 builder/sign-repo.sh          # makes the signing key on its first run; the packages must be there already
 builder/build-live-iso.sh
 builder/down.sh

@@ -26,7 +26,7 @@ system_locale_tz_keymap() {
   rcconf_set KEYMAP "$KEYMAP"
   crun xbps-reconfigure -f glibc-locales
 }
-# console keymap name (Void's kbd) -> XKB_LAYOUT and XKB_VARIANT. Sets globals: a subshell would lose ui_warn's UI_WARNED.
+# console keymap name (Void's kbd) -> XKB_LAYOUT, XKB_VARIANT and XKB_OPTIONS. Sets globals: a subshell would lose ui_warn's UI_WARNED.
 xkb_layout() {
   local n=$KEYMAP l v='' x=$MNT/usr/share/X11/xkb lst
   # Void links this folder with an absolute path: follow it inside the target, not in the live system
@@ -57,8 +57,11 @@ xkb_layout() {
     ui_warn "no desktop layout known for console keymap '$KEYMAP'; desktop and login screen use 'us' (check how your password types)"
     l=us v=
   fi
+  # these cannot type Latin letters: put us in front, or a password with them cannot be entered at the login screen
+  local o=''
+  case $l:$v in rs:latin) ;; ru:*|ua:*|by:*|'bg':*|mk:*|rs:*|gr:*|ge:*|il:*|ir:*|kg:*|kz:*|tj:*) l=us,$l v=${v:+,$v} o=grp:alt_shift_toggle;; esac
   # shellcheck disable=SC2034  # read by desktop.sh
-  XKB_LAYOUT=$l XKB_VARIANT=$v
+  XKB_LAYOUT=$l XKB_VARIANT=$v XKB_OPTIONS=$o
 }
 system_crypttab() { # root is opened by the initramfs (rd.luks.uuid); a crypttab entry would make runit ask for the passphrase a second time
   [ "$ENC" = luks2 ] && printf '# the root LUKS volume is unlocked by the initramfs (rd.luks.uuid=%s on the kernel command line); no entry here on purpose\n' "$LUKS_UUID" > "$MNT/etc/crypttab"; return 0; }

@@ -61,7 +61,7 @@ special 'a\b' 'a%5Cb' '97;92;98;' 'a\\b'
 special 'a\sb' 'a%5Csb' '97;92;115;98;' 'a\\sb'
 special '1;2;' '1%3B2%3B' '49;59;50;59;' '1;2;'
 special ' a b ' '%20a%20b%20' '32;97;32;98;32;' '\sa\sb\s'
-special $'\U1F600' '%F0%9F%98%80' '240;159;152;128;' $'\U1F600'
+special $'\xf0\x9f\x98\x80' '%F0%9F%98%80' '240;159;152;128;' $'\xf0\x9f\x98\x80'
 net_wifi_connect Open '' ' leading'; ok "$(sed -n 's/^psk=//p' "$NM_CONN_DIR/void-iso-Open.nmconnection")" '\sleading' "psk with a leading space"
 ok "$(for s in 'a b' a_b a-b 'a\b' 'a;b' a%20b; do net_ssid_filename "$s"; echo; done | sort -u | wc -l)" 6 "similar names get different files"
 
