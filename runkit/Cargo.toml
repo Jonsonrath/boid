@@ -19,3 +19,4 @@ thiserror = "2.0"
 tracing = "0.1.44"
 tempfile = "3.27"
 insta = "1.49"
+proptest = { version = "1.9", default-features = false, features = ["std"] }

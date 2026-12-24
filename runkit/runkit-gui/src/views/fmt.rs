@@ -213,6 +213,8 @@ fn utc(unix: u64) -> String {
 
 #[cfg(test)]
 mod tests {
+    use runkit_core::random::{run, soup};
+
     use super::*;
 
     #[test]
@@ -264,5 +266,25 @@ mod tests {
             fmt_uptime(Duration::from_secs(86_400 * 2 + 4 * 3600)),
             "2d04h"
         );
+    }
+
+    #[test]
+    fn random_log_lines_are_split_without_panic() {
+        const WORDS: &[&str] = &[
+            "2026-01-02_03:04:05.00000 ",
+            "2026-01-02T03:04:05",
+            "01-02 03:04:05 ",
+            "@4000000065a1b2c300000000 ",
+            "@ffffffffffffffffffffffff ",
+            "@",
+            "T",
+            ".",
+            "Z",
+            "+",
+        ];
+        run(soup(WORDS), |line| {
+            let (_, rest) = split_ts(&line);
+            assert!(line.ends_with(rest), "{line:?} -> {rest:?}");
+        });
     }
 }

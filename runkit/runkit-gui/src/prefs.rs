@@ -73,6 +73,8 @@ pub fn save(path: &Path, p: &Prefs) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use runkit_core::random::{run, soup};
+
     use super::*;
 
     #[test]
@@ -126,5 +128,33 @@ mod tests {
         );
         std::fs::write(&p, "appearance = 4\naccent = \"teal\"\n").unwrap();
         assert_eq!(load(&p), Prefs::default());
+    }
+
+    #[test]
+    fn random_files_never_panic() {
+        const WORDS: &[&str] = &[
+            "theme",
+            "appearance",
+            "accent",
+            "xbps_repo",
+            "auto",
+            "dark",
+            "blue",
+            "[",
+            "]",
+            "{",
+            "}",
+            "\"\"\"",
+            "~/",
+            "true",
+            "1979-05-27",
+            "1e999",
+        ];
+        let d = tempfile::tempdir().unwrap();
+        let file = d.path().join("gui.toml");
+        run(soup(WORDS), |text| {
+            std::fs::write(&file, text).unwrap();
+            load(&file);
+        });
     }
 }
