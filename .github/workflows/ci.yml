@@ -23,4 +23,7 @@ jobs:
       - run: bash test/installer-input-test.sh
       - run: bash test/netcopy-test.sh
       - run: bash test/netwizard-test.sh
+      # gen.sh sorts by the current locale, and the committed lists were made with en_US ordering
       - run: manifests/gen.sh --check
+        env:
+          LC_ALL: en_US.UTF-8
