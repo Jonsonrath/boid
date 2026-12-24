@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Pull-through caching proxy for the official Void package mirror (test accelerator, stdlib only).
-  test/mirror.py [--port 8099] [--dir vm/mirror] [--upstream https://repo-default.voidlinux.org] [--ttl 21600]
+  test/mirror.py [--port 8099] [--dir vm/mirror] [--upstream https://repo-default.voidlinux.org] [--ttl 900]
 Guests (QEMU user-mode network) reach it as http://10.0.2.2:8099/current (installer answer REPO_OFFICIAL=...).
 Package files (*.xbps, *.sig2) are immutable (version in the name): cached forever. *-repodata / *-stagedata are re-fetched after --ttl
-seconds (stale copy served if upstream is down). Binds 127.0.0.1 only. Self-check: test/mirror.py --selftest"""
+seconds (stale copy served if upstream is down): Void deletes the old file when a package is updated, so an old list names files that are gone. Binds 127.0.0.1 only. Self-check: test/mirror.py --selftest"""
 import argparse, os, sys, threading, time, urllib.request, urllib.error, http.server, socketserver, tempfile
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", type=int, default=8099); ap.add_argument("--dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vm", "mirror"))
-ap.add_argument("--upstream", default="https://repo-default.voidlinux.org"); ap.add_argument("--ttl", type=int, default=21600)
+ap.add_argument("--upstream", default="https://repo-default.voidlinux.org"); ap.add_argument("--ttl", type=int, default=900)
 ap.add_argument("--selftest", action="store_true")
 A = ap.parse_args(); ROOT = os.path.realpath(A.dir); os.makedirs(ROOT, exist_ok=True)
 LOCKS = {}; LG = threading.Lock()
