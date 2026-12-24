@@ -98,7 +98,7 @@ and [installer.md](installer.md).
 1. S-01: the Limine menu (current and previous kernel, snapshots, rescue shell), then the disk passphrase. S-10: GRUB.
 2. The login screen appears. Choose the session **Mango (Boid)** and log in.
 3. Keys: `Super+Q` terminal, `Super+Space` launcher, `Super+E` file manager, `Super+Tab` window overview, `Super+Shift+N` layout picker,
-   `Super+W` wallpapers.
+   `Super+W` wallpapers. All of them: [keys.md](keys.md).
 4. **The first start needs the network:** `nvim` downloads its plugins, and Noctalia fetches its own. Connect to Wi-Fi first.
    zsh needs none; for plugins of your own put a `*.zsh` file into `~/zshrc-conf/`.
 
