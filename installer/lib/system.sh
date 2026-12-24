@@ -28,7 +28,10 @@ system_locale_tz_keymap() {
 }
 # console keymap name (Void's kbd) -> XKB_LAYOUT and XKB_VARIANT. Sets globals: a subshell would lose ui_warn's UI_WARNED.
 xkb_layout() {
-  local n=$KEYMAP l v='' lst=${XKB_LST:-$MNT/usr/share/X11/xkb/rules/base.lst}
+  local n=$KEYMAP l v='' x=$MNT/usr/share/X11/xkb lst
+  # Void links this folder with an absolute path: follow it inside the target, not in the live system
+  [ -L "$x" ] && case $(readlink "$x") in /*) x=$MNT$(readlink "$x");; esac
+  lst=${XKB_LST:-$x/rules/base.lst}
   case $n in mac-*|amiga-*|atari-*|sunt[456]-*) n=${n#*-};; esac
   case $n in
     uk*) l=gb;; sv-latin1) l=se;; jp106) l=jp;; fa) l=ir;; la-latin1) l=latam;; croat) l=hr;; slovene) l=si;; kazakh) l=kz;;
@@ -49,7 +52,8 @@ xkb_layout() {
     mod-dh-iso-us-wide) l=us v=colemak_dh_wide_iso;; mod-dh-iso-us) l=us v=colemak_dh_iso;;
     *) l=${n%%[-0-9]*};;
   esac
-  if ! sed -n '/^! layout/,/^$/p' "$lst" 2>/dev/null | grep -q "^ *$l "; then
+  if [ ! -r "$lst" ]; then ui_warn "cannot check the desktop keyboard layout '$l': no $lst"
+  elif ! awk -v l="$l" '/^!/ {s = $2 == "layout"} s && $1 == l {f = 1} END {exit !f}' "$lst"; then
     ui_warn "no desktop layout known for console keymap '$KEYMAP'; desktop and login screen use 'us' (check how your password types)"
     l=us v=
   fi
