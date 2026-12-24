@@ -10,7 +10,8 @@
 Boid turns a USB stick into a finished [Void Linux](https://voidlinux.org) workstation: runit, no systemd, the MangoWC compositor with the Noctalia
 shell, and, if you want it, a fully encrypted disk with snapshots you can go back to.
 
-> **Beta.** Boid works in virtual machines and has run on a few laptops. Do not install it on a disk whose data you need.
+> **Beta.** Boid is being tested in virtual machines (QEMU/KVM), on a Lenovo IdeaPad Slim 5 and on a Sony VAIO VPCCA. Do not install it on a disk
+> whose data you need. [Reports from other computers](https://github.com/Jonsonrath/boid/issues/9) are welcome.
 
 | Choosing the disk layout | Unlocking the encrypted disk |
 |---|---|
