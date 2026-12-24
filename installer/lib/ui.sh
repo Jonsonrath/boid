@@ -95,7 +95,7 @@ ui_ask() {
 ui_input() {
   local label=$1 def=${2:-} v
   if ui_gum; then v=$(ui_ask gum input --header "$label" --value "$def" --placeholder "$def") || exit 130
-  else read -r -p "$label [$def]: " v </dev/tty >&2 || exit 130; fi
+  else IFS= read -r -p "$label [$def]: " v </dev/tty >&2 || exit 130; fi
   printf '%s' "${v:-$def}"
 }
 # ui_input_valid "Label" default CHECK : ask until CHECK VALUE prints nothing (validation.sh: check_*)
@@ -108,7 +108,7 @@ ui_input_valid() {
 ui_password() {
   local v
   if ui_gum; then v=$(ui_ask gum input --password --header "$1") || exit 130
-  else { set +x; } 2>/dev/null; read -r -s -p "$1: " v </dev/tty >&2 || exit 130; echo >&2; fi
+  else { set +x; } 2>/dev/null; IFS= read -r -s -p "$1: " v </dev/tty >&2 || exit 130; echo >&2; fi
   printf '%s' "$v"
 }
 # ui_secret "Label" "Repeat label" MINLEN : asked twice until both are the same and long enough
