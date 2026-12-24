@@ -4,7 +4,7 @@ Most tests boot a virtual machine. Run them from a clone of the repository, not 
 QEMU's socket names. What has been run so far, and what has not, is in [install-guide.md](install-guide.md), "What has been tested".
 
 ## Unit tests (no virtual machine)
-A test that needs no virtual machine, no root and no network gets the line `# ci: yes` in its header; GitHub then runs it on every push.
+A test that needs no virtual machine, no root and no network gets the line `# ci: yes` in its header; GitHub then runs it on every push. What it checks is in its first lines; it needs no row in the table.
 
 | Command | What it checks |
 |---|---|
