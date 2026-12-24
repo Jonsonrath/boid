@@ -13,55 +13,33 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
 fi
 
 
-### Added by Zinit's installer
-# offline-safe: until a start has loaded every plugin (marker file below) GitHub is probed first (curl, 4 s). Without a network (no Wi-Fi yet at
-# the first login) the shell starts silently without zinit and the plugins and `zinit` is a no-op; the first start with a network clones zinit and the
-# plugins. Once complete, zinit is loaded without any network check.
-_zi=$HOME/.local/share/zinit; _zi_net=1
-[[ -e $_zi/.void-iso-complete ]] || command curl -fsI --max-time 4 -o /dev/null https://github.com 2>/dev/null || _zi_net=0
-if (( _zi_net )) && [[ ! -f $_zi/zinit.git/zinit.zsh ]]; then
-    print -P "%F{33} %F{220}Installing %F{33}ZDHARMA-CONTINUUM%F{220} Initiative Plugin Manager (%F{33}zdharma-continuum/zinit%F{220})…%f"
-    command mkdir -p "$_zi" && command chmod g-rwX "$_zi"
-    command git clone https://github.com/zdharma-continuum/zinit "$_zi/zinit.git" && \
-        print -P "%F{33} %F{34}Installation successful.%f%b" || \
-        print -P "%F{160} The clone has failed.%f%b"
-fi
+# plugins come from xbps packages (zsh-autosuggestions, zsh-syntax-highlighting, zsh-completions, void-iso-zsh-plugins), so the first
+# start needs no network. zsh-completions installs into /usr/share/zsh/site-functions, which is already in $fpath.
+_zp=/usr/share/zsh/plugins
+# load an installed plugin file, stay quiet when its package was removed
+_plugin() { [[ -r $_zp/$1 ]] && source "$_zp/$1"; }
 
-if (( _zi_net )) && [[ -f $_zi/zinit.git/zinit.zsh ]]; then
-    source "$_zi/zinit.git/zinit.zsh"
-    autoload -Uz _zinit
-    (( ${+_comps} )) && _comps[zinit]=_zinit
-else
-    zinit() { :; }   # offline (or not installed yet): no plugins until the next start with a network
-fi
-### End of Zinit's installer chunk
-#
-#
-zinit light zsh-users/zsh-autosuggestions
+_plugin zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
 
-zinit light zsh-users/zsh-completions
-
-zinit light marlonrichert/zsh-autocomplete
+# zsh-autocomplete keeps its recent-directories file here and does not create the directory
+[[ -d ${XDG_DATA_HOME:-$HOME/.local/share}/zsh ]] || command mkdir -p ${XDG_DATA_HOME:-$HOME/.local/share}/zsh
+_plugin zsh-autocomplete/zsh-autocomplete.plugin.zsh
 
 #CTRL R to search
-# no `zinit light junegunn/fzf` (that repository has no zsh files and zinit would print an error); the fzf package provides
-# the key bindings, loaded by `eval "$(fzf --zsh)"` further down.
+# the fzf package provides the key bindings, loaded by `eval "$(fzf --zsh)"` further down.
 
-zinit light fdellwing/zsh-bat
+_plugin zsh-bat/zsh-bat.plugin.zsh
 
-zinit light ajeetdsouza/zoxide
+# zoxide is set up by `zoxide init` further down
 
-zinit ice depth=1; zinit light romkatv/powerlevel10k
+_plugin powerlevel10k/powerlevel10k.zsh-theme
 
+# your own plugins: put a *.zsh file into ~/zshrc-conf/ (loaded further down)
 
-
-#add new ones here
-
-# eza comes from the Void package, with its zsh completions (no zinit plugin: that repository has no zsh files)
 alias ls="eza --icons auto"
 alias lst="eza --icons auto --tree "
 command -v zoxide >/dev/null 2>&1 && alias cd="z"   # z is defined by `zoxide init` below
-zinit light Aloxaf/fzf-tab
+_plugin fzf-tab/fzf-tab.plugin.zsh
 
 
 
@@ -146,7 +124,7 @@ rando() {
 
 
 
-zinit light zsh-users/zsh-syntax-highlighting
+_plugin zsh-syntax-highlighting/zsh-syntax-highlighting.plugin.zsh
 
 
 
@@ -176,14 +154,21 @@ alias u="source ~/.zshrc"
 alias v="nvim"
 
 
-zinit light djui/alias-tips
+# replaces djui/alias-tips (it has no licence, so it cannot be packaged): same reminder when an alias exists
+_plugin you-should-use/you-should-use.plugin.zsh
+unfunction _plugin; unset _zp
+
+# A zinit you installed yourself keeps working: `zinit light ...` lines in ~/zshrc-conf/*.zsh are honoured.
+[[ -r $HOME/.local/share/zinit/zinit.git/zinit.zsh ]] && source "$HOME/.local/share/zinit/zinit.git/zinit.zsh"
+
 #source every .zsh
 
 for f in ~/zshrc-conf/*.zsh(N); do source "$f"; done
 
 # mise and the fzf key bindings
 command -v mise >/dev/null 2>&1 && eval "$(mise activate zsh)"
-command -v fzf >/dev/null 2>&1 && eval "$(fzf --zsh)"
+# (only with a terminal: without one `zsh -i -c ...` prints "can't change option: zle")
+[[ -t 0 ]] && command -v fzf >/dev/null 2>&1 && eval "$(fzf --zsh)"
 
 
 # Dynamic System Paths
@@ -197,6 +182,3 @@ export PATH="$HOME/.local/bin:$HOME/.spicetify:$PATH"
 # Allow # comments in interactive shell
 setopt interactivecomments
 eval "$(direnv hook zsh)"
-
-# all plugins cloned (the last `zinit light` above is djui/alias-tips) -> stop probing the network at every start
-[[ -d $HOME/.local/share/zinit/plugins/djui---alias-tips ]] && : > $HOME/.local/share/zinit/.void-iso-complete

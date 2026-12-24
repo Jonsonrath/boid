@@ -67,23 +67,17 @@ EOS
   T=900 chk nix-flake-eval-python-devshell $AU nix --extra-experimental-features 'nix-command flakes' eval --raw "/home/$U/dev-shells/python#devShells.x86_64-linux.default.drvPath"
   fi
   # shell + editor
-  # zinit clones the zsh plugins from GitHub on the first interactive start (network needed): warm up, then check a normal start
-  # offline first start in a throw-away HOME (curl/git see a dead proxy): zsh must start quietly without zinit
-  rm -rf /tmp/zoff; mkdir -p /tmp/zoff/.config; cp /home/$U/.zshrc /tmp/zoff/; cp -r /home/$U/.config/zsh /tmp/zoff/.config/ 2>/dev/null; chown -R $U /tmp/zoff
-  timeout 120 $AU env HOME=/tmp/zoff https_proxy=http://127.0.0.1:9 TERM=dumb zsh -i -c 'echo ZOFF' > /tmp/zsh-off.log 2>&1 < /dev/null
-  if grep -aq ZOFF /tmp/zsh-off.log && ! grep -aiE 'zinit|clone|fatal|rror|not found|No such' /tmp/zsh-off.log >/dev/null && [ ! -e /tmp/zoff/.local/share/zinit ]; then res zsh-offline-first-start PASS "quiet, no zinit installed offline"
-  else res zsh-offline-first-start FAIL "$(tr -cd '[:print:]\n' < /tmp/zsh-off.log | tail -5 | tr '\n' ' ' | cut -c1-250) zinit_dir=$(ls -d /tmp/zoff/.local/share/zinit 2>&1)"; fi
+  # zsh plugins are packages: the first start of a fresh home must work without a network (curl/git see a dead proxy) and load them
+  rm -rf /tmp/zoff; mkdir -p /tmp/zoff; cp -a /etc/skel/. /tmp/zoff/; chown -R $U /tmp/zoff
+  timeout 120 $AU env HOME=/tmp/zoff https_proxy=http://127.0.0.1:9 TERM=dumb zsh -i -c '(( $+functions[p10k] && $+functions[_zsh_autosuggest_start] && $+functions[_zsh_highlight] )) && echo ZOFF' > /tmp/zsh-off.log 2>&1 < /dev/null
+  if grep -aq ZOFF /tmp/zsh-off.log && ! grep -aiE 'clone|download|fatal|rror|not found|No such' /tmp/zsh-off.log >/dev/null; then res zsh-offline-first-start PASS "prompt, suggestions and highlighting loaded without network"
+  else res zsh-offline-first-start FAIL "$(tr -cd '[:print:]\n' < /tmp/zsh-off.log | tail -5 | tr '\n' ' ' | cut -c1-250)"; fi
   rm -rf /tmp/zoff
-  rm -f /tmp/zsh-warm-all.log; for i in 1 2 3 4 5 6; do timeout 900 $AU env TERM=dumb zsh -i -c exit > /tmp/zsh-warm.log 2>&1 < /dev/null; cat /tmp/zsh-warm.log >> /tmp/zsh-warm-all.log; grep -aq 'Downloading' /tmp/zsh-warm.log || break; done
-  res zsh-first-run-plugins PASS "$i warm-up start(s) until nothing was downloaded any more; zinit plugins: $(ls /home/$U/.local/share/zinit/plugins 2>/dev/null | wc -l)"
   timeout 180 $AU env TERM=dumb zsh -i -c 'whence -w rando; echo ZSH_DONE' > /tmp/zsh-out.log 2> /tmp/zsh-err.log < /dev/null; zrc=$?
   tr -d '\r' < /tmp/zsh-err.log | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | tr -cd '[:print:]\n' | grep -av 'OBJ:\|Receiving\|Resolving\|remote:' | tail -n 12 | sed 's/^/CHK_RAW|zsh-stderr|/' | cut -c1-200
   if grep -aq 'rando: function' /tmp/zsh-out.log && grep -aq ZSH_DONE /tmp/zsh-out.log && [ $zrc -eq 0 ] && ! grep -aiE 'error|not found|no such file|command not found|fatal' /tmp/zsh-err.log >/dev/null; then res zsh-interactive-rando PASS "$(tr -d '\r' < /tmp/zsh-out.log | tr '\n' ' ')"
   else res zsh-interactive-rando FAIL "rc=$zrc out=$(tr -d '\r' < /tmp/zsh-out.log | tr '\n' ' ') err=$(tr -d '\r' < /tmp/zsh-err.log | tr -cd '[:print:]' | grep -ao '[A-Za-z].*\(error\|not found\|fatal\|No such\).*' | head -c 300)"; fi
-  # zinit prints "compile plugin hook returned with 1" and similar to stdout/stderr, which the pattern above does not catch
-  if cat /tmp/zsh-warm-all.log /tmp/zsh-out.log /tmp/zsh-err.log 2>/dev/null | tr -cd '[:print:]\n' | grep -aB3 -E 'returned with|zinit: |ZINIT.*(rror|ailed)' | grep -avE 'OBJ:|Receiving|Resolving' > /tmp/zsh-zinit-err.txt; then res zsh-no-zinit-errors FAIL "$(head -c 300 /tmp/zsh-zinit-err.txt)"
-  else res zsh-no-zinit-errors PASS "no zinit hook/plugin errors in the warm-up and normal starts"; fi
-  # a pre-seeded system connection autoconnects at boot with no user logged in; one limited to a user that is not logged in does not
+  # item 4 (r10): a pre-seeded system connection autoconnects at boot with no user logged in; one limited to a user that is not logged in does not
   # (the mechanism behind the lost Wi-Fi: live-user `permissions=user:...;`; the installer strips it). veth pair because a VM has no radio.
   nmseed() { printf '[connection]\nid=%s\nuuid=%s\ntype=ethernet\ninterface-name=%s\nautoconnect=true\n%s\n[ethernet]\n[ipv4]\nmethod=manual\naddress1=%s/24\n[ipv6]\nmethod=disabled\n' "$1" "$2" "$1" "$3" "$4" > /etc/NetworkManager/system-connections/$1.nmconnection; chmod 600 /etc/NetworkManager/system-connections/$1.nmconnection; }
   nmseed vtok 7a1f0000-0000-4000-8000-0000000000a1 "" 192.0.2.1; nmseed vtperm 7a1f0000-0000-4000-8000-0000000000a2 "permissions=user:nosuchuser:;" 192.0.2.2

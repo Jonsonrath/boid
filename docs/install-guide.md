@@ -98,8 +98,8 @@ and [installer.md](installer.md).
 2. The login screen appears. Choose the session **Mango (Boid)** and log in.
 3. Keys: `Super+Q` terminal, `Super+Space` launcher, `Super+E` file manager, `Super+Tab` window overview, `Super+Shift+N` layout picker,
    `Super+W` wallpapers.
-4. **The first start needs the network:** zsh downloads its plugins (a few minutes), `nvim` downloads its plugins at its first start, and
-   Noctalia fetches its own. Connect to Wi-Fi first.
+4. **The first start needs the network:** `nvim` downloads its plugins, and Noctalia fetches its own. Connect to Wi-Fi first.
+   zsh needs none; for plugins of your own put a `*.zsh` file into `~/zshrc-conf/`.
 
 ### Unlock screen (S-01)
 The passphrase is asked on a centred screen with the Boid logo and the active keyboard layout. After a wrong passphrase the next prompt appears
