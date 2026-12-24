@@ -167,19 +167,19 @@ impl Accent {
 
     pub fn set(self, dark: bool) -> AccentSet {
         let (fill, text, hi, soft) = match (self, dark) {
-            (Accent::Blue, false) => ("#0066cc", "#0066cc", "#0077ed", "rgb(0 102 204 / 0.12)"),
-            (Accent::Purple, false) => ("#8944ab", "#8944ab", "#9b55bd", "rgb(137 68 171 / 0.12)"),
-            (Accent::Pink, false) => ("#c8286b", "#c8286b", "#dd3a7d", "rgb(200 40 107 / 0.12)"),
-            (Accent::Orange, false) => ("#b04e00", "#b04e00", "#c45c06", "rgb(176 78 0 / 0.12)"),
-            (Accent::Green, false) => ("#1d7a35", "#1d7a35", "#27903f", "rgb(29 122 53 / 0.12)"),
+            (Accent::Blue, false) => ("#0066cc", "#0060c0", "#0074e7", "rgb(0 102 204 / 0.12)"),
+            (Accent::Purple, false) => ("#8944ab", "#8843aa", "#9b55bd", "rgb(137 68 171 / 0.12)"),
+            (Accent::Pink, false) => ("#c8286b", "#b42861", "#dd2a75", "rgb(200 40 107 / 0.12)"),
+            (Accent::Orange, false) => ("#b04e00", "#a24700", "#be5906", "rgb(176 78 0 / 0.12)"),
+            (Accent::Green, false) => ("#1d7a35", "#1d7231", "#27863a", "rgb(29 122 53 / 0.12)"),
             (Accent::Graphite, false) => ("#636366", "#636366", "#76767a", "rgb(99 99 102 / 0.12)"),
-            (Accent::Blue, true) => ("#0a6fdc", "#4da3ff", "#2b86f0", "rgb(77 163 255 / 0.18)"),
-            (Accent::Purple, true) => ("#9b4fd1", "#c08cf0", "#ad66e0", "rgb(192 140 240 / 0.18)"),
-            (Accent::Pink, true) => ("#d6336c", "#ff6b9a", "#e84a80", "rgb(255 107 154 / 0.18)"),
-            (Accent::Orange, true) => ("#b85400", "#ff9f3a", "#cc6410", "rgb(255 159 58 / 0.18)"),
-            (Accent::Green, true) => ("#1f8038", "#4cd070", "#2a9647", "rgb(76 208 112 / 0.18)"),
+            (Accent::Blue, true) => ("#0a73e4", "#79b9ff", "#0f73e6", "rgb(77 163 255 / 0.18)"),
+            (Accent::Purple, true) => ("#9d53d1", "#cda6f0", "#a04ce0", "rgb(192 140 240 / 0.18)"),
+            (Accent::Pink, true) => ("#d6336c", "#ff93b0", "#e51765", "rgb(255 107 154 / 0.18)"),
+            (Accent::Orange, true) => ("#be5700", "#ffa546", "#ba5b10", "rgb(255 159 58 / 0.18)"),
+            (Accent::Green, true) => ("#1f863b", "#5ed079", "#2a863f", "rgb(76 208 112 / 0.18)"),
             (Accent::Graphite, true) => {
-                ("#6e6e73", "#aeaeb2", "#808085", "rgb(174 174 178 / 0.18)")
+                ("#75757a", "#b9b9bd", "#76767b", "rgb(174 174 178 / 0.18)")
             }
         };
         AccentSet {
@@ -336,7 +336,7 @@ pub const THEMES: &[Theme] = &[
             bg2: "#1a1828",
             bg3: "#252238",
             line: "#34304d",
-            line_strong: "#4a4570",
+            line_strong: "#66618c",
             text: "#e8e6f4",
             text_dim: "#a8a5c2",
             text_faint: "#908dae",
@@ -385,7 +385,7 @@ pub const THEMES: &[Theme] = &[
             bg2: "#1f1b16",
             bg3: "#2a251e",
             line: "#3a342b",
-            line_strong: "#6a5f4d",
+            line_strong: "#716654",
             text: "#efe6d6",
             text_dim: "#b5a995",
             text_faint: "#9a8f7c",
@@ -434,20 +434,20 @@ pub const THEMES: &[Theme] = &[
             bg2: "#e3ded1",
             bg3: "#d6d0c0",
             line: "#cfc8b6",
-            line_strong: "#8a8268",
+            line_strong: "#867e64",
             text: "#1d1b18",
             text_dim: "#4a463e",
-            text_faint: "#6b665a",
+            text_faint: "#5e594d",
             accent: "#2a4a9a",
-            accent2: "#1f6f8b",
+            accent2: "#1e585d",
             accent_soft: "rgb(42 74 154 / 0.12)",
             accent2_soft: "rgb(31 111 139 / 0.12)",
             on_accent: "#ffffff",
             glow: "rgb(42 74 154 / 0.25)",
             accent_hi: "#3a5cb4",
-            ok: "#1d6b3a",
-            warn: "#8a5a00",
-            err: "#b3261e",
+            ok: "#1d5b32",
+            warn: "#6a4a00",
+            err: "#97261e",
             ok_soft: "rgb(29 107 58 / 0.12)",
             warn_soft: "rgb(138 90 0 / 0.12)",
             err_soft: "rgb(179 38 30 / 0.1)",
@@ -480,22 +480,22 @@ pub const THEMES: &[Theme] = &[
         palette: Palette {
             bg0: "#f5f5f7",
             bg1: "#ffffff",
-            bg2: "#ececf0",
-            bg3: "#e1e1e6",
+            bg2: "#f0f0f4",
+            bg3: "#e9e9ee",
             line: "rgb(60 60 67 / 0.16)",
-            line_strong: "rgb(60 60 67 / 0.45)",
+            line_strong: "rgb(60 60 67 / 0.57)",
             text: "#1d1d1f",
-            text_dim: "#68686d",
-            text_faint: "#707075",
+            text_dim: "#67676c",
+            text_faint: "#69696e",
             accent: "#0066cc",
-            accent2: "#0066cc",
+            accent2: "#0060c0",
             accent_soft: "rgb(0 102 204 / 0.12)",
             accent2_soft: "rgb(0 102 204 / 0.12)",
             on_accent: "#ffffff",
             glow: "rgb(0 0 0 / 0.1)",
-            accent_hi: "#0077ed",
-            ok: "#1e7a38",
-            warn: "#a84a00",
+            accent_hi: "#0074e7",
+            ok: "#1e7234",
+            warn: "#a24700",
             err: "#c4001a",
             ok_soft: "rgb(30 122 56 / 0.12)",
             warn_soft: "rgb(168 74 0 / 0.12)",
@@ -508,23 +508,23 @@ pub const THEMES: &[Theme] = &[
         palette_dark: Some(Palette {
             bg0: "#1c1c1e",
             bg1: "#2c2c2e",
-            bg2: "#3a3a3c",
-            bg3: "#48484a",
+            bg2: "#343436",
+            bg3: "#3d3d40",
             line: "rgb(235 235 245 / 0.14)",
             line_strong: "rgb(235 235 245 / 0.4)",
             text: "#f5f5f7",
             text_dim: "#aeaeb2",
-            text_faint: "#a1a1a6",
-            accent: "#0a6fdc",
-            accent2: "#4da3ff",
+            text_faint: "#a7a7ac",
+            accent: "#0a73e4",
+            accent2: "#79b9ff",
             accent_soft: "rgb(77 163 255 / 0.18)",
             accent2_soft: "rgb(77 163 255 / 0.18)",
             on_accent: "#ffffff",
             glow: "rgb(255 255 255 / 0.1)",
-            accent_hi: "#2b86f0",
+            accent_hi: "#0f73e6",
             ok: "#30d158",
             warn: "#ff9f0a",
-            err: "#ff6961",
+            err: "#ff8f87",
             ok_soft: "rgb(48 209 88 / 0.16)",
             warn_soft: "rgb(255 159 10 / 0.16)",
             err_soft: "rgb(255 105 97 / 0.16)",
@@ -709,25 +709,139 @@ mod tests {
 
     use super::*;
 
-    fn lin(h: &str) -> [f64; 3] {
-        let h = h.trim_start_matches('#');
-        [0, 2, 4].map(|i| {
-            let c = f64::from(u8::from_str_radix(&h[i..i + 2], 16).unwrap()) / 255.0;
-            if c <= 0.03928 {
-                c / 12.92
-            } else {
-                ((c + 0.055) / 1.055).powf(2.4)
-            }
-        })
+    /// `#rrggbb` or `rgb(r g b / a)`: channels 0..=1 and the alpha.
+    fn rgba(c: &str) -> ([f64; 3], f64) {
+        if let Some(h) = c.strip_prefix('#') {
+            let ch = |i| f64::from(u8::from_str_radix(&h[i..i + 2], 16).unwrap()) / 255.0;
+            return ([ch(0), ch(2), ch(4)], 1.0);
+        }
+        let v: Vec<f64> = c
+            .trim_start_matches("rgb(")
+            .trim_end_matches(')')
+            .split([' ', '/'])
+            .filter(|p| !p.is_empty())
+            .map(|p| p.parse().unwrap())
+            .collect();
+        ([v[0] / 255.0, v[1] / 255.0, v[2] / 255.0], v[3])
+    }
+
+    /// `top` at `share` over the opaque `bottom` (also CSS `color-mix(in srgb, ...)`).
+    fn mix(top: &str, share: f64, bottom: &str) -> String {
+        let ((t, alpha), (b, _)) = (rgba(top), rgba(bottom));
+        let a = alpha * share;
+        let [r, g, b] = [0, 1, 2].map(|i| ((t[i] * a + b[i] * (1.0 - a)) * 255.0).round() as u8);
+        format!("#{r:02x}{g:02x}{b:02x}")
+    }
+
+    fn over(top: &str, bottom: &str) -> String {
+        mix(top, 1.0, bottom)
     }
 
     fn contrast(a: &str, b: &str) -> f64 {
         let l = |h| {
-            let [r, g, b] = lin(h);
+            let [r, g, b] = rgba(h).0.map(|c| {
+                if c <= 0.03928 {
+                    c / 12.92
+                } else {
+                    ((c + 0.055) / 1.055).powf(2.4)
+                }
+            });
             0.2126 * r + 0.7152 * g + 0.0722 * b
         };
         let (x, y) = (l(a), l(b));
         (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+
+    /// Every pair of colours app.css puts on each other, as `(what, foreground, background, least)`.
+    /// Text needs 4.5:1, borders and symbols 3:1. Disabled controls are faint text (see
+    /// `disabled_controls_are_not_dimmed`); the focus frame is `--blue`, in the rail layout
+    /// `--purple`. Decorative hairlines (`--line`) carry no meaning.
+    fn pairs(t: &Theme, p: &Palette) -> Vec<(&'static str, String, String, f64)> {
+        let mut v = vec![];
+        let mut add = |what, fg: &str, bg: &str, least| v.push((what, fg.into(), bg.into(), least));
+        // `--bg-3` carries the selected row (with everything a row shows) only in the sidebar and
+        // topbar layouts; elsewhere it is the plain badge and the focused search field
+        let rows_on_bg3 = matches!(t.layout, Layout::Sidebar | Layout::Topbar);
+        let surfaces = [p.bg0, p.bg1, p.bg2, p.bg3];
+        let full = &surfaces[..if rows_on_bg3 { 4 } else { 3 }];
+        if !rows_on_bg3 {
+            add("text on a badge", p.text, p.bg3, 4.5);
+            add("dim text on a badge", p.text_dim, p.bg3, 4.5);
+            add("search placeholder", p.text_faint, p.bg3, 4.5);
+        }
+        // the inset layout uses the accent only as a fill and a frame, `--blue` for its text
+        let inset = t.layout == Layout::Inset;
+        for &bg in full {
+            add("text", p.text, bg, 4.5);
+            add("dim text", p.text_dim, bg, 4.5);
+            add("faint and disabled text", p.text_faint, bg, 4.5);
+            // inset fields are framed with `--blue` on `--bg-2`, see app.css
+            if !(inset && bg == p.bg2) {
+                add("accent frame", p.accent, bg, 3.0);
+            }
+            if !inset {
+                add("accent text", p.accent, bg, 4.5);
+            }
+            add("info text and focus frame", p.accent2, bg, 4.5);
+            for c in [p.ok, p.warn, p.err] {
+                add("state text", c, bg, 4.5);
+            }
+            // badges, notices and diagnostics: a soft fill over the surface
+            for (fg, soft) in [
+                (p.ok, p.ok_soft),
+                (p.warn, p.warn_soft),
+                (p.err, p.err_soft),
+                (p.accent2, p.accent2_soft),
+                (if inset { p.accent2 } else { p.accent }, p.accent_soft), // "enabled"
+            ] {
+                add("badge", fg, &over(soft, bg), 4.5);
+            }
+            // diagnostics text and tonal buttons
+            for soft in [p.accent_soft, p.accent2_soft, p.warn_soft, p.err_soft] {
+                add("text on a soft fill", p.text, &over(soft, bg), 4.5);
+            }
+        }
+        // control borders, on the window, the panels and the raised surface
+        for bg in [p.bg0, p.bg1, p.bg2] {
+            add("control border", p.line_strong, bg, 3.0);
+        }
+        add("primary button", p.on_accent, p.accent, 4.5);
+        add("primary button, hovered", p.on_accent, p.accent_hi, 4.5);
+        match t.layout {
+            Layout::Sidebar | Layout::Topbar => add("danger button", p.on_accent, p.err, 4.5),
+            Layout::Inset => {
+                add("danger button", p.bg0, p.err, 4.5);
+                // a selected row is filled with the accent, its badges darker on it
+                let badge = mix("#000000", 0.22, p.accent);
+                add("badge in a selected row", p.on_accent, &badge, 4.5);
+                // the window is a gradient and chips are a tint of the text colour
+                let tinted = mix(p.accent2, 0.09, p.bg0);
+                for c in [p.text, p.text_dim] {
+                    add("text on the gradient", c, &tinted, 4.5);
+                }
+                for share in [0.06, 0.11] {
+                    add("chip", p.text, &mix(p.text, share, p.bg0), 4.5);
+                }
+            }
+            Layout::Rail => {
+                add("danger button", p.bg0, p.err, 4.5);
+                add("toast", p.bg0, p.text, 4.5);
+                let selected = mix(p.accent, 0.16, p.bg0);
+                for c in [p.text, p.text_dim, p.text_faint, p.accent] {
+                    add("selected row", c, &selected, 4.5);
+                }
+                for (fg, soft) in [
+                    (p.ok, p.ok_soft),
+                    (p.warn, p.warn_soft),
+                    (p.err, p.err_soft),
+                    (p.accent2, p.accent_soft),
+                    (p.accent2, p.accent2_soft),
+                ] {
+                    add("badge in a selected row", fg, &over(soft, &selected), 4.5);
+                }
+            }
+        }
+        v
     }
 
     #[test]
@@ -766,6 +880,7 @@ mod tests {
 
     #[test]
     fn palettes_meet_contrast() {
+        let mut bad = std::collections::BTreeSet::new();
         for t in THEMES {
             let accents: &[Accent] = if t.accents {
                 &Accent::ALL
@@ -773,24 +888,51 @@ mod tests {
                 &[Accent::Blue]
             };
             for &a in accents {
-                for p in palettes(t, a) {
+                for (i, p) in palettes(t, a).iter().enumerate() {
+                    let id = format!("{} {a:?} palette {i}", t.id);
                     for bg in [p.bg0, p.bg1] {
-                        assert!(contrast(p.text, bg) >= 7.0, "{} text on {bg}", t.id);
+                        assert!(contrast(p.text, bg) >= 7.0, "{id}: text on {bg}");
                     }
-                    let mut pairs = vec![(p.text_dim, p.bg0), (p.on_accent, p.accent)];
-                    pairs.extend([p.ok, p.warn, p.err, p.accent2].map(|c| (c, p.bg0)));
-                    // accent text and faint text must also read on the raised surface
-                    pairs.extend([
-                        (p.accent2, p.bg1),
-                        (p.text_faint, p.bg0),
-                        (p.text_dim, p.bg1),
-                    ]);
-                    for (fg, bg) in pairs {
-                        assert!(contrast(fg, bg) >= 4.5, "{} {a:?}: {fg} on {bg}", t.id);
+                    for (what, fg, bg, least) in pairs(t, p) {
+                        let c = contrast(&over(&fg, &bg), &bg);
+                        if c < least {
+                            bad.insert(format!("{id}: {what}: {fg} on {bg} is {c:.2}"));
+                        }
+                    }
+                    // the colour swatches of the picker are symbols on a panel
+                    if t.accents {
+                        let c = contrast(a.set(i == 1).text, p.bg1);
+                        assert!(c >= 3.0, "{id}: swatch ring is {c:.2}");
                     }
                 }
             }
         }
+        assert!(
+            bad.is_empty(),
+            "{} pairs:\n{}",
+            bad.len(),
+            Vec::from_iter(bad).join("\n")
+        );
+    }
+
+    /// Opacity would push text below 4.5:1, whatever the palette: disabled controls change colour
+    /// and border instead, and no other text is faded.
+    #[test]
+    fn disabled_controls_are_not_dimmed() {
+        let css = include_str!("../assets/app.css");
+        let rules = || css.split('}').filter_map(|r| r.rsplit_once('{'));
+        let mut disabled = 0;
+        for (selector, body) in rules() {
+            let off = selector.contains(":disabled") || selector.contains("aria-disabled");
+            if off && !selector.contains(":not(:disabled") && !selector.contains(":not([aria") {
+                disabled += usize::from(body.contains("var(--text-faint)"));
+                assert!(!body.contains("opacity: 0."), "{selector}");
+            }
+            if selector.contains(".kbd") || selector.contains(".chip-count") {
+                assert!(!body.contains("opacity"), "{selector}");
+            }
+        }
+        assert!(disabled > 0, "disabled controls need a rule of their own");
     }
 
     #[test]
@@ -878,7 +1020,7 @@ mod tests {
     fn accent_overrides_only_apply_to_opted_in_themes() {
         let lumen = resolve("lumen");
         let pink = root_style(lumen, Accent::Pink);
-        assert!(pink.contains("--lt-purple:#c8286b;") && pink.contains("--dk-blue:#ff6b9a;"));
+        assert!(pink.contains("--lt-purple:#c8286b;") && pink.contains("--dk-blue:#ff93b0;"));
         let fixed = default_theme();
         assert_eq!(
             root_style(fixed, Accent::Pink),
