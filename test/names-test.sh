@@ -3,6 +3,7 @@
 # installed system, what they refuse gets a reason. The cases of the issue are here and not in test/installer-input-test.sh.
 # Host part: no root, about 1 s. The real /etc/passwd is checked with useradd (shadow, as on Void) in a throwaway container, if docker
 # or podman has the image already (NAMES_IMAGE=..., it needs bash; nothing is downloaded).
+# ci: yes
 set -u; D=$(dirname "$(readlink -f "$0")")/..; fail=0; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 INSTALLER_STATE=$T; for m in common rules plan validation system users; do . "$D/installer/lib/$m.sh"; done; LOG=$T/log; : >"$LOG"
 ui_error() { echo "$*"; }
