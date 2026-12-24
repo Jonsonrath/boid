@@ -71,6 +71,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/limine-update-test.sh` | an update of Limine reaches the EFI partition and the system still boots |
 | `test/unlock-screen-test.sh <install run> <secrets file>` | the disk unlock screen: wrong and right passphrase, snapshot and rescue entries, serial console, a broken script |
 | `test/secrets-test.sh` | the sops + age scripts on an installed system ([secrets.md](secrets.md)) |
+| `test/keybinds-test.sh` | no key is bound twice, and every program a key starts is in Minimal or in `config/` |
 | `test/monitor-check.sh <ISO> <width>x<height> <folder>` | monitor setup at a given screen size |
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
