@@ -4,11 +4,20 @@ Packages and ISOs are built inside a Void Linux (glibc, x86_64) virtual machine,
 need no root on your computer and install nothing on it: everything runs as your user, and every file stays inside the repository folder.
 
 ## What you need
-- Linux with KVM, `qemu-system-x86_64`, `qemu-img`, `xorriso`, `rsync`, `ssh`, `openssl`, `python3`.
+- Linux with KVM, and these packages (a script that misses one names it and the command to install it):
+
+| Needed for | Fedora | Debian / Ubuntu | Arch | Void |
+|---|---|---|---|---|
+| builder and tests | qemu-system-x86 qemu-img | qemu-system-x86 qemu-utils | qemu-desktop | qemu |
+| builder and tests | xorriso openssh-clients rsync python3 openssl | xorriso openssh-client rsync python3 openssl | libisoburn openssh rsync python openssl | xorriso openssh rsync python3 openssl |
+| UEFI firmware (tests) | edk2-ovmf | ovmf | edk2-ovmf | edk2-ovmf |
+| reading the screen (tests) | tesseract ImageMagick | tesseract-ocr imagemagick | tesseract tesseract-data-eng imagemagick | tesseract-ocr tesseract-ocr-eng ImageMagick |
+
 - About 150 GB of free disk (the builder's disk is a 120 GiB qcow2 that grows as it is used), 6 GiB of free RAM and 4 CPU cores
   (`BUILDER_RAM`, `BUILDER_CPUS`).
-- For booting ISOs ([testing.md](testing.md)): OVMF. The scripts expect `OVMF_CODE_4M.qcow2` and `OVMF_VARS_4M.qcow2` in
-  `/usr/share/edk2/ovmf/` (Fedora's layout); on another distribution change `OVMF_DIR` in `builder/lib.sh`.
+- For booting ISOs ([testing.md](testing.md)): the UEFI firmware OVMF. The scripts look for a 4M code/vars pair without Secure Boot in
+  `/usr/share/edk2/ovmf` (Fedora, qcow2), `/usr/share/OVMF` (Debian and Ubuntu, raw) and `/usr/share/edk2/x64` (Arch and Void, raw).
+  Set `OVMF_DIR=<folder>` to look elsewhere, or `OVMF_CODE=<file> OVMF_VARS=<file>` (`*.qcow2` is read as qcow2, the rest as raw).
 
 ## Once: create the builder
 ```

@@ -7,10 +7,76 @@ KEY=$REPO/keys/builder_ed25519
 BUILDER_SSH_PORT=${BUILDER_SSH_PORT:-2222}
 BUILDER_RAM=${BUILDER_RAM:-6G}          # cap 6G per project VM (at most 2 VMs at once)
 BUILDER_CPUS=${BUILDER_CPUS:-4}         # cap 4 vCPU per project VM
-OVMF_DIR=/usr/share/edk2/ovmf
 mkdir -p "$VM_DIR" "$LOCK_DIR"
 
 die() { echo "ERROR: $*" >&2; exit 1; }
+
+# Void's tesseract-ocr installs /usr/bin/tesseract-ocr; /usr/bin/tesseract is a game there.
+if command -v tesseract-ocr >/dev/null; then tesseract() { tesseract-ocr "$@"; }; fi
+
+# UEFI firmware: OVMF_CODE + OVMF_VARS name the two files, OVMF_DIR a directory to search, else the distribution
+# directories below. Only 4M non-Secure-Boot pairs: code and vars of one build, so size and format match.
+OVMF_DIRS=(/usr/share/edk2/ovmf /usr/share/OVMF /usr/share/edk2/x64)   # Fedora; Debian/Ubuntu; Arch and Void
+OVMF_NAMES=(OVMF_CODE_4M.qcow2:OVMF_VARS_4M.qcow2 OVMF_CODE_4M.fd:OVMF_VARS_4M.fd OVMF_CODE.4m.fd:OVMF_VARS.4m.fd)
+# find_ovmf: sets OVMF_CODE and OVMF_VARS; false if there is no complete pair. OVMF_ROOT prefixes the dirs (test).
+find_ovmf() {
+  local d n dirs=("${OVMF_DIRS[@]/#/${OVMF_ROOT:-}}")
+  if [ -n "${OVMF_CODE:-}${OVMF_VARS:-}" ]; then
+    { [ -f "${OVMF_CODE:-}" ] && [ -f "${OVMF_VARS:-}" ]; } ||
+      die "OVMF_CODE and OVMF_VARS must both name existing files (got '${OVMF_CODE:-}' and '${OVMF_VARS:-}')"
+    return 0
+  fi
+  [ -z "${OVMF_DIR:-}" ] || dirs=("$OVMF_DIR")
+  for d in "${dirs[@]}"; do for n in "${OVMF_NAMES[@]}"; do
+    if [ -f "$d/${n%:*}" ] && [ -f "$d/${n#*:}" ]; then OVMF_CODE=$d/${n%:*}; OVMF_VARS=$d/${n#*:}; return 0; fi
+  done; done
+  return 1
+}
+# qemu_fmt <firmware file>: the QEMU format= of the file
+qemu_fmt() { case $1 in *.qcow2) echo qcow2;; *) echo raw;; esac; }
+
+# pkg_of <column> <program|virtio-vga|ovmf>: package name; columns: 1 Fedora, 2 Debian/Ubuntu, 3 Arch, 4 Void (docs/builder.md)
+pkg_of() {
+  local p
+  case $2 in
+    qemu-system-x86_64) p="qemu-system-x86|qemu-system-x86|qemu-desktop|qemu";;
+    qemu-img) p="qemu-img|qemu-utils|qemu-img|qemu-img";;
+    xorriso) p="xorriso|xorriso|libisoburn|xorriso";;
+    ssh) p="openssh-clients|openssh-client|openssh|openssh";;
+    python3) p="python3|python3|python|python3";;
+    tesseract) p="tesseract|tesseract-ocr|tesseract tesseract-data-eng|tesseract-ocr tesseract-ocr-eng";;
+    convert) p="ImageMagick|imagemagick|imagemagick|ImageMagick";;
+    virtio-vga) p="qemu-system-x86|qemu-system-x86|qemu-hw-display-virtio-vga|qemu";;
+    ovmf) p="edk2-ovmf|ovmf|edk2-ovmf|edk2-ovmf";;
+    *) p="$2|$2|$2|$2";;
+  esac
+  cut -d'|' -f"$1" <<<"$p"
+}
+# need <program|virtio-vga|ovmf>...: die with one message that names everything missing and how to install it
+need() {
+  local p ids col cmd miss=() pkgs=()
+  for p in "$@"; do
+    case $p in
+      ovmf) find_ovmf && continue;;
+      virtio-vga) command -v qemu-system-x86_64 >/dev/null || continue   # its package brings it
+        qemu-system-x86_64 -device help 2>/dev/null | grep '"virtio-vga"' >/dev/null && continue;;   # split off on Arch
+      *) command -v "$p" >/dev/null && continue;;
+    esac
+    miss+=("$p")
+  done
+  [ "${#miss[@]}" -gt 0 ] || return 0
+  # shellcheck disable=SC1090
+  ids=$(. "${OS_RELEASE:-/etc/os-release}" 2>/dev/null; echo "${ID:-} ${ID_LIKE:-}")
+  case " $ids " in
+    *" fedora "*) col=1 cmd="sudo dnf install";;
+    *" debian "*|*" ubuntu "*) col=2 cmd="sudo apt install";;
+    *" arch "*) col=3 cmd="sudo pacman -S";;
+    *" void "*) col=4 cmd="sudo xbps-install -S";;
+    *) die "missing: ${miss[*]}. Install them; package names are in docs/builder.md (firmware elsewhere: set OVMF_CODE and OVMF_VARS)";;
+  esac
+  for p in "${miss[@]}"; do pkgs+=("$(pkg_of "$col" "$p")"); done
+  die "missing: ${miss[*]}. Install with: $cmd ${pkgs[*]} (firmware elsewhere: set OVMF_CODE and OVMF_VARS)"
+}
 
 # lock_alive <name>: true if state/locks/<name>.lock exists and its PID is alive (stale locks are removed)
 lock_alive() {
