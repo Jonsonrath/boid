@@ -67,7 +67,7 @@ Back up everything on the laptop first: the installer erases the target disk. Do
 | 6.5 | **LUKS unlock**: passphrase prompt appears, typed with the right layout, a wrong passphrase is refused | unlocks; greeter appears | | |
 | 6.6 | Greeter, login, Mango + Noctalia; Firefox, Kitty, Luciole start | session up | | |
 | 6.7 | After login: `sudo void-hibernate status`; `lsblk`; `findmnt -t btrfs`; `sudo snapper --no-dbus -c root list` | swapfile reported; subvolumes `@ @home @nix @snapshots @swap`; baseline snapshot 1 | | |
-| 6.8 | First-run network steps: `zsh` plugin clone, `nvim` plugin install | complete (needs network) | | |
+| 6.8 | First start: `zsh` has prompt and plugins without network; `nvim` plugin install (needs network) | complete (needs network) | | |
 
 ## 7. Brightness, battery, power
 | # | Step | Expected | Result | Notes |

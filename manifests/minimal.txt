@@ -98,9 +98,12 @@ firefox
 neovim
 kitty
 mpv
-# --- shell toolchain the shipped zsh config needs (zinit itself clones its plugins from GitHub at first run)
+# --- shell toolchain the shipped zsh config needs; the plugins are packages, nothing is downloaded at first start
 zsh
 zsh-completions
+zsh-autosuggestions
+zsh-syntax-highlighting
+void-iso-zsh-plugins
 git
 curl
 wget

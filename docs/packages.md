@@ -17,6 +17,7 @@ the template. A template marked `restricted=yes` is a repack of a program that m
 | mullvad-daemon | mullvad/mullvadvpn-app, built from source | GPL-3.0-or-later | daemon, CLI and tools, see below |
 | mullvad-vpn | Mullvad's official `.deb` | GPL-3.0-or-later | the graphical app, see below |
 | void-iso-nix-users | no source | Public Domain | adds the build users `nixbld10` to `nixbld32` (Void's `nix` creates 1 to 9) |
+| void-iso-zsh-plugins | six pinned releases, see below | MIT, GPL-3.0 | plugins of the shipped `.zshrc` that Void does not package |
 | vscodium | VSCodium release | MIT | upstream binary; extensions from Open VSX |
 | dotnet-sdk | Microsoft's official tarball | MIT | `/usr/lib/dotnet`; depends on a versioned `libicu`, so bump it when ICU changes |
 | runkit, runkit-gui | [`runkit/`](../runkit/README.md) in this repository | Apache-2.0 | service manager; the template names the commit it is built from |
@@ -27,9 +28,24 @@ the template. A template marked `restricted=yes` is a repack of a program that m
 | Nix | `nix` with its `nix-daemon` service | `config/system/etc/nix/nix.conf` switches on the sandbox and flakes |
 | system log | `socklog-void` | services `socklog-unix` and `nanoklogd`; at most 154 MB in `/var/log/socklog` with the default limits |
 | desktop | `mangowc`, `quickshell`, `greetd` | |
+| shell plugins | `zsh-autosuggestions`, `zsh-syntax-highlighting`, `zsh-completions` | the others are in `void-iso-zsh-plugins` |
 | firmware updates | `fwupd`, `framework-system` | |
 
 Claude Code is not a package: `void-iso-claude-code` runs Anthropic's official installer for one user, on request.
+
+## Shell plugins
+`void-iso-zsh-plugins` installs into `/usr/share/zsh/plugins/`, so the shell needs no network at the first start.
+
+| Part | Source | Licence |
+|---|---|---|
+| powerlevel10k | romkatv/powerlevel10k | MIT |
+| gitstatusd, prebuilt; the version must match powerlevel10k's `gitstatus/install.info` | romkatv/gitstatus | GPL-3.0 |
+| zsh-autocomplete with z-async | marlonrichert/zsh-autocomplete | MIT |
+| fzf-tab without its optional binary module | Aloxaf/fzf-tab | MIT |
+| zsh-bat | fdellwing/zsh-bat | MIT |
+| zsh-you-should-use | MichaelAquilina/zsh-you-should-use | GPL-3.0 |
+
+`djui/alias-tips` has no licence and cannot be packaged; you-should-use gives the same reminder.
 
 ## Mullvad
 - `mullvad-daemon` is built from the release tag with Void's Rust. Cargo downloads the crates during the build, so it is neither offline nor

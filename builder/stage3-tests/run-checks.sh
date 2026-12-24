@@ -48,9 +48,9 @@ hr "session files"
 c cat /usr/local/share/wayland-sessions/mango-void.desktop; c sh -n /usr/local/bin/mango-session && echo "mango-session sh -n OK"
 hr "rando dependencies exist"
 for b in sudo ip macchanger nmcli openssl hostname awk; do printf '%s: ' $b; c sh -c "command -v $b || echo MISSING"; done
-hr "zsh first start (zinit clones plugins; network needed)  zsh -i -c exit"
+hr "zsh first start (plugins come from packages)  zsh -i -c exit"
 cu zsh -i -c exit 2>&1 | tee /tmp/zsh-first.log; echo "rc=${PIPESTATUS[0]}"
-hr "zsh second start (plugins cached)"
+hr "zsh second start"
 cu zsh -i -c exit 2>&1 | tee /tmp/zsh-second.log; echo "rc=${PIPESTATUS[0]}"
 hr "function/alias definitions"
 cu zsh -i -c 'for f in rando randnet myip; do whence -w $f; done; type rando | head -3; alias ls cd cat v ll' 2>&1
