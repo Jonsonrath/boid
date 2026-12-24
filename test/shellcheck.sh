@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 files=()
 while IFS= read -r -d '' f; do
   # runkit and boid are being changed elsewhere (CONTRIBUTING.md): not checked yet
-  case $f in pkgs/srcpkgs/runkit/*|test/runkit-*|test/boid-*) continue ;; esac
+  case $f in runkit/*|pkgs/srcpkgs/runkit/*|test/runkit-*|test/boid-*) continue ;; esac
   [ -f "$f" ] && [ ! -L "$f" ] || continue
   first=; IFS= read -r first < "$f" 2>/dev/null || true
   if [[ $f == *.sh || $first =~ ^'#!'.*[/[:blank:]](ba|da)?sh([[:blank:]]|$) ]] || grep -qI '^# shellcheck shell=' "$f"; then files+=("$f"); fi
