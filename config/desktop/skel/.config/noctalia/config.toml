@@ -267,7 +267,7 @@ wallpaper_scheme = "vibrant"
     community_ids = [ "neovim", "fastfetch", "bat" ]
 
 [wallpaper.default]
-path = "/usr/share/backgrounds/void-iso/wallhaven-1p658g.png"
+path = "/usr/share/backgrounds/void-iso/boid-flock.png"
 
 [widget.wallhaven]
 type = "noctalia/wallhaven:wallhaven"
