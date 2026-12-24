@@ -7,10 +7,10 @@
 
 ## Please stay out of these for now
 
-They are being changed right now, and two people would overwrite each other:
+They are being changed right now, and two people would overwrite each other's work:
 
 - everything about `runkit` and `boid`: `pkgs/srcpkgs/runkit/`, `docs/boid-files.md`, `test/runkit-*`, `test/boid-*`
-- `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `AGENTS.md`, `LICENSE`, `NOTICE` and `assets/wallpapers/README.md` are generated; propose changes to them in an issue
+- `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `AGENTS.md`, `LICENSE`, `NOTICE`, `SECURITY.md` and `assets/wallpapers/README.md` are generated; propose changes to them in an issue
 
 ## Rules
 

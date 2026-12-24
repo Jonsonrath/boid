@@ -1,72 +1,100 @@
-# Boid
+<p align="center"><img src="assets/logo/boid.svg" width="120" alt="Boid logo"></p>
+<h1 align="center">Boid</h1>
+<p align="center">A Void Linux live ISO with a guided installer and a ready tiling desktop.</p>
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-blue" alt="Licence: Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/status-beta-orange" alt="Status: beta">
+  <img src="https://img.shields.io/badge/platform-x86__64%20glibc-lightgrey" alt="Platform: x86_64, glibc">
+</p>
 
-A Void Linux (glibc, runit, XBPS) live ISO with its own guided installer and a ready desktop: MangoWC, Noctalia, Kitty, Firefox, Neovim.
+Boid turns a USB stick into a finished [Void Linux](https://voidlinux.org) workstation: runit, no systemd, the MangoWC compositor with the Noctalia
+shell, and, if you want it, a fully encrypted disk with snapshots you can go back to.
 
-**Beta.** It works in virtual machines and on a few laptops. Do not install it on a disk whose data you need.
+> **Beta.** Boid works in virtual machines and has run on a few laptops. Do not install it on a disk whose data you need.
 
-| Setup | Disk | Boot | Needs |
+| Choosing the disk layout | Unlocking the encrypted disk |
+|---|---|
+| ![The installer shows the new disk layout before anything is written](docs/images/installer-disk.png) | ![Unlock screen at start](docs/images/unlock.png) |
+
+## What you get
+
+- **An installer that says what it will do.** Seven steps in the terminal, an overview of the disk before and after, and nothing is written until
+  you type `ERASE` and then the name of the disk.
+- **Encryption and snapshots** (setup S-01): Btrfs on LUKS2, a snapshot before each upgrade, and `void-rollback` to return to one.
+- **A ready desktop:** MangoWC, Noctalia, Kitty, Firefox, Neovim, PipeWire, Bluetooth and Wi-Fi.
+- **Two profiles:** *Minimal* is the desktop. *Full* adds developer tools, Nix, Podman, Docker, Distrobox, virtual machines and VSCodium.
+
+| Setup | Disk | Boot loader | Firmware |
 |---|---|---|---|
-| **S-01** | Btrfs on LUKS2, snapshots before upgrades, rollback | Limine | UEFI |
-| **S-10** | ext4, no encryption | GRUB | UEFI or BIOS |
+| **S-01** | Btrfs on LUKS2, snapshots, rollback | Limine | UEFI |
+| **S-10** | ext4, not encrypted | GRUB | UEFI or BIOS |
 
-Both come as **Minimal** (graphical base) or **Full** (developer tools, Nix, containers, virtual machines, apps).
+## Getting started
 
-## Build it yourself
+There is no ISO to download yet. To build one you need Linux with KVM, QEMU, OVMF, `xorriso`, `rsync` and about 150 GB of free disk. Everything is
+built inside a virtual machine, not on your own system.
 
-There is no ISO to download yet.
+```sh
+builder/create.sh              # once: make the builder machine
+builder/up.sh
+builder/build-pkg.sh <name>    # each package in pkgs/srcpkgs
+builder/sign-repo.sh           # makes your own signing key on first use
+builder/build-live-iso.sh      # writes the ISO to out/iso/
+builder/down.sh
+```
 
-You need Linux with KVM, QEMU, OVMF, `xorriso`, `rsync` and about 150 GB of free disk. Everything is built inside a virtual machine, never on your own
-system. Start with [docs/builder.md](docs/builder.md):
+Read [docs/builder.md](docs/builder.md) before you start and [docs/install-guide.md](docs/install-guide.md) before you install. A build from this
+repository alone has not been tried from start to end yet; [issue 5](https://github.com/Jonsonrath/boid/issues/5) collects what is missing.
 
-    builder/create.sh              # once: the builder machine
-    builder/up.sh
-    builder/build-pkg.sh <name>    # each package in pkgs/srcpkgs, except runkit
-    builder/sign-repo.sh           # makes your own signing key on first use
-    builder/build-live-iso.sh      # the ISO, in out/iso/
-    builder/down.sh
+## Documentation
 
-Building from this repository alone has not been tried from start to end yet. If a step fails, please open an issue.
+| Topic | |
+|---|---|
+| Installing, first start, going back to a snapshot | [install-guide.md](docs/install-guide.md) |
+| How the installer works | [installer.md](docs/installer.md) |
+| Building packages and the ISO | [builder.md](docs/builder.md), [iso.md](docs/iso.md), [packages.md](docs/packages.md) |
+| Testing in virtual machines and on hardware | [testing.md](docs/testing.md), [hardware-test-checklist.md](docs/hardware-test-checklist.md) |
+| Secure Boot, secrets, signing | [secure-boot.md](docs/secure-boot.md), [secrets.md](docs/secrets.md), [repo-signing.md](docs/repo-signing.md) |
 
-## Publishing an ISO
-
-An ISO built from this repository may be published and passed on: it holds only programs whose licences allow that. If you publish one:
-
-- Build it from this repository as it is, without adding proprietary programs, and sign it with your own key (`builder/sign-repo.sh` makes one). Never
-  publish the private key in `keys/`.
-- Name the commit it was built from, and publish the `.sha256` file with it.
-- **Sources:** several programs are under the GPL, which asks you to offer their source code with the ISO. The packages made here come from the
-  addresses in `pkgs/srcpkgs/*/template`, all others from [void-packages](https://github.com/void-linux/void-packages) at the versions in the ISO. Link
-  both next to the download and keep the sources available as long as the ISO.
-- Keep `LICENSE` and `NOTICE`. Boid is not an official project of Void Linux or of the programs in it.
-
-Programs that may not be passed on are not part of Boid. Install them yourself after the installation.
-
-## What is not in here
-
-- **`runkit` and `boid`**, the service manager and the `.boid` configuration tool. Their source is not public yet, so Full is built without them and
-  the tests that look for them fail. [docs/boid-files.md](docs/boid-files.md) shows what `boid` does.
-- **The wallpapers**, see [assets/wallpapers/README.md](assets/wallpapers/README.md).
-- **Project notes and test evidence.** Some documents still mention files below `state/`, `specs/`, `research/`, `migration/` or `docs/evidence/`;
-  those exist only in the private working repository.
-
-## Where things are
+<details>
+<summary>What is in which folder</summary>
 
 | Folder | Content |
 |---|---|
 | `installer/` | the installer (bash and gum) |
-| `config/` | what is laid onto the installed system: `system/`, `desktop/`, `user/`, `apps/`, `storage/` |
+| `config/` | what is laid onto the installed system |
 | `manifests/` | package lists; run `manifests/gen.sh` after a change |
 | `pkgs/srcpkgs/` | package templates for xbps-src |
 | `builder/`, `iso/` | the builder machine and the ISO build |
-| `test/` | tests, most of them in QEMU ([docs/testing.md](docs/testing.md)) |
-| `docs/` | guides; begin with [docs/install-guide.md](docs/install-guide.md) |
+| `test/` | tests, most of them in QEMU |
 
-Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) and take an open issue.
+</details>
+
+## Roadmap
+
+- `runkit`, a terminal and desktop program for runit services
+- `boid`, which describes a whole system in a few text files and applies them
+- a first ISO to download, and our own wallpapers ([why](assets/wallpapers/README.md))
+
+## Publishing an ISO
+
+An ISO built from this repository holds only programs whose licences allow passing them on. If you publish one:
+
+- Build it from this repository as it is and sign it with your own key. Never publish the private key in `keys/`.
+- Publish the checksum with it and name the commit it was built from.
+- **Offer the sources.** Many programs in it, such as the Linux kernel and GRUB, are under the GPL. Put an archive of their sources next to the ISO. A link
+  to somebody else's server may not be enough for programs under version 2 of the GPL.
+- Keep `LICENSE` and `NOTICE`.
+
+## Contributing
+
+Bug reports, hardware reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[open issues](https://github.com/Jonsonrath/boid/issues). Report security problems as described in [SECURITY.md](SECURITY.md).
 
 ## Licence
 
-Copyright 2026 Jonsonrath. [Apache License 2.0](LICENSE); keep the [NOTICE](NOTICE) when you pass Boid on.
+Copyright 2026 Jonsonrath, [Apache License 2.0](LICENSE). Files from others keep their own licence: `search.py` and `scroll_mark.py` in
+`config/user/.config/kitty/` come from [kitty-kitten-search](https://github.com/trygveaa/kitty-kitten-search) ([GPLv3](config/user/.config/kitty/COPYING)),
+and patches in `pkgs/srcpkgs/` follow the licence of the program they change.
 
-Not covered are files that come from others: `config/user/.config/kitty/search.py` and `scroll_mark.py` are from
-[kitty-kitten-search](https://github.com/trygveaa/kitty-kitten-search) (GPLv3, text in `config/user/.config/kitty/COPYING`), and patches in
-`pkgs/srcpkgs/` follow the licence of the program they change. The programs that the package templates download have their own licences.
+Boid is not an official project of Void Linux.
