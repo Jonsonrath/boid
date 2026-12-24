@@ -1,6 +1,7 @@
 #!/bin/bash
 # Unit test of the swapfile size (installer/lib/plan.sh plan_swap_gib): much memory and a small disk with S-01. The RAM and the disk
 # are stand-ins. No root, no disk, under 1 s.
+# ci: yes
 set -u; D=$(dirname "$(readlink -f "$0")")/../installer/lib; fail=0; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 INSTALLER_STATE=$T; for m in common ui rules plan validation; do . "$D/$m.sh"; done; LOG=$T/log; : >"$LOG"; UI_TTY=0
 ok() { [ "$1" = "$2" ] && echo "PASS $3" || { echo "FAIL $3 (got '$1' want '$2')"; fail=1; }; }
