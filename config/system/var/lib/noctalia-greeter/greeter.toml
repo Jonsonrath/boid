@@ -18,5 +18,5 @@ numlock = false
 password_style = "random"
 
 [appearance.wallpaper]
-path = "/usr/share/backgrounds/void-iso/wallhaven-1p658g.png"
+path = "/usr/share/backgrounds/void-iso/boid-flock.png"
 fill_mode = "crop"

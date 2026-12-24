@@ -32,7 +32,7 @@ install -d "$ROOT/etc/skel"
 for d in "$cfg/user" "$cfg/desktop/skel" "$cfg"/apps/*/skel; do [ -d "$d" ] && $R "$d"/ "$ROOT/etc/skel"/; done
 [ -n "$USER_" ] && { install -d "$ROOT/home/$USER_"; $R --ignore-existing "$ROOT/etc/skel"/ "$ROOT/home/$USER_"/; }
 install -d "$ROOT/usr/share/backgrounds/void-iso" "$ROOT/var/db/xbps/keys" "$ROOT/etc/sv/zramen"
-$R "$repo/assets/wallpapers/" "$ROOT/usr/share/backgrounds/void-iso/" --exclude=SHA256SUMS
+$R "$repo/assets/wallpapers/" "$ROOT/usr/share/backgrounds/void-iso/" --exclude=SHA256SUMS --exclude=flock.py
 cp -f "$repo"/assets/xbps-keys/*.plist "$ROOT/var/db/xbps/keys/"
 # fastfetch logo: colours baked in, because Noctalia's fastfetch template overwrites logo colours 1 and 2 with the wallpaper palette
 install -d "$ROOT/usr/share/boid"
