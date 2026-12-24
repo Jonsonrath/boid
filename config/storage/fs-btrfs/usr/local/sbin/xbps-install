@@ -1,0 +1,46 @@
+#!/bin/bash
+# xbps-install shim (S-01). XBPS has no pre-transaction hook, so a system upgrade (-u / -Su / -Syu ...) is wrapped:
+#   1. root-space check (warn; refuse at the "block" level unless VOID_FORCE=1)
+#   2. snapper "pre" snapshot of @ (important=yes). If it FAILS the upgrade is ABORTED (nothing is changed).
+#   3. the real /usr/bin/xbps-install
+#   4. snapper "post" snapshot + void-boot-sync (rollback entry on the ESP)
+# No snapshot when a dry run (-n, same arguments) shows nothing to do.
+# Override (documented): --no-snapshot or VOID_NO_SNAPSHOT=1. Not applied with -n (dry run) or -r/--rootdir (other roots).
+REAL=/usr/bin/xbps-install
+upgrade=0 dry=0 other_root=0 skip=${VOID_NO_SNAPSHOT:-0}; args=()
+while [ $# -gt 0 ]; do a=$1; shift
+  case $a in
+    --no-snapshot) skip=1; continue;;
+    --update) upgrade=1;; --dry-run) dry=1;; --rootdir|--rootdir=*) other_root=1; [ "$a" = --rootdir ] && { args+=("$a" "$1"); shift; continue; };;
+    --repository|--config|--cachedir) args+=("$a" "$1"); shift; continue;;
+    --) args+=("$a" "$@"); break;;
+    --*) ;;
+    -?*) for ((i=1;i<${#a};i++)); do c=${a:$i:1}
+           case $c in u) upgrade=1;; n) dry=1;; r) other_root=1; break;; C|c|R) break;; esac; done;;
+  esac
+  args+=("$a")
+done
+# operations on another root, dry runs and non-root callers pass straight through
+if [ "$dry" = 1 ] || [ "$other_root" = 1 ] || [ "$(id -u)" != 0 ]; then exec "$REAL" "${args[@]}"; fi
+# clear warning (and a hard stop at the "block" level) before any install/upgrade
+if command -v void-space >/dev/null; then
+  void-space check >&2; sp=$?
+  if [ $sp -ge 3 ] && [ "${VOID_FORCE:-0}" != 1 ]; then
+    echo "xbps-install: root space critically low (<5% free), refusing. Run: void-space clean   (VOID_FORCE=1 overrides)" >&2; exit 1; fi
+fi
+[ "$upgrade" = 1 ] || exec "$REAL" "${args[@]}"
+if [ "$skip" = 1 ]; then echo "xbps-install: snapshot skipped on request (--no-snapshot / VOID_NO_SNAPSHOT=1)" >&2; exec "$REAL" "${args[@]}"; fi
+# nothing to do? dry run with the same arguments: rc 0 and no transaction line ("<pkg> install|update|remove|reinstall|configure|download ...") -> no snapshot, say so.
+# Any dry-run error (rc != 0) falls through to the snapshot path.
+if plan=$("$REAL" -n "${args[@]}" 2>/dev/null) && [ "$(printf '%s\n' "$plan" | awk '$2 ~ /^(install|update|remove|reinstall|configure|download|hold)$/' | wc -l)" = 0 ]; then
+  echo "xbps-install: nothing to update, no snapshot taken" >&2; exec "$REAL" "${args[@]}"; fi
+desc="xbps-install ${args[*]}"; desc=${desc//[<>&\"]/_}
+pre=$(snapper --no-dbus -c root create -t pre -p -c number -d "$desc" -u important=yes 2>&1) || {
+  echo "xbps-install: ABORTED - the pre-upgrade snapshot of @ failed, nothing was changed:" >&2; echo "$pre" >&2
+  echo "xbps-install: fix snapper, or knowingly bypass with --no-snapshot (or VOID_NO_SNAPSHOT=1)" >&2; exit 1; }
+echo "xbps-install: pre-upgrade snapshot #$pre created (rollback: void-rollback $pre)" >&2
+trap : INT   # Ctrl-C ends xbps, but the post snapshot and the boot entries below still have to be written
+"$REAL" "${args[@]}"; rc=$?
+snapper --no-dbus -c root create -t post --pre-number "$pre" -c number -d "$desc" >/dev/null 2>&1 || echo "xbps-install: warning: post snapshot failed" >&2
+command -v void-boot-sync >/dev/null && { void-boot-sync -q || echo "xbps-install: warning: void-boot-sync failed (rollback entry not refreshed)" >&2; }
+exit $rc

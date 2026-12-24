@@ -1,0 +1,90 @@
+#!/bin/bash
+# void-space - root-space monitoring, cleanup and emergency recovery (both configurations; Btrfs extras when on Btrfs).
+#   void-space status            numbers, level, snapshots, Nix store, reserve
+#   void-space check             one line when not OK; exit 0 ok, 1 warn, 2 clean, 3 block (used by the xbps-install shim)
+#   void-space clean [--emergency]   package cache, old kernels, snapshot caps, old @broken-*, Nix GC; emergency also GC 1d + reserve
+#   void-space guard             one monitoring pass (what the space-guard runit service runs every GUARD_INTERVAL s)
+#   void-space loop              the service loop
+#   void-space reserve create|release
+# Thresholds (/etc/void-iso/space.conf), % FREE: warn <=20, clean <=10, block <=5. Quotas are deliberately off; limits are by count/free%.
+set -uo pipefail
+WARN_FREE_PCT=20 CLEAN_FREE_PCT=10 BLOCK_FREE_PCT=5 NIX_GC_DAYS=14 SNAPSHOT_TOTAL_MAX=15 BROKEN_KEEP_DAYS=14
+RESERVE=/var/cache/void-space/reserve RESERVE_MIB=2048 GUARD_INTERVAL=300 STATE=/run/void-space
+[ -r /etc/void-iso/space.conf ] && . /etc/void-iso/space.conf
+fstype=$(findmnt -no FSTYPE /)
+say() { echo "void-space: $*"; logger -t void-space "$*" 2>/dev/null || true; }
+
+numbers() { # -> "total free" bytes for /  (Btrfs: estimated free, which accounts for allocation, not df's guess)
+  if [ "$fstype" = btrfs ]; then
+    local u; u=$(btrfs filesystem usage -b / 2>/dev/null)
+    local t f; t=$(echo "$u" | awk '/Device size:/{print $3; exit}'); f=$(echo "$u" | awk '/Free \(estimated\):/{print $3; exit}')
+    [ -n "$t" ] && [ -n "$f" ] && { echo "$t $f"; return; }
+  fi
+  df -B1 --output=size,avail / | tail -1
+}
+free_pct() { local t f; read -r t f < <(numbers); echo $(( f * 100 / t )); }
+level() { local p; p=$(free_pct); if [ "$p" -le "$BLOCK_FREE_PCT" ]; then echo 3; elif [ "$p" -le "$CLEAN_FREE_PCT" ]; then echo 2; elif [ "$p" -le "$WARN_FREE_PCT" ]; then echo 1; else echo 0; fi; }
+lname() { case $1 in 0) echo ok;; 1) echo warn;; 2) echo clean;; 3) echo block;; esac; }
+hr() { numfmt --to=iec --suffix=B "$1" 2>/dev/null || echo "$1"; }
+
+notify() { # to every logged-in graphical user (best effort)
+  command -v notify-send >/dev/null || return 0
+  local b uid user; for b in /run/user/*/bus; do [ -S "$b" ] || continue; uid=$(basename "$(dirname "$b")"); user=$(id -nu "$uid" 2>/dev/null) || continue
+    runuser -u "$user" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=$b" notify-send -u critical "Root space low" "$1" 2>/dev/null || true; done
+}
+reserve_create() { [ "$RESERVE_MIB" -gt 0 ] || return 0; [ -f "$RESERVE" ] && return 0; install -d -m 700 "$(dirname "$RESERVE")"
+  : > "$RESERVE"; [ "$fstype" = btrfs ] && chattr +C "$RESERVE" 2>/dev/null; fallocate -l "${RESERVE_MIB}M" "$RESERVE" && say "reserve file ${RESERVE_MIB} MiB created"; }
+reserve_release() { [ -f "$RESERVE" ] && { rm -f "$RESERVE"; sync; say "reserve file released"; }; return 0; }
+
+snap_count() { snapper --no-dbus -c root list --columns number 2>/dev/null | awk 'NR>2 && $1+0>0' | wc -l; }
+snap_cap() { # delete the OLDEST non-important snapshots beyond SNAPSHOT_TOTAL_MAX (important ones last)
+  command -v snapper >/dev/null && [ "$fstype" = btrfs ] || return 0
+  snapper --no-dbus -c root cleanup number >/dev/null 2>&1; snapper --no-dbus -c root cleanup timeline >/dev/null 2>&1; snapper --no-dbus -c root cleanup empty-pre-post >/dev/null 2>&1
+  local n; n=$(snap_count)
+  while [ "$n" -gt "$SNAPSHOT_TOTAL_MAX" ]; do
+    oldest=$(snapper --no-dbus -c root list --columns number,userdata 2>/dev/null | awk -F'|' 'NR>2 && $1+0>0 && $2 !~ /important/ {gsub(/ /,"",$1); print $1; exit}')
+    [ -n "$oldest" ] || oldest=$(snapper --no-dbus -c root list --columns number 2>/dev/null | awk 'NR>2 && $1+0>0{print $1; exit}')
+    [ -n "$oldest" ] || break; say "snapshot cap: deleting #$oldest"; snapper --no-dbus -c root delete "$oldest" >/dev/null 2>&1 || break; n=$((n-1)); done
+}
+broken_cleanup() { # @broken-* roots left by void-rollback
+  [ "$fstype" = btrfs ] || return 0; local src top d; src=$(findmnt -no SOURCE / | sed 's/\[.*//'); top=$(mktemp -d /run/void-space.XXXX)
+  if mount -o subvolid=5 "$src" "$top" 2>/dev/null; then
+    for d in "$top"/@broken-*; do [ -d "$d" ] || continue
+      if [ "${1:-}" = all ] || [ -n "$(find "$d" -maxdepth 0 -mtime +"$BROKEN_KEEP_DAYS")" ]; then say "deleting old root $(basename "$d")"; btrfs subvolume delete "$d" >/dev/null 2>&1; fi; done
+    umount "$top"; fi; rmdir "$top" 2>/dev/null; return 0
+}
+do_clean() { local emergency=${1:-0}
+  say "clean: package cache"; xbps-remove -O -y >/dev/null 2>&1 || true
+  say "clean: old kernels (vkpurge; kernels of snapshots live inside their snapshots and are untouched)"; command -v vkpurge >/dev/null && vkpurge rm all >/dev/null 2>&1 || true
+  snap_cap; broken_cleanup "$([ "$emergency" = 1 ] && echo all)"
+  if command -v nix-collect-garbage >/dev/null && [ -d /nix/store ]; then
+    if [ "$emergency" = 1 ]; then say "clean: Nix GC (older than 1d, emergency)"; nix-collect-garbage --delete-older-than 1d >/dev/null 2>&1
+    else say "clean: Nix GC (older than ${NIX_GC_DAYS}d)"; nix-collect-garbage --delete-older-than "${NIX_GC_DAYS}d" >/dev/null 2>&1; fi; fi
+  [ "$fstype" = btrfs ] && btrfs balance start -dusage=5 -musage=5 / >/dev/null 2>&1   # fails on an active swapfile: non-fatal on purpose
+  [ "$emergency" = 1 ] && reserve_release
+  return 0
+}
+status() {
+  local t f; read -r t f < <(numbers); echo "root fs:        $fstype   total $(hr "$t")   free $(hr "$f")   ($(free_pct)% free)"
+  echo "level:          $(lname "$(level)")   (warn<=${WARN_FREE_PCT}% clean<=${CLEAN_FREE_PCT}% block<=${BLOCK_FREE_PCT}%)"
+  [ "$fstype" = btrfs ] && { echo "snapshots:      $(snap_count) (cap $SNAPSHOT_TOTAL_MAX)"; }
+  [ -d /nix/store ] && echo "nix store:      $(du -sxh /nix/store 2>/dev/null | cut -f1)  (GC keeps ${NIX_GC_DAYS}d)"
+  echo "xbps cache:     $(du -sh /var/cache/xbps 2>/dev/null | cut -f1)"
+  echo "reserve file:   $([ -f "$RESERVE" ] && echo "present ($(hr $((RESERVE_MIB*1048576))))" || echo absent)"
+}
+guard() { install -d "$STATE"; local l; l=$(level); echo "$(lname "$l") $(free_pct)%" > "$STATE/level"
+  [ "$l" -ge 1 ] && { local stamp="$STATE/warned-$l" ; [ -z "$(find "$stamp" -mmin -1440 2>/dev/null)" ] && { notify "Only $(free_pct)% of the root filesystem is free ($(lname "$l")). Run: void-space status"; touch "$stamp"; }; }
+  [ "$l" -ge 2 ] && do_clean 0
+  l=$(level); [ "$l" -ge 3 ] && { say "BLOCK level: emergency clean"; do_clean 1; }
+  [ "$(level)" -le 0 ] && [ "$(free_pct)" -ge 15 ] && reserve_create
+  return 0
+}
+case ${1:-status} in
+  status) status;;
+  check) l=$(level); [ "$l" -ge 1 ] && echo "void-space: WARNING root filesystem $(free_pct)% free ($(lname "$l")); see 'void-space status' / 'void-space clean'"; exit "$l";;
+  clean) do_clean "$([ "${2:-}" = --emergency ] && echo 1 || echo 0)"; status;;
+  guard) guard;;
+  loop) reserve_create; while :; do guard; sleep "$GUARD_INTERVAL"; done;;
+  reserve) case ${2:-} in create) reserve_create;; release) reserve_release;; *) echo "create|release"; exit 2;; esac;;
+  *) sed -n 2,11p "$0"; exit 2;;
+esac

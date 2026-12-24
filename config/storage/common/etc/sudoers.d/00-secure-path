@@ -1,0 +1,2 @@
+# keep the xbps-install snapshot shim (/usr/local/sbin) ahead of /usr/bin under sudo
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"

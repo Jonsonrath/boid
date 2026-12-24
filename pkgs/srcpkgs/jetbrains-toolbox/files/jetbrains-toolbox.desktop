@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=JetBrains Toolbox
+Comment=Manage JetBrains IDEs
+Exec=/usr/bin/jetbrains-toolbox %U
+Icon=jetbrains-toolbox
+Terminal=false
+Type=Application
+Categories=Development;
+MimeType=x-scheme-handler/jetbrains;
+StartupWMClass=jetbrains-toolbox

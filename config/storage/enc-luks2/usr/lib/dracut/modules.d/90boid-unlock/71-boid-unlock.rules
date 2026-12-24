@@ -1,0 +1,3 @@
+# queued next to dracut's cryptroot-ask job; "boid-unlock" sorts before "cryptroot-ask-*", so the screen is drawn first
+SUBSYSTEM=="block", ACTION=="add|change", ENV{ID_FS_TYPE}=="crypto_LUKS", RUN+="/sbin/initqueue --settled --unique --onetime --name boid-unlock /sbin/boid-unlock draw $env{ID_FS_UUID} $env{DEVNAME}"
+SUBSYSTEM=="block", ACTION=="add|change", ENV{DM_UUID}=="CRYPT-LUKS*", RUN+="/sbin/boid-unlock done"

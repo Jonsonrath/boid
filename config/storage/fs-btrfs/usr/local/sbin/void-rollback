@@ -1,0 +1,19 @@
+#!/bin/bash
+# void-rollback N [--yes] : make snapshot N the new @ (root). Works from the normal system or from a booted snapshot entry:
+#   mounts the Btrfs top level, renames @ -> @broken-<time> (kept 14 days, removed by void-space), creates a WRITABLE
+#   snapshot of @snapshots/N/snapshot as the new @, refreshes the ESP entries for it (void-boot-sync --root), then reboot.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
+N=${1:-}; YES=0; [ "${2:-}" = --yes ] && YES=1; [[ $N =~ ^[0-9]+$ ]] || { echo "usage: void-rollback <snapshot number> [--yes]   (snapper --no-dbus -c root list)" >&2; exit 2; }
+src=$(findmnt -no SOURCE / | sed 's/\[.*//'); [ -b "$src" ] || { echo "cannot determine the root device" >&2; exit 1; }
+top=$(mktemp -d /run/void-rollback.XXXX); trap 'umount "$top" 2>/dev/null; rmdir "$top" 2>/dev/null' EXIT
+mount -o subvolid=5 "$src" "$top"
+[ -d "$top/@snapshots/$N/snapshot" ] || { echo "snapshot $N not found in @snapshots" >&2; exit 1; }
+ts=$(date +%Y%m%d-%H%M%S)
+echo "Rollback plan: @ -> @broken-$ts ; snapshot #$N -> new @ ; ESP boot entries rebuilt ; then reboot."
+echo "(/home, /nix, /var/log and the swapfile are separate subvolumes and are NOT rolled back.)"
+if [ $YES = 0 ]; then read -r -p "Type ROLLBACK to continue: " a; [ "$a" = ROLLBACK ] || { echo aborted; exit 1; }; fi
+mv "$top/@" "$top/@broken-$ts"
+if ! btrfs subvolume snapshot "$top/@snapshots/$N/snapshot" "$top/@"; then echo "snapshot failed, restoring @" >&2; mv "$top/@broken-$ts" "$top/@"; exit 1; fi
+void-boot-sync --root "$top/@" --snapdir "$top/@snapshots" || echo "WARNING: void-boot-sync failed; boot entries may still point to the old kernel" >&2
+echo "Done. Reboot to boot the restored system. The previous root is kept as @broken-$ts."

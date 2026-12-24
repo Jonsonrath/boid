@@ -1,0 +1,47 @@
+# Template file for 'noctalia'
+# Based on void-packages PR #63084 (plavpixel), bumped to 5.8.0; tests disabled (patches for tests dropped)
+pkgname=noctalia
+version=5.8.0
+revision=1
+build_style=meson
+build_helper=qemu
+hostmakedepends="pkg-config wayland-devel"
+makedepends="cairo-devel fontconfig-devel freetype-devel harfbuzz-devel json-c++
+ libcurl-devel libglib-devel libglvnd-devel libical-devel libjxl-devel
+ libmd4c-devel libqalculate-devel librsvg-devel libsecret-devel libsndfile-devel
+ libsodium-devel libwebp-devel libxkbcommon-devel libxml2-devel pam-devel
+ pango-devel pipewire-devel polkit-devel sdbus-c++-devel stb tomlplusplus-devel
+ wayland-devel wayland-protocols wireplumber-devel"
+depends="git libheif sound-theme-freedesktop virtual?font:sans-serif"
+short_desc="Sleek, customizable desktop shell crafted for Wayland"
+maintainer="void-iso <void-iso@localhost>"
+license="MIT"
+homepage="https://noctalia.dev"
+changelog="https://noctalia.dev/changelogs/v${version}"
+distfiles="https://github.com/noctalia-dev/noctalia/archive/refs/tags/v${version}.tar.gz"
+checksum=94f50753f26c9ff382b09e9c9e63389a090bc547611e370e9d35a7bb5c3af0fc
+
+if [ "$XBPS_TARGET_LIBC" = "glibc" ]; then
+	makedepends+=" jemalloc-devel"
+	configure_args+=" -Djemalloc=enabled"
+fi
+
+configure_args+=" -Dtests=disabled -Dwerror=false"
+
+pre_configure() {
+	# release tarballs carry no git metadata
+	vsed -i src/app/git_revision.h.in -e "s/@VCS_TAG@/${version}_${revision}/"
+}
+
+post_install() {
+	vlicense LICENSE
+	vlicense third_party/fzy/LICENSE fzy-LICENSE
+	vlicense third_party/luau/LICENSE.txt luau-LICENSE
+	vlicense third_party/material_color_utilities/LICENSE material-color-utilities-LICENSE
+	vlicense lib/third_party/wuffs/LICENSE-MIT wuffs-LICENSE-MIT
+	vsconf example.toml
+	for shell in bash fish zsh; do
+		vtargetrun "${DESTDIR}/usr/bin/noctalia" completions "$shell" > "noctalia.$shell"
+		vcompletion "noctalia.$shell" "$shell"
+	done
+}

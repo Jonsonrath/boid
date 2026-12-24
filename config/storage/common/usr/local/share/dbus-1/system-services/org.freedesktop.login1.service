@@ -1,0 +1,7 @@
+# Shadows /usr/share/dbus-1/system-services/org.freedesktop.login1.service: D-Bus activation would start elogind (--daemon, orphaned)
+# before the runit elogind service gets to, which then loops "elogind is already running" (sv shows it down). With this stub
+# only the runit service starts elogind; clients wait/retry until it is up.
+[D-BUS Service]
+Name=org.freedesktop.login1
+Exec=/usr/bin/false
+User=root

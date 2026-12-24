@@ -1,0 +1,64 @@
+# Template file for 'runkit'
+# The GitHub repo is private: run builder/seed-runkit.sh first, it puts the tarball of _commit into the source cache.
+pkgname=runkit
+version=0.1.0
+revision=9
+_commit=59b969be29fc04e0628a9f9d467b96e7fa4d3cbf
+build_style=cargo
+make_build_args="-p runkit-tui -p runkit-gui -p runkit-helper -p boid"
+hostmakedepends="pkg-config"
+makedepends="libwebkit2gtk41-devel gtk+3-devel libsoup3-devel xdotool-devel"
+depends="runit"
+short_desc="Terminal UI for runit system and user services"
+maintainer="void-iso <void-iso@localhost>"
+license="MIT OR Apache-2.0"
+homepage="https://github.com/Jonsonrath/runit-wrapper"
+distfiles="https://github.com/Jonsonrath/runit-wrapper/runkit-${_commit}.tar.gz"
+checksum=7297b7d20fd4a4e6152d08ba6d442500acf8dc1eec09fb289aa3a6cf23031a90
+nocross=yes
+
+do_install() {
+	vbin target/${RUST_TARGET}/release/runkit
+	vbin target/${RUST_TARGET}/release/runkit-gui
+	# root helpers of the GUI: run by pkexec only, never setuid
+	vinstall target/${RUST_TARGET}/release/runkit-helper 755 usr/libexec
+	vinstall target/${RUST_TARGET}/release/runkit-snapshot-helper 755 usr/libexec
+	vinstall runkit-helper/io.github.jonsonrath.runkit.policy 644 usr/share/polkit-1/actions
+	vinstall runkit-helper/io.github.jonsonrath.runkit.snapshots.policy 644 usr/share/polkit-1/actions
+	vinstall ${FILESDIR}/runkit-gui.desktop 644 usr/share/applications
+	vdoc README.md
+	vdoc docs/keys.md
+	vdoc docs/permissions.md
+	vdoc docs/SNAPSHOTS.md
+	vdoc docs/CLI.md
+	vbin target/${RUST_TARGET}/release/boid
+	# what Boid ships, per profile and disk setup (written by manifests/gen.sh)
+	for f in ${FILESDIR}/boid-profiles/*; do
+		vinstall $f 644 usr/share/boid/profiles
+	done
+	# $VIMRUNTIME, not nvim/site: lazy.nvim, which Boid's Neovim uses, drops site from the runtime path
+	for d in ftdetect ftplugin syntax; do
+		vinstall boid/editors/nvim/$d/boid.vim 644 usr/share/nvim/runtime/$d
+	done
+}
+
+boid_package() {
+	short_desc="Describe a Boid system in .boid files and see what differs"
+	depends="xbps git diffutils sudo"
+	pkg_install() {
+		vmove usr/bin/boid
+		vmove usr/share/boid
+		vmove usr/share/nvim
+	}
+}
+
+runkit-gui_package() {
+	short_desc="Desktop GUI for runit system and user services"
+	depends="runkit>=${version}_${revision} polkit"
+	pkg_install() {
+		vmove usr/bin/runkit-gui
+		vmove usr/share/applications
+		vmove usr/share/polkit-1
+		vmove usr/libexec
+	}
+}

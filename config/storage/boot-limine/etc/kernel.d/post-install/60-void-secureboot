@@ -1,0 +1,5 @@
+#!/bin/sh
+# after 50-void-boot-sync (which re-hashes, enrols the config and signs when SECUREBOOT=1): verify the signature state
+. /etc/void-iso/boot.conf 2>/dev/null || exit 0
+[ "${SECUREBOOT:-0}" = 1 ] || exit 0
+exec /usr/local/sbin/void-secureboot sign

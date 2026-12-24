@@ -1,0 +1,17 @@
+# Template file for 'void-iso-nix-users'
+# Void's `nix` creates nixbld1..nixbld9 only; the spec wants 32 build users. This adds nixbld10..32.
+pkgname=void-iso-nix-users
+version=1
+revision=1
+metapackage=yes
+depends="nix"
+short_desc="Extra nixbld10..nixbld32 build users for Nix"
+maintainer="void-iso <void-iso@localhost>"
+license="Public Domain"
+homepage="https://github.com/"
+system_groups="nixbld"
+for f in {10..32}; do
+	system_accounts+=" nixbld${f}"
+	eval export nixbld\${f}_pgroup="nixbld"
+	eval export nixbld\${f}_groups="nixbld"
+done

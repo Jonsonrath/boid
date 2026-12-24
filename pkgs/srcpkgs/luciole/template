@@ -1,0 +1,22 @@
+# Template file for 'luciole'
+pkgname=luciole
+version=1.2.0
+revision=1
+build_style=meson
+configure_args="-Dwerror=false -Dtests=disabled -Dnative_optimizations=false -Dbuild_revision=${version}_${revision}"
+hostmakedepends="pkg-config wayland-devel"
+makedepends="wayland-devel wayland-protocols libglvnd-devel glib-devel libcurl-devel
+ libxml2-devel freetype-devel fontconfig-devel cairo-devel pango-devel harfbuzz-devel
+ libxkbcommon-devel gdk-pixbuf-devel librsvg-devel libpng-devel libarchive-devel
+ liblzma-devel acl-devel tomlplusplus-devel json-c++ stb"
+depends="shared-mime-info gsettings-desktop-schemas dconf gvfs glib-networking adwaita-icon-theme"
+short_desc="Native Wayland file manager with fast previews, tabs and split view"
+maintainer="void-iso <void-iso@localhost>"
+license="MIT"
+homepage="https://github.com/noctalia-dev/luciole"
+distfiles="https://github.com/noctalia-dev/luciole/archive/refs/tags/v${version}.tar.gz"
+checksum=129c5b0073b920964cb254d49a4f365b8891a1c38d558cb1e902275323160e08
+
+post_install() {
+	vlicense LICENSE
+}

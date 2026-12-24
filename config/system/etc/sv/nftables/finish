@@ -1,0 +1,4 @@
+#!/bin/sh
+# Boid: remove only our own table. Void's version runs `nft flush ruleset`, which also deletes Mullvad's lockdown and the
+# libvirt/podman/docker rules. Kept across package updates by etc/xbps.d/21-boid-nftables.conf.
+nft delete table inet filter 2>/dev/null || :

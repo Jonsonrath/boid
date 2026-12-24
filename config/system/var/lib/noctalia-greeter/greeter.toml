@@ -1,0 +1,22 @@
+# Administrator-controlled noctalia-greeter settings (https://docs.noctalia.dev/greeter/configuration/).
+# Install as /var/lib/noctalia-greeter/greeter.toml (root:_greeter 0640 is fine; the dir is _greeter 0750).
+# sync.toml (mutable: last session, appearance sync from Noctalia) is created by
+# `noctalia-greeter-apply-appearance --setup-system`, which the installer runs after copying this file.
+[session]
+# Name= of /usr/local/share/wayland-sessions/mango-void.desktop
+default = "Mango (Boid)"
+
+[cursor]
+theme = "Bibata-Modern-Ice"
+size = 24
+
+[keyboard]
+layout = "de"
+numlock = false
+
+[appearance]
+password_style = "random"
+
+[appearance.wallpaper]
+path = "/usr/share/backgrounds/void-iso/wallhaven-1p658g.png"
+fill_mode = "crop"

@@ -1,0 +1,7 @@
+# Extensions NOT on Open VSX (checked 2026-12-20). Format: id  -- reason / alternative
+ms-dotnettools.csdevkit  -- Microsoft-licensed C# Dev Kit; no verified Open VSX equivalent
+ms-dotnettools.csharp  -- Microsoft-licensed; alternative muhammad-sammy.csharp 11.10.5 (on Open VSX, OmniSharp-based, not identical)
+ms-python.vscode-pylance  -- Microsoft-licensed; alternative detachhead.basedpyright 1.40.2 (on Open VSX)
+ms-vscode-remote.remote-ssh  -- Microsoft-licensed; alternative jeanp413.open-remote-ssh 0.6.2 (on Open VSX)
+ms-vscode-remote.remote-ssh-edit  -- Microsoft-licensed; no separate alternative verified (use jeanp413.open-remote-ssh)
+ms-vscode.remote-explorer  -- Microsoft-licensed; no verified alternative

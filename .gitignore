@@ -1,0 +1,16 @@
+iso-src/
+vm/
+out/
+test/logs/
+keys/
+*.qcow2
+*.img
+state/locks/*.lock
+# secrets tooling (docs/secrets.md): never commit identities, plaintext exports or decrypted output
+keys.txt
+*.csv
+secrets/**/dev.enc.json
+# separate repo (Jonsonrath/runit-wrapper), cloned here for work
+/runkit/
+# knowledge graph (graphify), rebuilt locally
+graphify-out/

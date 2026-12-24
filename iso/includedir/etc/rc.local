@@ -1,0 +1,9 @@
+#!/bin/sh
+# Live ISO only. dracut's getty-serial.sh looks at the LAST console= argument, which is tty0 here (so that /dev/console stays the
+# screen), and would never start a serial login. Enable it ourselves when a serial console was requested on the command line.
+if grep -q 'console=ttyS0' /proc/cmdline && [ -d /etc/sv/agetty-ttyS0 ]; then
+  ln -sfn /etc/sv/agetty-ttyS0 /etc/runit/runsvdir/default/agetty-ttyS0
+fi
+# mklive's dracut module creates the live user with audio,video,wheel only: let it read /var/log/socklog
+u=$(sed -n 's/.*live\.user=\([^ ]*\).*/\1/p' /proc/cmdline)
+usermod -aG socklog "${u:-anon}"

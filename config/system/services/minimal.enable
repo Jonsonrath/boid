@@ -1,0 +1,23 @@
+# runit services linked into /etc/runit/runsvdir/default for the MINIMAL profile (one per line).
+# The apply script skips names whose /etc/sv/<name> does not exist and reports them.
+udevd
+dbus
+socklog-unix
+nanoklogd
+elogind
+polkitd
+rtkit
+NetworkManager
+iwd
+bluetoothd
+chronyd
+nftables
+zramen
+greetd
+agetty-tty2
+agetty-tty3
+agetty-tty4
+power-profiles-daemon
+# tty5 and tty6: base-system enables them on every install
+agetty-tty5
+agetty-tty6

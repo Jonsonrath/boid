@@ -1,0 +1,17 @@
+{
+    "claudeCode.preferredLocation": "panel",
+    "editor.fontFamily": "'JetBrainsMono Nerd Font', monospace",
+    "editor.fontLigatures": true,
+    "explorer.compactFolders": false,
+    "git.openRepositoryInParentFolders": "never",
+    "material-code.primaryColor": "#D5B6FA",
+    "qt-qml.qmlls.useNoCMakeCalls": true,
+    "qt-qml.qmlls.useQmlImportPathEnvVar": true,
+    "scm.compactFolders": false,
+    "workbench.colorTheme": "Kanagawa Dragon",
+    "workbench.editorAssociations": {
+        "*.qrc": "qt-core.qrcEditor",
+        "{git,gitlens,chat-editing-snapshot-text-model,copilot,git-graph,git-graph-3}:/**/*.qrc": "default",
+        "{git,gitlens,chat-editing-snapshot-text-model,copilot,git-graph,git-graph-3}:/**/*.ui": "default"
+    }
+}

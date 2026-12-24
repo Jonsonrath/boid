@@ -1,0 +1,3 @@
+#!/bin/sh
+# runs after /etc/cron.hourly/snapper (timeline + cleanup): drop ESP copies of deleted snapshots, add new ones
+exec /usr/local/sbin/void-boot-sync -q

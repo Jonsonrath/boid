@@ -1,0 +1,27 @@
+#!/bin/bash
+# tty1 supervisor of the console live ISO: set up the console, run the installer, and when it ends (done, failed, Ctrl-C) offer a menu
+# instead of a dead screen. Deliberately not exec'd into main.sh. Never used on serial ttys (the test harness runs main.sh --answers itself).
+# This process never exits by itself: if it did, agetty would respawn tty1 and the autologin would start it again in a tight loop.
+export VOID_ISO_LIVE_STARTED=1   # the profile.d hook of the shells started below must not start us again
+trap : INT   # Ctrl-C ends the foreground program, not this loop
+# shellcheck source=/dev/null
+. /opt/void-iso/installer/lib/console.sh 2>/dev/null || { echo "void-iso-live: console.sh missing; plain shell (type 'exit' to retry)"; }
+fails=0
+while :; do
+  command -v console_init >/dev/null && console_init
+  stty sane 2>/dev/null   # an installer killed with -9 leaves its tty settings behind
+  /opt/void-iso/installer/main.sh; rc=$?
+  def=$([ $rc = 0 ] && echo Reboot || echo "Restart installer")
+  while :; do
+    if choice=$(gum choose --header "Installer finished (exit status $rc). What now?" --selected "$def" "Restart installer" "Shell" "Reboot" "Power off"); then fails=0
+    else   # Ctrl-C = ask again; gum itself broken (no tty / binary missing) = plain shell instead of a busy loop
+      fails=$((fails+1)); [ "$fails" -ge 3 ] && { echo "menu unavailable; shell (type 'exit' to retry)"; choice=Shell; fails=0; } || continue
+    fi
+    case $choice in
+      Shell) echo "Type 'exit' to return to this menu."; bash -l;;
+      Reboot) reboot; sleep 60;;   # no exec: if reboot fails the loop (not agetty) keeps the menu
+      "Power off") poweroff; sleep 60;;
+      *) break;;
+    esac
+  done
+done

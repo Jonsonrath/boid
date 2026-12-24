@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Regenerate Mango border colours from Noctalia's current wallpaper.
+# Run at Mango startup and from Noctalia's wallpaper_changed hook.
+# Mango auto-reloads when colors.conf changes, so nothing else is needed.
+set -euo pipefail
+
+wall=""
+for _ in $(seq 20); do  # at login Noctalia may still be starting
+    wall=$(noctalia msg wallpaper-get 2>/dev/null) && [[ -f $wall ]] && break
+    sleep 0.5
+done
+[[ -f $wall ]] || { echo "matugen-borders: no wallpaper found" >&2; exit 1; }
+
+matugen image "$wall" -m dark -t scheme-vibrant --prefer saturation -q \
+    -c "$HOME/.config/mango/matugen/config.toml"

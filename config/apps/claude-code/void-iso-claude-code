@@ -1,0 +1,20 @@
+#!/bin/bash
+# void-iso-claude-code - install Claude Code for the CURRENT USER with Anthropic's official native installer.
+# Never run at ISO build or install time; only when you start it. Not a package (decision: user-level, vendor-managed updates).
+# Source of the command: https://code.claude.com/docs/en/setup ("Native Install", macOS/Linux/WSL).
+#   void-iso-claude-code [-y]      -y = do not ask for confirmation
+set -euo pipefail
+URL=https://claude.ai/install.sh
+[ "$(id -u)" != 0 ] || { echo "void-iso-claude-code: run as your normal user, not root (it installs into your home)." >&2; exit 1; }
+command -v curl >/dev/null || { echo "void-iso-claude-code: curl is missing." >&2; exit 1; }
+cat <<MSG
+This will download and run Anthropic's official Claude Code installer for user $USER:
+    curl -fsSL $URL | bash
+It installs the claude binary into ~/.local/share/claude and links it at ~/.local/bin/claude (no root, no system files).
+Claude Code then updates itself in the background. Uninstall: rm -f ~/.local/bin/claude; rm -rf ~/.local/share/claude
+It needs a network connection and a Claude account (log in with: claude).
+MSG
+if [ "${1:-}" != -y ]; then read -r -p "Run it now? [y/N] " a; [ "$a" = y ] || [ "$a" = Y ] || { echo "aborted, nothing changed."; exit 0; }; fi
+curl -fsSL "$URL" | bash
+echo
+echo "Done. Open a new terminal (or: export PATH=\"\$HOME/.local/bin:\$PATH\") and run:  claude --version ; claude"

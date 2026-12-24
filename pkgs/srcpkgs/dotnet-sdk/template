@@ -1,0 +1,30 @@
+# Template file for 'dotnet-sdk'
+pkgname=dotnet-sdk
+version=10.0.405
+revision=1
+archs=x86_64
+create_wrksrc=yes
+depends="libicu79 openssl zlib libstdc++ mit-krb5-libs"
+short_desc="Microsoft .NET SDK 10 (official binary tarball)"
+maintainer="void-iso <void-iso@localhost>"
+license="MIT"
+homepage="https://dotnet.microsoft.com"
+distfiles="https://builds.dotnet.microsoft.com/dotnet/Sdk/${version}/dotnet-sdk-${version}-linux-x64.tar.gz"
+checksum=503f51433c556f1e9c7dacfd2f30d0c77fa4a4d0d9fb0d80859255a15f7fd56f
+nostrip=yes
+noverifyrdeps=yes
+nocheckperms=yes
+
+do_install() {
+	vmkdir usr/lib/dotnet
+	vcopy "*" usr/lib/dotnet
+	vmkdir usr/bin
+	ln -s ../lib/dotnet/dotnet ${DESTDIR}/usr/bin/dotnet
+	vmkdir etc/profile.d
+	cat > ${DESTDIR}/etc/profile.d/dotnet.sh <<'EOS'
+export DOTNET_ROOT=/usr/lib/dotnet
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+export DOTNET_NOLOGO=1
+EOS
+	vlicense LICENSE.txt
+}

@@ -1,0 +1,99 @@
+# shellcheck shell=bash
+# network.sh - connectivity check for the package download, and carrying live-session network profiles over.
+net_online() { curl -fsI --max-time "${1:-15}" "$REPO_OFFICIAL/x86_64-repodata" >/dev/null 2>&1; }
+net_ensure() {
+  net_online && { log "official repo reachable"; return 0; }
+  if [ "$UNATTENDED" != 1 ] && command -v nmtui >/dev/null; then
+    ui_warn "The package repository is not reachable. Opening the network manager."; nmtui </dev/tty >/dev/tty 2>&1 || true; net_online && return 0
+  fi
+  return 1
+}
+# net_sanitize_profile FILE: make a profile made in the live session usable at boot with NO user logged in. A profile created by a
+# user session (nmcli/GUI) can carry `permissions=user:<live user>:;` (the user does not exist on the target, so NM never autoconnects it),
+# `interface-name=` of the live NIC, and an agent-owned secret (`psk-flags=1`). Prints one status line, never a secret.
+net_sanitize_profile() {
+  local f=$1 type name has_psk=no
+  name=$(sed -n 's/^id=//p' "$f" | head -1); type=$(sed -n 's/^type=//p' "$f" | head -1)
+  sed -i -e '/^permissions=/d' "$f"
+  [ "$type" = wifi ] || { echo "$type '$name': permissions cleared"; return 0; }
+  sed -i -e '/^interface-name=/d' "$f"   # any Wi-Fi device (the live and the installed NIC name can differ)
+  grep -q '^psk=.' "$f" && has_psk=yes
+  [ $has_psk = yes ] && sed -i -e 's/^psk-flags=[1-9].*/psk-flags=0/' "$f"   # secret is in the file: system-owned
+  grep -q '^autoconnect=false' "$f" && echo "wifi '$name': autoconnect=false in the live profile (kept)" || echo "wifi '$name': autoconnect on, stored password: $has_psk"
+}
+net_copy_profiles() { # NetworkManager connection files (Wi-Fi/ethernet) + iwd known networks -> target; root-only 0600
+  [ "$COPY_NETWORK" = yes ] || return 0
+  local src=/etc/NetworkManager/system-connections n=0 f i=0 l
+  if [ -d "$src" ]; then install -d -m 755 "$MNT$src"
+    for f in "$src"/*; do [ -f "$f" ] || continue; install -m 600 "$f" "$MNT$src/"; n=$((n+1))
+      l=$(net_sanitize_profile "$MNT$src/${f##*/}"); log "network profile: $l"; case $l in *"password: no"*) ui_warn "$l - no stored password; unless iwd knows the network you must reconnect once";; esac; done; fi
+  # iwd known networks (iwctl connects): iwd connects to these without asking NetworkManager for the passphrase
+  if [ -d /var/lib/iwd ]; then install -d -m 700 "$MNT/var/lib/iwd"
+    for f in /var/lib/iwd/*.psk /var/lib/iwd/*.open /var/lib/iwd/*.8021x; do [ -f "$f" ] || continue; install -m 600 "$f" "$MNT/var/lib/iwd/"; i=$((i+1)); done; fi
+  log "copied $n NetworkManager profiles, $i iwd known networks"
+}
+
+# ---- live medium: first-run network wizard (called from main.sh before the questions; never in --answers mode) -------------------------
+NM_CONN_DIR=${NM_CONN_DIR:-/etc/NetworkManager/system-connections}
+# net_wifi_connect SSID SECURITY PASSWORD : write a root-only NM keyfile (no permissions=, no interface-name=, psk-flags=0: the shape
+# net_sanitize_profile/net_copy_profiles expect) and bring it up. The password goes through builtins/redirects only, never an argv.
+# SECURITY empty or "--" = open network. Returns nmcli's rc; removes the profile again when it fails.
+# shortcut: the SSID is written unescaped (an SSID with a backslash or ';' could confuse the keyfile parser), upgrade if one shows up.
+net_wifi_connect() {
+  local ssid=$1 sec=$2 pass=$3 uuid f km=wpa-psk rc=0
+  uuid=$(cat /proc/sys/kernel/random/uuid); f="$NM_CONN_DIR/void-iso-$(printf '%s' "$ssid" | tr -c 'A-Za-z0-9' _).nmconnection"
+  case $sec in *WPA3*) case $sec in *WPA2*|*WPA1*) ;; *) km=sae;; esac;; esac
+  install -d -m 700 "$NM_CONN_DIR"
+  ( umask 077; {   # umask first: the redirect below creates the file
+    printf '[connection]\nid=%s\nuuid=%s\ntype=wifi\nautoconnect=true\n\n[wifi]\nmode=infrastructure\nssid=%s\n' "$ssid" "$uuid" "$ssid"
+    [ -n "${NET_HIDDEN:-}" ] && printf 'hidden=true\n'
+    if [ -n "$pass" ]; then printf '\n[wifi-security]\nkey-mgmt=%s\npsk-flags=0\npsk=%s\n' "$km" "$pass"; fi
+    printf '\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n'; } > "$f" )
+  nmcli connection reload >/dev/null 2>&1
+  nmcli -w 30 connection up uuid "$uuid" >/dev/null 2>&1 || rc=$?
+  [ $rc -eq 0 ] || { rm -f "$f"; nmcli connection reload >/dev/null 2>&1; }
+  return $rc
+}
+# net_wifi_list : "SSID<TAB>SIGNAL<TAB>SECURITY", strongest first, one line per SSID (nmcli -t escapes ':' and '\' in the SSID)
+net_wifi_list() {
+  nmcli -t -f SSID,SIGNAL,SECURITY device wifi list 2>/dev/null | sed -E 's/^(.*):([0-9]+):([^:]*)$/\1\t\2\t\3/' | awk -F'\t' 'NF==3 && $1!="" {print}' \
+    | sort -t$'\t' -k2,2nr | awk -F'\t' '!seen[$1]++' | sed -E 's/\\([:\\])/\1/g'
+}
+# the password prompt names the layout the keys are read with (chosen in the step before; no file = not said)
+NET_KEYMAP_FILE=${NET_KEYMAP_FILE:-/run/void-iso/keymap}
+net_pass_label() {
+  local k l="Password for $1 (8-63 characters)" sep=' '; k=$(cat "$NET_KEYMAP_FILE" 2>/dev/null) || true
+  [ $(( ${#l} + ${#k} + 13 )) -le 78 ] || sep=$'\n'   # gum cuts a header off at the screen edge (80 columns)
+  printf '%s%s' "$l" "${k:+$sep(keyboard: $k)}"
+}
+net_wizard() {
+  local i choice ssid sec pass label; local -A SSID_OF SEC_OF
+  for i in $(seq 15); do nmcli -t -f RUNNING general 2>/dev/null | grep -q running && break; sleep 1; done   # NetworkManager may still be starting
+  for i in $(seq 10); do   # fast path: wired DHCP gets a few seconds
+    net_online 5 && { ui_ok "Online"; sleep 1; return 0; }
+    nmcli -t -f TYPE,STATE device 2>/dev/null | grep -q '^ethernet:connecting' || break; sleep 1
+  done
+  nmcli radio wifi on >/dev/null 2>&1 || true
+  while :; do
+    nmcli device wifi rescan >/dev/null 2>&1 || true; sleep "${NET_RESCAN_WAIT:-3}"
+    SSID_OF=(); SEC_OF=(); local items=()
+    while IFS=$'\t' read -r ssid i sec; do [ -n "$ssid" ] || continue; label=$(printf '%-32s %3s%%  %s' "$ssid" "$i" "${sec:---}"); SSID_OF[$label]=$ssid; SEC_OF[$label]=$sec; items+=("$label"); done < <(net_wifi_list)
+    choice=$(ui_choose "No network. Wi-Fi networks (needed to download packages)" "${items[@]}" "Rescan" "Hidden network..." "Advanced (nmtui)" "Skip (offline)")
+    unset NET_HIDDEN
+    case $choice in
+      Rescan) continue;;
+      "Advanced"*) nmtui </dev/tty >/dev/tty 2>&1 || true; net_online 5 && { ui_ok "Online"; return 0; }; continue;;
+      "Skip"*) ui_warn "Offline: the installer cannot download packages until a network is up."; return 0;;
+      "Hidden"*) ssid=$(ui_input "Hidden network name (SSID)" ""); [ -n "$ssid" ] || continue; sec=WPA2; NET_HIDDEN=1;;
+      *) ssid=${SSID_OF[$choice]}; sec=${SEC_OF[$choice]};;
+    esac
+    case $sec in *802.1X*) ui_warn "Enterprise Wi-Fi: use \"Advanced (nmtui)\"."; continue;; esac
+    pass=
+    if [ -n "$sec" ] && [ "$sec" != -- ]; then
+      pass=$(ui_password "$(net_pass_label "$ssid")")
+      [ "${#pass}" -ge 8 ] && [ "${#pass}" -le 63 ] || { ui_warn "WPA passwords have 8-63 characters"; continue; }
+    fi
+    if net_wifi_connect "$ssid" "$sec" "$pass" && net_online 8; then ui_ok "Online ($ssid)"; unset NET_HIDDEN; sleep 1; return 0; fi
+    ui_warn "Could not connect to '$ssid' (wrong password, or no internet behind it). Try again."
+  done
+}

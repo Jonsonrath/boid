@@ -1,0 +1,4 @@
+#!/bin/sh
+# kernel hook: keep ESP:/void/ and limine.conf in step with /boot (runs after 20-initramfs). Args: $1 pkgname $2 version.
+[ -x /usr/local/sbin/void-boot-sync ] || exit 0
+exec /usr/local/sbin/void-boot-sync -q

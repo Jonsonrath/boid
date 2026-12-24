@@ -1,0 +1,4 @@
+# Rescue shell: root autologin on VT2, outside the tty1 installer supervisor (void-iso-live).
+GETTY_ARGS="--noclear --autologin root"
+BAUD_RATE=38400
+TERM_NAME=linux

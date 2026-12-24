@@ -1,0 +1,25 @@
+# Unattended plan for installer/main.sh --answers FILE  (secrets are NOT allowed here: use --secrets / --secrets-fd)
+PROFILE=full                  # minimal | full
+CONFIG=S-01                   # S-01 (Btrfs+LUKS2+Limine) | S-10 (ext4+GRUB): the only offered rule-table rows
+DISK=/dev/vdb
+CONFIRM_WIPE=/dev/vdb         # must equal DISK: the explicit confirmation of the destructive operation
+PART_MODE=auto                # auto | manual (manual: MANUAL_ESP MANUAL_ROOT [MANUAL_HOME] [MANUAL_EXTRA=/data=/dev/vdb4:ext4;])
+ESP_SIZE_GIB=4
+ROOT_SIZE_GIB=50              # S-10 root partition
+HOME_SIZE_GIB=0               # S-10 home (0 = rest)
+POOL_SIZE_GIB=0               # S-01 LUKS/Btrfs pool (0 = rest of the disk)
+SWAP_SIZE_GIB=auto            # S-01 swapfile for hibernation (auto = RAM size)
+HOSTNAME=boid
+USERNAME=anna
+FULLNAME=
+ROOT_LOGIN=locked             # locked | password
+TIMEZONE=Europe/Berlin
+LOCALE=en_US.UTF-8
+KEYMAP=de
+COPY_NETWORK=yes
+EXTRA_CMDLINE=                # e.g. console=tty0 console=ttyS0,115200  (tests)
+SERIAL_GETTY=                 # e.g. ttyS0  (tests, headless)
+REPO_LOCAL=/opt/void-iso/repo
+REPO_OFFICIAL=https://repo-default.voidlinux.org/current
+XBPS_CACHE=                   # default: <target>/var/cache/xbps
+ALLOW_BIOS=0                  # 1 only to test S-01 in a BIOS-booted live system (S-10 installs there without it)

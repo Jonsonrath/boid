@@ -1,0 +1,17 @@
+#!/bin/sh
+# Session wrapper for greetd/noctalia-greeter. The stock mango.desktop runs `mango` directly, which leaves the
+# session without a D-Bus session bus (Void has no systemd --user to start one) and without /etc/profile.d.
+# - greetd runs the session through the user's shell with -c (non-login), so source the profile files here
+# - dbus-run-session provides the session bus that Noctalia (sdbus), portals and PipeWire clients need
+# - PipeWire/WirePlumber/pipewire-pulse are started from mango's config (exec_once=pipewire), see docs/config-migration.md
+[ -r /etc/profile ] && . /etc/profile
+[ -r "$HOME/.profile" ] && . "$HOME/.profile"
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=mango XDG_SESSION_DESKTOP=mango
+export QT_QPA_PLATFORMTHEME=qt6ct
+[ -n "$XDG_RUNTIME_DIR" ] || { echo "mango-session: XDG_RUNTIME_DIR unset (is elogind running / pam_elogind in the greetd PAM stack?)" >&2; exit 1; }
+# Settings deleted? Put back the missing defaults (existing files stay): without a mango config the session is an empty, dead screen.
+[ -e "$HOME/.config/mango/config.conf" ] || cp -r --update=none /etc/skel/. "$HOME/"
+# User services: runsvdir runs what is in ~/.config/service (`runkit new` puts services there) while this session lasts.
+# setpriv: the kernel sends runsvdir HUP when mango ends, even by a crash; it then stops its services, so none survive a logout.
+mkdir -p "$HOME/.config/service"
+exec dbus-run-session -- sh -c 'setpriv --pdeathsig HUP runsvdir -P "$HOME/.config/service" & export MANGO_SESSION_PID=$$; exec mango "$@"' sh "$@"

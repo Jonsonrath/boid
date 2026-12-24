@@ -1,0 +1,9 @@
+# runit services linked into /etc/runit/runsvdir/default of the console LIVE ISO (apply.sh live). agetty-tty1/2 are linked by iso/postsetup.sh.
+udevd
+dbus
+socklog-unix
+nanoklogd
+NetworkManager
+iwd
+chronyd
+nftables

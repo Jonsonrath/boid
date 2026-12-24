@@ -1,0 +1,287 @@
+# Noctalia base config for the void-iso desktop.
+# Migrated from the Fedora GUI-state file ~/.local/state/noctalia/settings.toml (config_version 20).
+# Adapted: only the laptop-panel desktop/lockscreen widgets kept (external-monitor ones dropped); desktop widgets have no
+# `output`, so they appear on the first monitor of any machine and scale with its logical size (placement_* = 1728x1152 reference), wallpapers point at the
+# bundled /usr/share/backgrounds/void-iso, the Hyprland-only plugins (hypr-layout-switcher, hypr-submap,
+# hyprland-visual-editor, special-workspaces) are not enabled, keybind-cheatsheet reads Mango, no personal avatar.
+# Lives in ~/.config/noctalia/ (hand-written layer); GUI changes are stored by Noctalia in ~/.local/state/noctalia/settings.toml.
+
+[accessibility]
+ui_scale = 1.1500000096857548
+
+[bar]
+order = [ "default", "bar" ]
+
+    [bar.bar]
+    enabled = false
+    position = "bottom"
+
+    [bar.default]
+    capsule_thickness = 0.51999999210238457
+    center = [ "clock", "date", "temp" ]
+    end = [
+        "tray",
+        "notifications",
+        "network",
+        "volume",
+        "brightness",
+        "battery",
+        "control-center",
+        "widget_3",
+        "settings",
+        "wallhaven",
+        "session"
+    ]
+    font_family = "JetBrains Mono"
+    font_scale = 1.0399999842047691
+    radius = 0
+    radius_bottom_left = 13
+    radius_bottom_right = 13
+    radius_top_left = 20
+    radius_top_right = 20
+    scale = 1.0500000081956387
+    start = [ "launcher", "wallpaper", "bluetooth", "group:g2", "workspaces" ]
+    thickness = 57
+
+        [[bar.default.capsule_group]]
+        accordion = false
+        accordion_direction = "end"
+        border_width = 1.0
+        enabled = true
+        fill = "surface_container"
+        id = "g2"
+        members = [ "widget" ]
+        opacity = 1.0
+        padding = 6.0
+
+[desktop_widgets]
+schema_version = 2
+widget_order = [
+    "desktop-widget-0000000000000007",
+    "desktop-widget-0000000000000008"
+]
+
+    [desktop_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [desktop_widgets.widget.desktop-widget-0000000000000007]
+    box_height = 288.0
+    box_width = 640.0
+    cx = 1284.0
+    cy = 330.75
+    placement_height = 1152.0
+    placement_width = 1728.0
+    rotation = 0.0
+    type = "clock"
+
+        [desktop_widgets.widget.desktop-widget-0000000000000007.settings]
+        background = true
+        background_color = "surface"
+        background_opacity = 0.57000000000000006
+        background_padding = 10
+        background_radius = 12
+        center_text = true
+        circle = true
+        clock_style = "digital"
+        color = "on_surface"
+        font_family = ""
+        format = "{:%H:%M}"
+        shadow = true
+        timezone = ""
+
+    [desktop_widgets.widget.desktop-widget-0000000000000008]
+    box_height = 272.0
+    box_width = 432.0
+    cx = 450.00003051757812
+    cy = 864.00006103515625
+    placement_height = 1152.0
+    placement_width = 1728.0
+    rotation = 0.0
+    type = "sysmon"
+
+        [desktop_widgets.widget.desktop-widget-0000000000000008.settings]
+        color2 = "tertiary"
+        display = "graph"
+        stat = "cpu_usage"
+        stat2 = "cpu_temp"
+
+[hot_corners]
+enabled = true
+
+    [hot_corners.top_left]
+    action = "window_switcher"
+
+[idle]
+behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
+
+    [idle.behavior.lock]
+    action = "lock"
+    enabled = true
+    timeout = 600.0
+
+    [idle.behavior.lock-and-suspend]
+    action = "lock_and_suspend"
+    enabled = false
+    timeout = 900.0
+
+    [idle.behavior.screen-off]
+    action = "screen_off"
+    enabled = false
+    timeout = 660.0
+
+[lockscreen_widgets]
+enabled = true
+schema_version = 2
+widget_order = [
+    "lockscreen-login-box@eDP-1"
+]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 864.00006103515625
+    cy = 1042.800048828125
+    output = "eDP-1"
+    placement_height = 1152.0
+    placement_width = 1728.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+        background_color = "surface_container"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_password_reveal = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+[plugin_settings."kenn/keybind-cheatsheet"]
+compositor = "mango"
+
+[plugins]
+enabled = [
+    "kenn/keybind-cheatsheet",
+    "tranzem/media-lyrics",
+    "reaperhound/ambient-sounds",
+    "yuuto/calculator",
+    "oldirtty/color_picker",
+    "tadomika_ari/config-swap",
+    "alexmnrs/github-activity",
+    "noctalia/kaomoji",
+    "yocraft/qrcode",
+    "noctalia/wallhaven",
+    "fel/agent-glow",
+    "vn1k/cursor",
+    "yocraft/desktop-launcher",
+    "ashur-d/nvim-projects",
+    "fel/ocr",
+]
+
+[shell]
+font_family = "JetBrains Mono SemiBold"
+panel_anchor_bar = "default"
+password_style = "random"
+polkit_agent = true
+screen_time_enabled = true
+setup_wizard_enabled = false
+
+    [shell.greeter_sync]
+    auto_sync = true
+    privilege_command = "kitty -e pkexec"
+
+    [shell.launcher]
+    compact = true
+
+    [shell.panel]
+    floating_layer = "top"
+    transparency_mode = "glass"
+
+    [shell.screen_corners]
+    enabled = true
+    size = 8
+
+    [[shell.session.actions]]
+    action = "lock"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "1"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "logout"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "2"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "lock_and_suspend"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "3"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "reboot"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "4"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "shutdown"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "5"
+    variant = "destructive"
+
+    [[shell.session.actions]]
+    action = "command"
+    command = "notify-send 'Noctalia' 'Custom session entry'"
+    countdown_seconds = 0.0
+    enabled = false
+    variant = "default"
+
+[theme]
+builtin = "Ayu"
+community_palette = "Catppuccin Mocha Sapphire"
+shell_mode = "dark"
+source = "wallpaper"
+wallpaper_scheme = "vibrant"
+
+    [theme.templates]
+    builtin_ids = [ "btop", "cava", "gtk3", "gtk4", "kcolorscheme", "kitty", "luciole", "qt" ]
+    community_ids = [ "neovim", "obsidian", "fastfetch", "bat" ]
+
+[wallpaper.default]
+path = "/usr/share/backgrounds/void-iso/wallhaven-1p658g.png"
+
+[widget.wallhaven]
+type = "noctalia/wallhaven:wallhaven"
+
+[widget.widget]
+type = "oldirtty/color_picker:widget"
+
+[widget.widget_3]
+type = "yocraft/qrcode:widget"
+
+[widget.workspaces]
+active_pill_size = 2.5
+label_source = "name"
+max_label_chars = 20

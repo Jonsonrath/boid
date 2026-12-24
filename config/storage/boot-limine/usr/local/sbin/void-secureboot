@@ -1,0 +1,24 @@
+#!/bin/bash
+# void-secureboot : post-install Secure Boot helper (sbctl + Limine). NOTHING here runs automatically.
+#   void-secureboot status       sbctl status + Limine/boot.conf state
+#   void-secureboot setup        guided: create keys, enroll them (+Microsoft keys, -m), enable hashing of the Limine menu,
+#                                enroll the config hash, sign BOOTX64.EFI. Firmware must be in Setup Mode (Secure Boot off,
+#                                keys cleared). After it succeeds, re-enable Secure Boot in the firmware.
+#   void-secureboot sign         re-sign the Limine EFI (used by the kernel.d hook after kernel updates)
+# Limine verifies kernel/initramfs by BLAKE2b hashes written into limine.conf and an enrolled config hash; void-boot-sync does
+# that when SECUREBOOT=1 is set in /etc/void-iso/boot.conf, so every kernel update re-hashes, re-enrols and re-signs.
+set -euo pipefail
+CONF=/etc/void-iso/boot.conf; . "$CONF"; EFI=${ESP:-/boot/efi}/EFI/BOOT/BOOTX64.EFI
+need_root() { [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }; }
+setb() { grep -q "^$1=" "$CONF" && sed -i "s|^$1=.*|$1=$2|" "$CONF" || echo "$1=$2" >> "$CONF"; }
+case ${1:-status} in
+  status) sbctl status || true; echo "boot.conf SECUREBOOT=${SECUREBOOT:-0}"; [ -f "$EFI" ] && sbctl verify 2>&1 | head -10 || true;;
+  setup) need_root
+    st=$(sbctl status); grep -qi 'setup mode:.*enabled' <<<"$st" || { echo "Firmware is not in Setup Mode. Enter the firmware setup, disable Secure Boot / clear the keys, boot, run this again." >&2; exit 1; }
+    [ -d /var/lib/sbctl/keys ] || sbctl create-keys
+    sbctl enroll-keys -m
+    setb SECUREBOOT 1; void-boot-sync   # hashes + enroll-config + sbctl sign -s
+    sbctl verify; echo "Done. Reboot into the firmware setup and ENABLE Secure Boot.";;
+  sign) need_root; [ "${SECUREBOOT:-0}" = 1 ] || exit 0; sbctl sign -s "$EFI";;
+  *) sed -n 2,11p "$0"; exit 2;;
+esac

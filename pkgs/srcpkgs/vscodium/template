@@ -1,0 +1,28 @@
+# Template file for 'vscodium'
+pkgname=vscodium
+version=1.143.17232
+revision=1
+archs=x86_64
+create_wrksrc=yes
+depends="gtk+3 nss libnotify xdg-utils at-spi2-core libdrm libgbm libsecret libXtst
+ libXScrnSaver alsa-lib ripgrep"
+short_desc="Community build of VS Code without Microsoft telemetry (upstream binary)"
+maintainer="void-iso <void-iso@localhost>"
+license="MIT"
+homepage="https://vscodium.com"
+distfiles="https://github.com/VSCodium/vscodium/releases/download/${version}/VSCodium-linux-x64-${version}.tar.gz"
+checksum=ca1895aa040bd91a09c709d79eac7862d8c1aa0237fdc25b503deeb8bcd87efd
+nostrip=yes
+noverifyrdeps=yes
+# Electron app: bundled libs are not in the xbps shlib index, deps are listed by hand.
+# Extensions come from Open VSX (not the Microsoft marketplace).
+
+do_install() {
+	vmkdir usr/lib/vscodium
+	vcopy "*" usr/lib/vscodium
+	vmkdir usr/bin
+	ln -s ../lib/vscodium/bin/codium ${DESTDIR}/usr/bin/codium
+	vinstall ${FILESDIR}/codium.desktop 644 usr/share/applications
+	vinstall resources/app/resources/linux/code.png 644 usr/share/pixmaps vscodium.png
+	vlicense resources/app/LICENSE.txt
+}

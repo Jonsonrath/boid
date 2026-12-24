@@ -1,0 +1,28 @@
+# Template file for 'deno'
+pkgname=deno
+version=2.9.9
+revision=1
+archs=x86_64
+create_wrksrc=yes
+hostmakedepends="unzip"
+short_desc="Secure runtime for JavaScript and TypeScript (official prebuilt binary)"
+maintainer="void-iso <void-iso@localhost>"
+license="MIT"
+homepage="https://deno.com"
+distfiles="https://github.com/denoland/deno/releases/download/v${version}/deno-x86_64-unknown-linux-gnu.zip
+ https://raw.githubusercontent.com/denoland/deno/v${version}/LICENSE.md"
+checksum="96d071a7efe3104f3aab665ea4cfd7be8268a9b0e1ecdb4648b0108da91dd909
+ f62497fffecc0852960c8d3e6934b9db86d16396e9b604072e923892cae3a588"
+skip_extraction="LICENSE.md"
+nostrip=yes
+# prebuilt upstream binary: building from source needs a network fetch of rusty_v8
+
+do_install() {
+	vbin deno
+	vlicense ${XBPS_SRCDISTDIR}/${pkgname}-${version}/LICENSE.md
+	for s in bash zsh fish; do
+		./deno completions $s > deno.$s
+		vcompletion deno.$s $s
+	done
+	# 'deno upgrade' would write into ~/.deno and fight xbps ownership: use xbps / template bumps
+}

@@ -1,0 +1,7 @@
+# FULL profile = minimal.enable + these.
+nix-daemon
+libvirtd
+virtlogd
+virtlockd
+mullvad-daemon
+# NOT enabled on purpose: docker (root daemon; enable by hand), sshd (decision OQ-9), cupsd

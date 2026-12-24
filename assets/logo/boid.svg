@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Boid</title>
+  <g id="bird" fill="#4fc985">
+    <path id="ring" d="M375.4 222.0A152 152 0 1 0 375.4 364.0L285.9 364.0A84 84 0 1 1 285.9 222.0Z"/>
+    <path id="tail" d="M90.5 314.2L55.7 66.6L133.0 127.8L157.8 304.7Z"/>
+    <circle id="eye" cx="241" cy="293" r="34"/>
+  </g>
+  <path id="beak" fill="#ffb33e" d="M457.0 293.0L315.0 237.0L345.0 293.0L315.0 349.0Z"/>
+</svg>

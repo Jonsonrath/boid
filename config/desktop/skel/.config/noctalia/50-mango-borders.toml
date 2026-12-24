@@ -1,0 +1,5 @@
+# Recolour MangoWC borders with matugen when the wallpaper changes.
+# It only rewrites ~/.config/mango/colors.conf. Absolute path on purpose: the helper is a system script
+# (config/system/usr/local/bin/mango-matugen-borders), so the hook does not depend on $HOME expansion.
+[hooks]
+wallpaper_changed = [ "/usr/local/bin/mango-matugen-borders" ]

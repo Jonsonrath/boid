@@ -1,0 +1,16 @@
+#!/bin/sh
+# Mullvad daemon under runit. Daemon expects SIGUSR1 to enter lockdown before it exits
+# (systemd unit: RestartKillSignal=SIGUSR1); runit stops services with SIGTERM, so forward it as USR1.
+exec 2>&1
+export MULLVAD_RESOURCE_DIR=/usr/lib/mullvad-vpn/resources/
+[ -d "$MULLVAD_RESOURCE_DIR" ] || { echo "mullvad resources missing"; sleep 5; exit 1; }
+mkdir -p /var/log/mullvad-vpn /var/cache/mullvad-vpn /etc/mullvad-vpn
+# Optional tuning, see README.voidlinux: TALPID_DNS_MODULE=network-manager|resolvconf|static-file
+[ -r ./conf ] && . ./conf
+/usr/bin/mullvad-daemon -vv --disable-stdout-timestamps &
+pid=$!
+trap 'kill -USR1 "$pid" 2>/dev/null' TERM
+wait "$pid"; rc=$?
+# a trapped signal interrupts wait while the daemon is still shutting down: wait until it is gone
+while kill -0 "$pid" 2>/dev/null; do wait "$pid"; rc=$?; done
+exit "$rc"

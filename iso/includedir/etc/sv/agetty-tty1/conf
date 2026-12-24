@@ -1,0 +1,4 @@
+# Autologin of root on VT1 (live ISO only); /etc/profile.d/void-iso-live-session.sh then starts the installer wrapper.
+GETTY_ARGS="--noclear --autologin root"
+BAUD_RATE=38400
+TERM_NAME=linux

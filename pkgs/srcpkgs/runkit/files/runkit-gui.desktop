@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Runkit
+GenericName=Service Manager
+Comment=Manage runit system and user services
+Exec=runkit-gui
+Icon=preferences-system
+Categories=System;Settings;
+Keywords=runit;services;sv;daemon;

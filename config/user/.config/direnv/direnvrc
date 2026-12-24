@@ -1,0 +1,2 @@
+# nix-direnv (package `nix-direnv`, files in /usr/share/nix-direnv)
+source /usr/share/nix-direnv/direnvrc

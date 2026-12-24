@@ -1,0 +1,47 @@
+#!/bin/bash
+# void-hibernate - toggle and verify hibernation on S-01 (encrypted Btrfs + swapfile + Limine). SHIPS DISABLED.
+# Hibernation must not be relied on until a REAL resume was verified on the real hardware (user decision). The installer
+# prepared everything (the @swap subvolume with a NOCOW preallocated /swap/swapfile, resume_offset recorded); this script
+# only switches the wiring on/off:
+#   void-hibernate status    show state + consistency checks
+#   void-hibernate enable    swapfile in fstab, dracut `resume` module, resume=/resume_offset= on every Limine entry, initramfs + menu rebuilt
+#   void-hibernate disable   the reverse
+#   void-hibernate verify    after a REBOOT with it enabled: /proc/cmdline, /sys/power/resume_offset, swap active, lockdown, nocow
+# Proof of resume (manual, real hardware): `loginctl hibernate` (or `ZZZ`), power on, the session must be restored (dmesg: "PM: hibernation: Image restored").
+set -euo pipefail
+CONF=/etc/void-iso/boot.conf; SWAP=/swap/swapfile; DRACUT=/etc/dracut.conf.d/30-void-resume.conf; FSTAB_TAG='# void-hibernate'
+[ -r "$CONF" ] && . "$CONF"
+need_root() { [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }; }
+setb() { grep -q "^$1=" "$CONF" && sed -i "s|^$1=.*|$1=$2|" "$CONF" || echo "$1=$2" >> "$CONF"; }
+offset() { btrfs inspect-internal map-swapfile -r "$SWAP"; }
+rebuild() { for k in /boot/vmlinuz-*; do v=${k#/boot/vmlinuz-}; dracut --force "/boot/initramfs-$v.img" "$v"; done; void-boot-sync; }
+checks() { local rc=0 o
+  [ -f "$SWAP" ] || { echo "FAIL swapfile $SWAP missing"; return 1; }
+  o=$(offset); echo "ok   swapfile offset (map-swapfile) = $o"
+  local at; at=$(lsattr "$SWAP"); [[ ${at%% *} == *C* ]] && echo "ok   swapfile is NOCOW" || { echo "FAIL swapfile is not NOCOW"; rc=1; }
+  [ "${RESUME_OFFSET:-}" = "$o" ] && echo "ok   boot.conf RESUME_OFFSET matches" || { echo "FAIL boot.conf RESUME_OFFSET=${RESUME_OFFSET:-unset} != $o"; rc=1; }
+  [ "$(findmnt -no FSTYPE /swap 2>/dev/null)" = btrfs ] && echo "ok   /swap is its own subvolume" || { echo "FAIL /swap not mounted"; rc=1; }
+  local sz; sz=$(( $(stat -c %s "$SWAP") / 1048576 )); local ram=$(( $(awk '/MemTotal/{print $2}' /proc/meminfo) / 1024 ))
+  [ "$sz" -ge "$ram" ] && echo "ok   swapfile ${sz} MiB >= RAM ${ram} MiB" || echo "warn swapfile ${sz} MiB < RAM ${ram} MiB (image may not fit)"
+  return $rc; }
+case ${1:-status} in
+  status) echo "hibernate: ${HIBERNATE:-off}   (enabled only after a real-hardware resume test)"; checks || true
+    echo "cmdline now: $(grep -o 'resume[^ ]*' /proc/cmdline | tr '\n' ' ')"; [ -r /sys/power/resume_offset ] && echo "/sys/power/resume_offset = $(cat /sys/power/resume_offset)";;
+  enable) need_root; checks
+    o=$(offset); fsu=$(findmnt -no UUID /)
+    setb HIBERNATE on; setb RESUME_UUID "$fsu"; setb RESUME_OFFSET "$o"
+    printf 'add_dracutmodules+=" resume "\n' > "$DRACUT"
+    grep -q "$FSTAB_TAG" /etc/fstab || printf '%s none swap defaults,pri=-2 0 0 %s\n' "$SWAP" "$FSTAB_TAG" >> /etc/fstab
+    [ -n "$(swapon --show=NAME --noheadings | grep -x "$SWAP")" ] || swapon -p -2 "$SWAP"
+    rebuild; echo "enabled. REBOOT, then run: void-hibernate verify";;
+  disable) need_root; setb HIBERNATE off; rm -f "$DRACUT"; sed -i "\|$FSTAB_TAG|d" /etc/fstab
+    swapoff "$SWAP" 2>/dev/null || true; rebuild; echo "disabled (reboot to apply).";;
+  verify) rc=0; checks || rc=1
+    grep -q "resume=UUID=${RESUME_UUID:-x}" /proc/cmdline && echo "ok   kernel cmdline has resume=" || { echo "FAIL resume= missing from /proc/cmdline (booted with it disabled?)"; rc=1; }
+    [ "$(cat /sys/power/resume_offset 2>/dev/null)" = "$(offset)" ] && echo "ok   /sys/power/resume_offset == map-swapfile" || { echo "FAIL /sys/power/resume_offset mismatch"; rc=1; }
+    [ -n "$(swapon --show=NAME --noheadings | grep -x "$SWAP")" ] && echo "ok   swapfile active" || { echo "FAIL swapfile not active"; rc=1; }
+    [ -r /sys/kernel/security/lockdown ] && { grep -q '\[none\]' /sys/kernel/security/lockdown && echo "ok   lockdown [none]" || { echo "FAIL lockdown blocks hibernation: $(cat /sys/kernel/security/lockdown)"; rc=1; }; }
+    li=$(lsinitrd "/boot/initramfs-$(uname -r).img" 2>/dev/null); grep -q 'resume' <<<"$li" && echo "ok   initramfs has the resume module" || { echo "FAIL initramfs lacks resume"; rc=1; }
+    echo; [ $rc = 0 ] && echo "WIRING VERIFIED. This does NOT prove resume: do the real hibernate/power-on test on hardware." || echo "NOT verified."; exit $rc;;
+  *) sed -n 2,13p "$0"; exit 2;;
+esac

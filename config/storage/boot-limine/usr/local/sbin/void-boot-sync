@@ -1,0 +1,125 @@
+#!/bin/bash
+# void-boot-sync - the ONE generator for the Limine boot menu (S-01). Limine cannot read Btrfs/LUKS, so every kernel
+# it boots lives on the FAT ESP: ESP:/void/<ver>/{vmlinuz,initramfs.img} for installed kernels and
+# ESP:/void/snap-<N>/ for snapshot rollback entries (the kernel that was inside that snapshot).
+# Called by: kernel.d hooks, the xbps-install shim, cron.hourly (after snapper cleanup), void-rollback, void-hibernate.
+# Also refreshes ESP:/EFI/BOOT/BOOTX64.EFI from /usr/share/limine when the limine package changed (step 3b).
+#   void-boot-sync [--root DIR] [--snapdir DIR] [--esp DIR] [--conf FILE] [--dry-run] [-q]
+# Config: /etc/void-iso/boot.conf (see docs/installer.md). Idempotent; copies new files first, writes limine.conf
+# atomically, deletes unreferenced ESP dirs last, so a failure never removes a working entry.
+set -euo pipefail
+CONF=${VOID_BOOT_CONF:-/etc/void-iso/boot.conf}; ROOT=; SNAPDIR=; ESP_ARG=; DRY=0; QUIET=0; NOMOUNTCHECK=0
+while [ $# -gt 0 ]; do case $1 in
+  --root) ROOT=${2%/}; shift 2;; --snapdir) SNAPDIR=$2; shift 2;; --esp) ESP_ARG=$2; NOMOUNTCHECK=1; shift 2;;
+  --conf) CONF=$2; shift 2;; --dry-run) DRY=1; shift;; -q) QUIET=1; shift;; -h|--help) sed -n 2,9p "$0"; exit 0;;
+  *) echo "void-boot-sync: unknown argument $1" >&2; exit 2;; esac; done
+msg() { [ $QUIET = 1 ] || echo "void-boot-sync: $*" >&2; logger -t void-boot-sync "$*" 2>/dev/null || true; }
+fail() { echo "void-boot-sync: ERROR: $*" >&2; logger -t void-boot-sync "ERROR: $*" 2>/dev/null || true; exit 1; }
+[ -r "$CONF" ] || { msg "no $CONF (not a Limine system), nothing to do"; exit 0; }
+# shellcheck disable=SC1090
+. "$CONF"
+ESP=${ESP_ARG:-${ESP:-/boot/efi}}; BOOT=$ROOT/boot; SNAPDIR=${SNAPDIR:-$ROOT/.snapshots}
+KERNEL_KEEP=${KERNEL_KEEP:-2}; SNAP_BOOT_MAX=${SNAP_BOOT_MAX:-5}; ROOT_SUBVOL=${ROOT_SUBVOL:-@}; SNAP_SUBVOL=${SNAP_SUBVOL:-@snapshots}
+[ -n "${CMDLINE_COMMON:-}" ] || fail "CMDLINE_COMMON missing in $CONF"
+[ $NOMOUNTCHECK = 1 ] || mountpoint -q "$ESP" || fail "ESP $ESP is not mounted"
+LOCK=/run/void-boot-sync.lock; [ -w /run ] || LOCK=/tmp/void-boot-sync.lock; exec 9>"$LOCK"; flock 9
+
+cmd_common=$CMDLINE_COMMON
+if [ "${HIBERNATE:-off}" = on ] && [ -n "${RESUME_UUID:-}" ] && [ -n "${RESUME_OFFSET:-}" ]; then
+  cmd_common="$cmd_common resume=UUID=$RESUME_UUID resume_offset=$RESUME_OFFSET"
+fi
+clean_title() { printf '%s' "$1" | tr -c '[:alnum:] ._:,()+=\n-' '-' | cut -c1-64; }
+copy_if_diff() { # src dst : atomic-ish copy, skipped when identical
+  [ -f "$2" ] && cmp -s "$1" "$2" && return 0
+  [ $DRY = 1 ] && { echo "would copy $1 -> $2"; return 0; }
+  install -d "$(dirname "$2")"; cp -f "$1" "$2.new" && sync "$2.new" 2>/dev/null; mv -f "$2.new" "$2"
+}
+hash_of() { [ "${SECUREBOOT:-0}" = 1 ] && printf '#%s' "$(b2sum "$1" | cut -d' ' -f1)" || true; }
+newest_kernel() { # DIR -> version of the newest vmlinuz-* that has an initramfs
+  local v; for v in $(ls "$1" 2>/dev/null | sed -n 's/^vmlinuz-//p' | sort -V -r); do [ -f "$1/initramfs-$v.img" ] && { echo "$v"; return 0; }; done; return 1
+}
+
+declare -a WANT=() ENTRIES=()
+# 1. installed kernels (newest KERNEL_KEEP)
+n=0
+for v in $(ls "$BOOT" 2>/dev/null | sed -n 's/^vmlinuz-//p' | sort -V -r); do
+  [ -f "$BOOT/initramfs-$v.img" ] || { msg "skip $v: no initramfs"; continue; }
+  [ $n -ge "$KERNEL_KEEP" ] && break; n=$((n+1))
+  copy_if_diff "$BOOT/vmlinuz-$v" "$ESP/void/$v/vmlinuz"; copy_if_diff "$BOOT/initramfs-$v.img" "$ESP/void/$v/initramfs.img"
+  WANT+=("$v"); label="Boid $v"; [ $n -gt 1 ] && label="Boid $v (previous kernel)"
+  ENTRIES+=("/$label|void/$v|$ROOT_SUBVOL|")
+done
+[ ${#WANT[@]} -gt 0 ] || fail "no installed kernel with an initramfs in $BOOT; refusing to write a boot menu"
+
+# 2. snapshot entries: important (pre-upgrade/baseline) first, then newest; at most SNAP_BOOT_MAX
+declare -a SNAPS=()
+if [ -d "$SNAPDIR" ]; then
+  while read -r num; do
+    d=$SNAPDIR/$num; [ -f "$d/info.xml" ] && [ -d "$d/snapshot/boot" ] || continue
+    sv=$(newest_kernel "$d/snapshot/boot") || continue
+    imp=0; x=$(tr -d ' \n' < "$d/info.xml"); [[ $x == *'<key>important</key><value>yes</value>'* ]] && imp=1
+    SNAPS+=("$imp|$num|$sv")
+  done < <(ls "$SNAPDIR" 2>/dev/null | grep -E '^[0-9]+$' | sort -rn)
+  nsnap=0
+  while IFS='|' read -r imp num sv; do
+    [ $nsnap -ge "$SNAP_BOOT_MAX" ] && break; nsnap=$((nsnap+1))
+    d=$SNAPDIR/$num
+    typ=$(sed -n 's:.*<type>\(.*\)</type>.*:\1:p' "$d/info.xml" | head -1); dt=$(sed -n 's:.*<date>\(.*\)</date>.*:\1:p' "$d/info.xml" | head -1 | cut -c1-16)
+    ds=$(sed -n 's:.*<description>\(.*\)</description>.*:\1:p' "$d/info.xml" | head -1)
+    copy_if_diff "$d/snapshot/boot/vmlinuz-$sv" "$ESP/void/snap-$num/vmlinuz"; copy_if_diff "$d/snapshot/boot/initramfs-$sv.img" "$ESP/void/snap-$num/initramfs.img"
+    WANT+=("snap-$num"); ENTRIES+=("//$(clean_title "snap $num ($typ) $dt $ds")|void/snap-$num|$SNAP_SUBVOL/$num/snapshot|snap")
+  done < <(printf '%s\n' "${SNAPS[@]:-}" | sort -t'|' -k1,1nr -k2,2nr | grep .)
+fi
+
+# 3. limine.conf
+CONFOUT=$ESP/EFI/BOOT/limine.conf; tmp=$(mktemp "${TMPDIR:-/tmp}/limine.conf.XXXXXX")
+{
+  echo "# generated by void-boot-sync $(date -Is) - do not edit; see /etc/void-iso/boot.conf"
+  echo "timeout: ${BOOT_TIMEOUT:-3}"; echo "default_entry: 1"; echo "interface_branding: Boid"
+  snapshots_header=0
+  for e in "${ENTRIES[@]}"; do IFS='|' read -r title dir sub kind <<<"$e"
+    if [ "$kind" = snap ] && [ $snapshots_header = 0 ]; then echo; echo "/+Snapshots (rollback, read-only)"; snapshots_header=1; fi
+    echo; echo "$title"
+    echo "    protocol: linux"
+    echo "    path: boot():/$dir/vmlinuz$(hash_of "$ESP/$dir/vmlinuz")"
+    echo "    module_path: boot():/$dir/initramfs.img$(hash_of "$ESP/$dir/initramfs.img")"
+    echo "    cmdline: $cmd_common rootflags=subvol=$sub"
+  done
+  # recovery: initramfs emergency shell on the current kernel (after the LUKS prompt)
+  v=${WANT[0]}; echo; echo "/Boid $v (initramfs rescue shell)"
+  echo "    protocol: linux"; echo "    path: boot():/void/$v/vmlinuz$(hash_of "$ESP/void/$v/vmlinuz")"
+  echo "    module_path: boot():/void/$v/initramfs.img$(hash_of "$ESP/void/$v/initramfs.img")"
+  echo "    cmdline: $cmd_common rootflags=subvol=$ROOT_SUBVOL rd.break=pre-pivot"
+} > "$tmp"
+if [ $DRY = 1 ]; then cat "$tmp"; rm -f "$tmp"; exit 0; fi
+install -d "$ESP/EFI/BOOT"
+install -m 644 "$tmp" "$CONFOUT.new"; rm -f "$tmp"; mv -f "$CONFOUT.new" "$CONFOUT"
+
+# 3b. refresh the Limine EFI binary when the limine package changed: xbps never touches the ESP, so BOOTX64.EFI would stay at
+# the install-time version. Package binary hash is stamped in /var/lib/void-iso; the stamp is written only after the signing
+# step succeeded (step 5), and the old binary is put back if enrol/sign fails, so a failure never leaves an unsigned loader.
+EFI=$ESP/EFI/BOOT/BOOTX64.EFI; PKG_EFI=$ROOT/usr/share/limine/BOOTX64.EFI; STAMP=$ROOT/var/lib/void-iso/limine-efi.b2; REFRESHED=0; PKG_SUM=
+if [ -f "$PKG_EFI" ]; then
+  PKG_SUM=$(b2sum "$PKG_EFI" | cut -d' ' -f1)
+  if [ "$(cat "$STAMP" 2>/dev/null || true)" != "$PKG_SUM" ] || [ ! -f "$EFI" ]; then
+    [ -f "$EFI" ] && cp -f "$EFI" "$EFI.prev"
+    cp -f "$PKG_EFI" "$EFI.new" && sync "$EFI.new" 2>/dev/null; mv -f "$EFI.new" "$EFI"; REFRESHED=1
+    msg "Limine EFI binary refreshed from the limine package"
+  fi
+fi
+
+# 4. garbage-collect ESP dirs nothing references any more (after the new menu is in place)
+for d in "$ESP"/void/*/; do b=$(basename "$d"); [ -d "$d" ] || continue
+  keep=0; for w in "${WANT[@]}"; do [ "$w" = "$b" ] && keep=1; done
+  [ $keep = 1 ] || { msg "removing stale $ESP/void/$b"; rm -rf "$d"; }
+done
+
+# 5. Secure Boot (only when enabled with `void-secureboot setup`): enrol the config hash, then re-sign the EFI binary
+undo_loader() { [ $REFRESHED = 1 ] && [ -f "$EFI.prev" ] && mv -f "$EFI.prev" "$EFI" && msg "restored the previous Limine EFI binary"; true; }
+if [ "${SECUREBOOT:-0}" = 1 ]; then
+  limine enroll-config "$EFI" "$(b2sum "$CONFOUT" | cut -d' ' -f1)" || { undo_loader; fail "limine enroll-config failed"; }
+  command -v sbctl >/dev/null && { sbctl sign -s "$EFI" || { undo_loader; fail "sbctl sign failed"; }; }
+fi
+if [ -n "$PKG_SUM" ]; then install -d "$(dirname "$STAMP")"; echo "$PKG_SUM" > "$STAMP"; fi
+rm -f "$EFI.prev"
+msg "ok: ${#WANT[@]} boot dirs (${WANT[*]}) -> $CONFOUT"

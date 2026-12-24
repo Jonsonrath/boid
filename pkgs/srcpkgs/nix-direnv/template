@@ -1,0 +1,17 @@
+# Template file for 'nix-direnv'
+pkgname=nix-direnv
+version=3.2.0
+revision=1
+depends="direnv nix"
+short_desc="Fast, persistent use_nix/use_flake implementation for direnv"
+maintainer="void-iso <void-iso@localhost>"
+license="MIT"
+homepage="https://github.com/nix-community/nix-direnv"
+distfiles="https://github.com/nix-community/nix-direnv/archive/refs/tags/${version}.tar.gz"
+checksum=b37b10c9fb4384e2ae768ac5ae1aa5e6e0dee508ec3bcabc209fb547b39432dc
+
+do_install() {
+	# source with: source /usr/share/nix-direnv/direnvrc  (or place in ~/.config/direnv/direnvrc)
+	vinstall direnvrc 644 usr/share/nix-direnv
+	vlicense LICENSE
+}

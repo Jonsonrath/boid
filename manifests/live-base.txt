@@ -1,0 +1,38 @@
+# Base of the console LIVE ISO (installer runtime only, no desktop). live-packages.txt = live-base.txt + live-extra.txt (gen.sh).
+# Everything here must resolve (manifests/check.sh). The installer needs: partitioning, LUKS, Btrfs/ext4/FAT, dracut, both bootloaders, rsync, curl.
+# --- base system, kernel, firmware (fbcon + Wi-Fi need the amd/network firmware)
+base-system
+linux
+linux-firmware-amd
+linux-firmware-network
+dracut
+efibootmgr
+# --- storage and boot
+btrfs-progs
+e2fsprogs
+dosfstools
+cryptsetup
+parted
+limine
+grub
+grub-x86_64-efi
+sbctl
+# --- networking (NetworkManager + iwd backend, nmtui for enterprise Wi-Fi), time, firewall
+dbus
+NetworkManager
+iwd
+chrony
+socklog-void        # system log (/var/log/socklog); brings the group socklog
+nftables
+iproute2
+iputils
+ethtool
+nvme-cli
+# --- console: keymaps, Terminus console fonts, pager, editor, tools the installer calls
+kbd
+terminus-font
+less
+nano
+rsync
+curl
+jq

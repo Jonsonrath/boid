@@ -1,0 +1,8 @@
+[Desktop Entry]
+Encoding=UTF-8
+Name=Mango (Boid)
+Comment=MangoWC with Noctalia, D-Bus session and PipeWire (no systemd)
+Exec=/usr/local/bin/mango-session
+Icon=mango
+Type=Application
+DesktopNames=mango;wlroots

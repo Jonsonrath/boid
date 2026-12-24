@@ -1,0 +1,56 @@
+# Boid
+
+A Void Linux (glibc, runit, XBPS) live ISO with its own guided installer and a ready desktop: MangoWC, Noctalia, Kitty, Firefox, Neovim.
+
+**Beta.** It works in virtual machines and on a few laptops. Do not install it on a disk whose data you need.
+
+| Setup | Disk | Boot | Needs |
+|---|---|---|---|
+| **S-01** | Btrfs on LUKS2, snapshots before upgrades, rollback | Limine | UEFI |
+| **S-10** | ext4, no encryption | GRUB | UEFI or BIOS |
+
+Both come as **Minimal** (graphical base) or **Full** (developer tools, Nix, containers, virtual machines, apps).
+
+## Build it yourself
+
+There is no ISO to download: the Full profile repacks programs whose licences do not allow passing them on (Obsidian, JetBrains Toolbox, Claude
+Desktop). Do not publish an ISO you built with them either.
+
+You need Linux with KVM, QEMU, OVMF, `xorriso`, `rsync` and about 150 GB of free disk. Everything is built inside a virtual machine, never on your own
+system. Start with [docs/builder.md](docs/builder.md):
+
+    builder/create.sh              # once: the builder machine
+    builder/up.sh
+    builder/build-pkg.sh <name>    # each package in pkgs/srcpkgs, except runkit
+    builder/sign-repo.sh           # makes your own signing key on first use
+    builder/build-live-iso.sh      # the ISO, in out/iso/
+    builder/down.sh
+
+Building from this repository alone has not been tried from start to end yet. If a step fails, please open an issue.
+
+## What is not in here
+
+- **`runkit` and `boid`**, the service manager and the `.boid` configuration tool. Their source is not public yet, so Full is built without them and
+  the tests that look for them fail. [docs/boid-files.md](docs/boid-files.md) shows what `boid` does.
+- **The wallpapers**, see [assets/wallpapers/README.md](assets/wallpapers/README.md).
+- **Project notes and test evidence.** Some documents still mention files below `state/`, `specs/`, `research/`, `migration/` or `docs/evidence/`;
+  those exist only in the private working repository.
+
+## Where things are
+
+| Folder | Content |
+|---|---|
+| `installer/` | the installer (bash and gum) |
+| `config/` | what is laid onto the installed system: `system/`, `desktop/`, `user/`, `apps/`, `storage/` |
+| `manifests/` | package lists; run `manifests/gen.sh` after a change |
+| `pkgs/srcpkgs/` | package templates for xbps-src |
+| `builder/`, `iso/` | the builder machine and the ISO build |
+| `test/` | tests, most of them in QEMU ([docs/testing.md](docs/testing.md)) |
+| `docs/` | guides; begin with [docs/install-guide.md](docs/install-guide.md) |
+
+Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) and take an open issue.
+
+## Licences
+
+No licence has been chosen for this repository yet. Files from others keep their own: `config/user/.config/kitty/search.py` and `scroll_mark.py` come
+from [kitty-kitten-search](https://github.com/trygveaa/kitty-kitten-search) (GPLv3, text in `config/user/.config/kitty/COPYING`).

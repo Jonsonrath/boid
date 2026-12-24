@@ -1,0 +1,27 @@
+# Template file for 'jetbrains-toolbox'
+# PROPRIETARY. Personal-use ISO only, never redistributed (D-OQ7). Toolbox installs/updates the IDEs
+# itself into ~/.local/share/JetBrains/Toolbox on first run (user consent point, network access).
+pkgname=jetbrains-toolbox
+version=3.10.1.90348
+revision=1
+archs=x86_64
+depends="fuse fontconfig libXtst libxkbcommon nss"
+short_desc="JetBrains Toolbox App (official binary, restricted)"
+maintainer="void-iso <void-iso@localhost>"
+license="custom:Proprietary"
+homepage="https://www.jetbrains.com/toolbox-app/"
+distfiles="https://download.jetbrains.com/toolbox/jetbrains-toolbox-${version}.tar.gz"
+checksum=dfeb91f2ac63c2aa660fc0cf8d6a815006a978b3ad2ea43473f5a89ce0d6f734
+restricted=yes
+nostrip=yes
+noverifyrdeps=yes
+
+do_install() {
+	vmkdir usr/lib/jetbrains-toolbox
+	vcopy bin/* usr/lib/jetbrains-toolbox
+	vmkdir usr/bin
+	ln -s ../lib/jetbrains-toolbox/jetbrains-toolbox ${DESTDIR}/usr/bin/jetbrains-toolbox
+	vinstall bin/toolbox.svg 644 usr/share/icons/hicolor/scalable/apps jetbrains-toolbox.svg
+	vinstall ${FILESDIR}/jetbrains-toolbox.desktop 644 usr/share/applications
+	vlicense ${FILESDIR}/LICENSE
+}

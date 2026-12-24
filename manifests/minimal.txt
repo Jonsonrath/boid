@@ -1,0 +1,140 @@
+# Profile MINIMAL (installed system). Flat list: one xbps package name per line; '#' starts a comment.
+# Full profile = minimal.txt + full.txt. Every name must resolve against the official Void repos or our signed
+# local repo (out/binpkgs, templates in pkgs/srcpkgs): verify with manifests/check.sh.
+# "ours" = custom template from Stage 2.
+
+# --- base system, kernel, firmware (D-OQ10: Void `linux` 6.18; linux-mainline stays the documented fallback)
+base-system
+linux
+linux-firmware-amd
+linux-firmware-network    # contains the MediaTek (MT79xx) Wi-Fi/BT blobs
+sof-firmware
+dracut
+zstd                      # dracut compresses the initramfs with it (else slow gzip)
+efibootmgr
+# --- storage and boot (S-01 Btrfs+LUKS2+Limine, S-10 ext4+GRUB; the installer picks at install time)
+btrfs-progs
+e2fsprogs
+dosfstools
+cryptsetup
+parted
+snapper
+cronie              # snapper timeline/cleanup + boot-sync + weekly void-space (cron.hourly/weekly)
+libnotify           # notify-send for the space-guard warnings
+limine
+grub
+grub-x86_64-efi
+sbctl
+# --- session, services, networking, time, firewall
+dbus
+elogind
+polkit
+rtkit
+NetworkManager
+iwd
+chrony
+socklog-void        # system log (/var/log/socklog); brings the group socklog
+nftables
+zramen
+bluez
+libspa-bluetooth
+acpid
+power-profiles-daemon
+upower
+udisks2
+gvfs
+xdg-user-dirs
+xdg-utils
+xdg-desktop-portal
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+sudo
+openssh
+macchanger
+# --- graphics
+mesa
+mesa-dri
+mesa-vulkan-radeon
+mesa-vaapi
+vulkan-loader
+libva-utils
+xorg-server-xwayland
+xwayland-satellite
+# --- audio
+pipewire
+wireplumber
+alsa-pipewire
+alsa-utils
+pavucontrol
+playerctl
+# --- desktop: compositor, shell, greeter (ours: noctalia, noctalia-greeter, luciole)
+mangowc
+scenefx
+quickshell
+greetd
+noctalia
+noctalia-greeter
+luciole
+matugen
+grim
+slurp
+wl-clipboard
+wl-clip-persist
+cliphist
+brightnessctl
+wlr-randr
+qt6ct
+qt6-wayland
+# --- look: fonts, cursor, icons (ours: font-jetbrains-mono-nerd, bibata-cursor-theme)
+font-jetbrains-mono-nerd
+nerd-fonts-symbols-ttf
+noto-fonts-ttf
+noto-fonts-emoji
+dejavu-fonts-ttf
+bibata-cursor-theme
+adwaita-icon-theme
+# --- apps (spec section 3: Firefox, Neovim; kitty + luciole added to Minimal so the desktop has a terminal/files, see D-S3-6)
+firefox
+neovim
+kitty
+mpv
+# --- shell toolchain the shipped zsh config needs (zinit itself clones its plugins from GitHub at first run)
+zsh
+zsh-completions
+git
+curl
+wget
+openssl
+bat
+eza
+zoxide
+fzf
+fd
+ripgrep
+direnv
+fastfetch
+# --- essential utilities
+bash-completion
+man-db
+man-pages
+less
+tree
+unzip
+zip
+7zip
+rsync
+htop
+btop
+jq
+pciutils
+usbutils
+smartmontools
+nvme-cli
+iproute2
+iputils
+ethtool
+net-tools
+bind-utils
+gnupg2
+ntfs-3g
+exfatprogs

@@ -1,0 +1,12 @@
+anthropic.claude-code
+bbenoist.nix
+catppuccin.catppuccin-vsc
+mhutchie.git-graph
+metaphore.kanagawa-vscode-color-theme
+ms-dotnettools.vscode-dotnet-runtime
+ms-python.debugpy
+ms-python.python
+ms-python.vscode-python-envs
+nettrash.md-vscode
+openai.chatgpt
+openai.codex-audio

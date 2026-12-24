@@ -1,0 +1,3 @@
+# Our signed local repo (docs/repo-signing.md). The public key ships in /var/db/xbps/keys.
+# The installer renames this to 10-void-iso-repo.conf and points it at wherever it placed the repo copy.
+repository=/var/lib/void-iso-repo

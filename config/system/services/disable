@@ -1,0 +1,5 @@
+# services removed from runsvdir/default if the base image enabled them
+agetty-tty1     # VT1 belongs to greetd / noctalia-greeter
+dhcpcd          # NetworkManager does DHCP
+wpa_supplicant  # iwd is the Wi-Fi backend
+sshd            # installed, off by default

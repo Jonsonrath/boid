@@ -1,0 +1,15 @@
+Mullvad daemon + CLI (built from source)
+========================================
+Enable:   ln -s /etc/sv/mullvad-daemon /var/service/   (or /etc/runit/runsvdir/default/ to persist)
+Use:      mullvad account login <number> ; mullvad connect ; mullvad status
+Stop:     sv down mullvad-daemon   (SIGTERM is forwarded as SIGUSR1: the daemon enters lockdown first)
+
+Early-boot firewall: /etc/runit/core-services/09-mullvad-early-boot.sh runs in runit stage 1, only when
+the service above is enabled AND /etc/mullvad-vpn/settings.json has lockdown_mode or auto_connect set to
+true (upstream intent: otherwise no early block). It is FAIL-OPEN (boot continues if the firewall step
+fails). Requires kernel nf_tables support.
+
+DNS: auto-detects NetworkManager (needs dbus running) or resolvconf (openresolv). Force with
+TALPID_DNS_MODULE in /etc/sv/mullvad-daemon/conf (sourced by run), e.g. echo 'export TALPID_DNS_MODULE=resolvconf' >...
+
+Nothing here has been runtime-tested yet (build only). The GUI is not part of this package.

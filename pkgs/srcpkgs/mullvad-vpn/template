@@ -1,0 +1,66 @@
+# Template file for 'mullvad-vpn'
+# GUI ONLY: repack of the Electron app from Mullvad's official .deb (MullvadVPN-*.deb.asc verified against code-signing key A119 8702 FC3E 0A09 A9AE 5B75 D5A1 D4F2 66DE 8DDF).
+# Daemon, CLI, exclude, setup, problem-report, completions and runit service come from mullvad-daemon.
+# Personal-use ISO only, never redistributed (D-OQ7). Keep the version equal to mullvad-daemon.
+pkgname=mullvad-vpn
+version=2026.6
+revision=1
+archs=x86_64
+hostmakedepends="binutils xz tar"
+# The .deb has no Depends; these are the usual Electron runtime libs (same set as obsidian/claude-desktop).
+# libayatana-appindicator: tray icon (deb only Recommends libappindicator3-1).
+depends="mullvad-daemon>=2026.6_3 gtk+3 nss libnotify xdg-utils at-spi2-core libdrm libgbm libsecret
+ libXtst libXScrnSaver libuuid alsa-lib libayatana-appindicator"
+short_desc="Mullvad VPN graphical app (official Electron build, repacked locally)"
+maintainer="void-iso <void-iso@localhost>"
+license="GPL-3.0-or-later, MIT"
+homepage="https://mullvad.net"
+distfiles="https://github.com/mullvad/mullvadvpn-app/releases/download/${version}/MullvadVPN-${version}_amd64.deb"
+checksum=2fd44cb7c8f284ec03c98d0b8a519db49666f0a155c769792cce8c7ebf08174d
+skip_extraction="MullvadVPN-${version}_amd64.deb"
+restricted=yes
+nostrip=yes
+noverifyrdeps=yes
+nocheckperms=yes
+
+do_extract() {
+	mkdir -p ${wrksrc}
+	cd ${wrksrc}
+	ar x ${XBPS_SRCDISTDIR}/${pkgname}-${version}/MullvadVPN-${version}_amd64.deb data.tar.xz
+	tar xf data.tar.xz
+}
+
+do_install() {
+	# Install under /usr/lib/mullvad-vpn so Electron's process.resourcesPath is
+	# /usr/lib/mullvad-vpn/resources, i.e. the SAME dir mullvad-daemon ships mullvad-setup,
+	# mullvad-problem-report, relays.json, ca.crt and CHANGELOG.md in (the GUI resolves the helpers
+	# there). So no /opt/"Mullvad VPN" path and no symlink are needed.
+	local d=${DESTDIR}/usr/lib/mullvad-vpn
+	vmkdir usr/lib/mullvad-vpn
+	cp -a "opt/Mullvad VPN/." ${d}/
+
+	# Everything mullvad-daemon already owns (would be file conflicts), the AppArmor profiles
+	# (not used on Void), and upstream's launcher (it can add --no-sandbox; /usr/bin gets a symlink).
+	for f in mullvad-setup mullvad-problem-report relays.json ca.crt CHANGELOG.md \
+		apparmor-profile apparmor_mullvad; do
+		rm -f ${d}/resources/$f
+	done
+	rm -f ${d}/mullvad-vpn
+
+	# Licenses (the chromium one is 20 MB; kept once, in share/licenses)
+	vlicense ${d}/LICENSE.electron.txt
+	vlicense ${d}/LICENSES.chromium.html
+	rm -f ${d}/LICENSE.electron.txt ${d}/LICENSES.chromium.html
+
+	# setuid chrome-sandbox is not needed (Chromium uses the unprivileged userns sandbox).
+	# Never add --no-sandbox.
+	chmod 755 ${d}/chrome-sandbox
+
+	vmkdir usr/bin
+	ln -s ../lib/mullvad-vpn/mullvad-gui ${DESTDIR}/usr/bin/mullvad-vpn
+	vinstall ${FILESDIR}/mullvad-vpn.desktop 644 usr/share/applications
+	vmkdir usr/share/icons
+	cp -a usr/share/icons/hicolor ${DESTDIR}/usr/share/icons/
+	# Deliberately NOT installed: usr/bin/* (daemon package), usr/lib/systemd/*, completions
+	# (daemon package), usr/share/doc changelog, maintainer scripts.
+}

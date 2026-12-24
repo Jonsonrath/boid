@@ -1,0 +1,19 @@
+# Template file for 'font-jetbrains-mono-nerd'
+pkgname=font-jetbrains-mono-nerd
+version=3.5.1
+revision=1
+create_wrksrc=yes
+depends="font-util"
+short_desc="JetBrainsMono Nerd Font (patched JetBrains Mono, TTF)"
+maintainer="void-iso <void-iso@localhost>"
+license="OFL-1.1, MIT"
+homepage="https://www.nerdfonts.com"
+distfiles="https://github.com/ryanoasis/nerd-fonts/releases/download/v${version}/JetBrainsMono.tar.xz"
+checksum=04d5e8f903693f9dd13e16f867e994834e681eb3c72c0d337a770dcda09010cf
+font_dirs="/usr/share/fonts/TTF"
+
+do_install() {
+	vmkdir usr/share/fonts/TTF
+	for f in *.ttf; do vinstall "$f" 644 usr/share/fonts/TTF; done
+	vlicense OFL.txt
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Panel, launcher and lock screen for the session. If noctalia crashes (seen: login with a full disk) it is started again, later each
+# time, as long as this mango session lives; a normal exit ends it. MANGO_SESSION_PID comes from mango-session.
+n=0
+until noctalia; do
+  n=$((n+1)); [ $n -le 10 ] || exit 1
+  sleep $((n*2)); kill -0 "$MANGO_SESSION_PID" 2>/dev/null || exit 0
+done

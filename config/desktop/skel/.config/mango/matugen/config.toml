@@ -1,0 +1,6 @@
+# Standalone matugen config for Mango only.
+[config]
+
+[templates.mango]
+input_path = "~/.config/mango/matugen/colors.conf"
+output_path = "~/.config/mango/colors.conf"

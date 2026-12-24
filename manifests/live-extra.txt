@@ -1,0 +1,8 @@
+# Installer runtime extras for the LIVE ISO, on top of live-base.txt (dialog is used by the stock tools, gum is the installer UI).
+dialog
+gptfdisk
+gum
+xz
+zstd
+lsof
+pv
