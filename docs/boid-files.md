@@ -120,7 +120,8 @@ For each thing you changed by hand:
 | `d` | drop it: the machine is made as the folder says |
 | `l` | later: the machine is not changed for this, and you are asked again next time |
 
-A **conflict** means the folder and the machine both changed, in different ways. Then the letters are `f` (your folder
+A **conflict** means the folder and this machine differ and boid cannot tell which one is right: both changed, or boid
+has no note of how it was before (for example a file the system came with, which you now put into your folder). Then the letters are `f` (your folder
 wins: the machine is changed), `m` (this machine wins: boid asks whether for all machines or this one, and writes it into
 the folder; Enter there goes back to the question) and `l`.
 
@@ -133,8 +134,11 @@ For a file only root may read, boid does not show what is in it and cannot keep 
 
 ### The plan and your yes
 
-The plan lists your home folder first, then the system. It says if a snapshot is taken. Nothing is changed until you
+The plan lists your home folder first, then the system. It says if a snapshot is taken. Nothing on the machine is changed until you
 type `yes`, the whole word. Any other answer stops.
+
+The first `apply` also notes programs that came with your profile as "installed by you", so that a cleanup of unused
+programs does not remove them. The plan counts them; `boid diff` does not list them.
 
 Long files are cut short. Type `d` at the question to read every line of every file, page by page (Enter for more, `q`
 to go back). Then you get the same question again.
@@ -156,13 +160,16 @@ it must read some files that only root may read.
 
 In all cases: repair what the message names and run `boid apply` again. It looks again and does what is left.
 
+After a power cut during an installation, the next `boid apply` can stop once with "the RSA signature is not valid": a
+download was only half written, and it is deleted. Run `boid apply` once more.
+
 ### "Left for later"
 
 These things were not changed on this machine: you answered `l`, or boid could not check them (the reason stands behind
 the name), or you kept it and it still differs. Look with `boid diff`; the next `boid apply` takes them up again.
 
-Exit codes: `0` done, `1` error or stopped, `2` something was left for later or not done (Ctrl-C at one of boid's own
-questions gives `130`).
+Exit codes: `0` done, `1` error or stopped, `2` something was left for later or not done (Ctrl-C at a question about a change
+gives `130`; at the password, the typed name or the plan question it gives `1`).
 
 ### Saved copies
 
@@ -203,9 +210,9 @@ Then restart. This puts back the **whole system** as it was, also changes made a
 `/home` (so not your boid folder and not the files `apply` wrote there). Undo the change in your folder too, or the next
 `apply` plans it again.
 
-**A new keyboard layout for the disk password does not go back this way.** From the next start you type the disk
-password with the new layout, also in older entries of the boot menu, snapshots included. The plan says so before you
-type `yes`: read it.
+**A new keyboard layout for the disk password goes back with the rollback.** After `apply` you type the disk password
+with the new layout from the next start, also in older entries of the boot menu. After `void-rollback` you type it with
+the old layout again, from the start after the rollback. The plan says so before you type `yes`: read it.
 
 On the unencrypted setup there are no snapshots. To undo, set the folder back (with Git) and run `boid apply` again. An
 older version of a program may not be available any more.

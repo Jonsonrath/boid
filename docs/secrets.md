@@ -21,8 +21,8 @@ From then on, put a CSV into `~/private-config/drop`. A few seconds later a noti
 - **Back up the key (section 4) before you rely on it.** Without the key nobody can read the files.
 
 It runs as your own service (`runkit new`; `runkit` is Boid's service manager); its log, with file names but no values, is in `~/.config/service/secrets-drop/log/main`.
-`runkit` may be missing (a public ISO does not include it yet). Then `setup` stops with an error at its last step, after everything else is done:
-run `secrets-drop watch ~/private-config` in a terminal while you use the folder.
+If `runkit` is not installed, `setup` stops with an error at its last step, after everything else is done: install it, or run
+`secrets-drop watch ~/private-config` in a terminal while you use the folder.
 To stop using it: `sv down ~/.config/service/secrets-drop` and delete that folder. Test with made-up data: `test/secrets-drop-test.sh` (in a container, about a minute).
 
 ## 1. Why plain sops and age

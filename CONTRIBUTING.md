@@ -9,7 +9,9 @@
 
 They are being changed right now, and two people would overwrite each other's work:
 
-- everything about `runkit` and `boid`: `pkgs/srcpkgs/runkit/`, `docs/boid-files.md`, `test/runkit-*`, `test/boid-*`
+- everything about `boid`: `docs/boid-files.md`, `test/boid-*`
+- `runkit/`: fixes are welcome, but write an issue first, because parts of it are being changed
+- `pkgs/srcpkgs/runkit/` and `test/runkit-*`
 - `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `AGENTS.md`, `LICENSE`, `NOTICE`, `SECURITY.md` and `assets/wallpapers/README.md` are generated; propose changes to them in an issue
 
 ## Rules
@@ -19,6 +21,7 @@ They are being changed right now, and two people would overwrite each other's wo
 - Build packages and ISOs only in the builder machine, and test installs only in QEMU or on a spare computer. The installer erases disks.
 - At most two project machines at once, and never two ISO builds.
 - No systemd: Void uses runit. glibc only.
+- `runkit/`: `cargo fmt`, `cargo clippy` without warnings, and tests for what you change; see [its testing guide](runkit/docs/TESTING.md).
 - Shell scripts: bash, `set -euo pipefail`, clean in `shellcheck`. Look for an existing helper in `installer/lib/` or `builder/lib.sh` first.
 - Only programs whose licence allows passing them on: an ISO built from here must stay publishable. No `restricted=yes` packages.
 - After changing a list in `manifests/`, run `manifests/gen.sh` and commit the result.

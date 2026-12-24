@@ -19,7 +19,7 @@ the template. A template marked `restricted=yes` is a repack of a program that m
 | void-iso-nix-users | no source | Public Domain | adds the build users `nixbld10` to `nixbld32` (Void's `nix` creates 1 to 9) |
 | vscodium | VSCodium release | MIT | upstream binary; extensions from Open VSX |
 | dotnet-sdk | Microsoft's official tarball | MIT | `/usr/lib/dotnet`; depends on a versioned `libicu`, so bump it when ICU changes |
-| runkit, runkit-gui, boid | the runkit repository | MIT OR Apache-2.0 | source not published yet; service manager and configuration tool, see [boid-files.md](boid-files.md) |
+| runkit, runkit-gui | [`runkit/`](../runkit/README.md) in this repository | Apache-2.0 | service manager; the template names the commit it is built from |
 
 ## Void packages used where a template was not needed
 | For | Package | Notes |

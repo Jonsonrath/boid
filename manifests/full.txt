@@ -102,6 +102,8 @@ nix-direnv
 # --- applications (ours: mullvad-daemon, mullvad-vpn)
 mullvad-daemon
 mullvad-vpn
+runkit
+runkit-gui
 # --- secrets: encrypted files for a private repo (docs/secrets.md); the scripts come from secrets/bin (apply.sh). Never a key
 sops
 age

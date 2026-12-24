@@ -22,6 +22,7 @@ shell, and, if you want it, a fully encrypted disk with snapshots you can go bac
   you type `ERASE` and then the name of the disk.
 - **Encryption and snapshots** (setup S-01): Btrfs on LUKS2, a snapshot before each upgrade, and `void-rollback` to return to one.
 - **A ready desktop:** MangoWC, Noctalia, Kitty, Firefox, Neovim, PipeWire, Bluetooth and Wi-Fi.
+- **[runkit](runkit/README.md)**, our own service manager for runit, in the terminal and as a desktop window (Full profile).
 - **Two profiles:** *Minimal* is the desktop. *Full* adds developer tools, Nix, Podman, Docker, Distrobox, virtual machines and VSCodium.
 
 | Setup | Disk | Boot loader | Firmware |
@@ -53,6 +54,7 @@ repository alone has not been tried from start to end yet; [issue 5](https://git
 |---|---|
 | Installing, first start, going back to a snapshot | [install-guide.md](docs/install-guide.md) |
 | How the installer works | [installer.md](docs/installer.md) |
+| Managing services | [runkit](runkit/README.md) |
 | Building packages and the ISO | [builder.md](docs/builder.md), [iso.md](docs/iso.md), [packages.md](docs/packages.md) |
 | Testing in virtual machines and on hardware | [testing.md](docs/testing.md), [hardware-test-checklist.md](docs/hardware-test-checklist.md) |
 | Secure Boot, secrets, signing | [secure-boot.md](docs/secure-boot.md), [secrets.md](docs/secrets.md), [repo-signing.md](docs/repo-signing.md) |
@@ -65,6 +67,7 @@ repository alone has not been tried from start to end yet; [issue 5](https://git
 | `installer/` | the installer (bash and gum) |
 | `config/` | what is laid onto the installed system |
 | `manifests/` | package lists; run `manifests/gen.sh` after a change |
+| `runkit/` | the service manager (Rust) |
 | `pkgs/srcpkgs/` | package templates for xbps-src |
 | `builder/`, `iso/` | the builder machine and the ISO build |
 | `test/` | tests, most of them in QEMU |
@@ -73,7 +76,6 @@ repository alone has not been tried from start to end yet; [issue 5](https://git
 
 ## Roadmap
 
-- `runkit`, a terminal and desktop program for runit services
 - `boid`, which describes a whole system in a few text files and applies them
 - a first ISO to download, and our own wallpapers ([why](assets/wallpapers/README.md))
 

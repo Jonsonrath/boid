@@ -1,7 +1,7 @@
 #!/bin/bash
 # void-rollback N [--yes] : make snapshot N the new @ (root). Works from the normal system or from a booted snapshot entry:
 #   mounts the Btrfs top level, renames @ -> @broken-<time> (kept 14 days, removed by void-space), creates a WRITABLE
-#   snapshot of @snapshots/N/snapshot as the new @, refreshes the ESP entries for it (void-boot-sync --root), then reboot.
+#   snapshot of @snapshots/N/snapshot as the new @, refreshes the ESP entries for it (void-boot-sync --root, with its boot.conf), then reboot.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
 N=${1:-}; YES=0; [ "${2:-}" = --yes ] && YES=1; [[ $N =~ ^[0-9]+$ ]] || { echo "usage: void-rollback <snapshot number> [--yes]   (snapper --no-dbus -c root list)" >&2; exit 2; }
@@ -15,5 +15,13 @@ echo "(/home, /nix, /var/log and the swapfile are separate subvolumes and are NO
 if [ $YES = 0 ]; then read -r -p "Type ROLLBACK to continue: " a; [ "$a" = ROLLBACK ] || { echo aborted; exit 1; }; fi
 mv "$top/@" "$top/@broken-$ts"
 if ! btrfs subvolume snapshot "$top/@snapshots/$N/snapshot" "$top/@"; then echo "snapshot failed, restoring @" >&2; mv "$top/@broken-$ts" "$top/@"; exit 1; fi
-void-boot-sync --root "$top/@" --snapdir "$top/@snapshots" || echo "WARNING: void-boot-sync failed; boot entries may still point to the old kernel" >&2
+# the menu is made from the restored system's boot.conf (disk password layout, command line), so that both agree at once
+conf=$top/@/etc/void-iso/boot.conf
+# Secure Boot belongs to the firmware, which is not rolled back: a menu without hashes would not start
+if grep -q '^SECUREBOOT=1' /etc/void-iso/boot.conf 2>/dev/null && ! grep -q '^SECUREBOOT=1' "$conf" 2>/dev/null; then
+  echo "Secure Boot was set up after this snapshot: keeping it on, with today's keys" >&2
+  sed -i '/^SECUREBOOT=/d' "$conf"; echo SECUREBOOT=1 >> "$conf"
+  [ -d "$top/@/var/lib/sbctl" ] || cp -a /var/lib/sbctl "$top/@/var/lib/"
+fi
+void-boot-sync --conf "$conf" --root "$top/@" --snapdir "$top/@snapshots" || echo "WARNING: void-boot-sync failed; boot entries may still point to the old kernel" >&2
 echo "Done. Reboot to boot the restored system. The previous root is kept as @broken-$ts."

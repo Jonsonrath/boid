@@ -17,8 +17,8 @@ case ${1:-status} in
     st=$(sbctl status); grep -qi 'setup mode:.*enabled' <<<"$st" || { echo "Firmware is not in Setup Mode. Enter the firmware setup, disable Secure Boot / clear the keys, boot, run this again." >&2; exit 1; }
     [ -d /var/lib/sbctl/keys ] || sbctl create-keys
     sbctl enroll-keys -m
-    setb SECUREBOOT 1; void-boot-sync   # hashes + enroll-config + sbctl sign -s
+    setb SECUREBOOT 1; rm -f "${ESP:-/boot/efi}/EFI/BOOT/limine.signed"; void-boot-sync   # hashes + enroll-config + sbctl sign -s
     sbctl verify; echo "Done. Reboot into the firmware setup and ENABLE Secure Boot.";;
-  sign) need_root; [ "${SECUREBOOT:-0}" = 1 ] || exit 0; sbctl sign -s "$EFI";;
+  sign) need_root; [ "${SECUREBOOT:-0}" = 1 ] || exit 0; sbctl sign -s "$EFI"; sync -f "$EFI";;
   *) sed -n 2,11p "$0"; exit 2;;
 esac
