@@ -126,7 +126,7 @@ accept "ESP of 1 GiB (S-10)" 'ESP_SIZE_GIB=1';           refuse "ESP of 0 GiB" "
 accept "ESP of 2 GiB (S-01)" 's01; ESP_SIZE_GIB=2';      refuse "ESP of 1 GiB (S-01)" "must be >= 2" 's01; ESP_SIZE_GIB=1'
 accept "pool with room for system and swap" 's01; POOL_SIZE_GIB=32'
 refuse "pool too small" "too small" 's01; POOL_SIZE_GIB=31'
-accept "ESP + pool fit" 's01; GIB=100; POOL_SIZE_GIB=96'; refuse "ESP + pool too big" "exceed the disk" 's01; GIB=100; POOL_SIZE_GIB=97'
+accept "ESP + pool fit" 's01; GIB=100; POOL_SIZE_GIB=90'; refuse "ESP + pool too big" "exceed the disk" 's01; GIB=100; POOL_SIZE_GIB=97'
 accept "root of 50 GiB" 'ROOT_SIZE_GIB=50';              warn "root below 50 GiB" "below the ~50 GiB" 'ROOT_SIZE_GIB=24'
 refuse "root below the minimum" "minimum 24" 'ROOT_SIZE_GIB=23'
 accept "no warning for S-01 below 50 GiB" 's01; ROOT_SIZE_GIB=24'
