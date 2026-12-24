@@ -3,12 +3,12 @@
 # GUI (Electron) is a separate, later package; see docs/packages.md.
 pkgname=mullvad-daemon
 version=2026.6
-revision=3
+revision=4
 build_style=cargo
 make_build_args="-p mullvad-daemon -p mullvad-cli -p mullvad-exclude -p mullvad-setup -p mullvad-problem-report"
 hostmakedepends="pkg-config protobuf protobuf-devel git"
 makedepends="libnftnl-devel libmnl-devel dbus-devel"
-depends="dbus openresolv"
+depends="dbus openresolv procps-ng"
 short_desc="Mullvad VPN daemon, CLI and tools (built from source) with runit service"
 maintainer="void-iso <void-iso@localhost>"
 license="GPL-3.0-or-later"

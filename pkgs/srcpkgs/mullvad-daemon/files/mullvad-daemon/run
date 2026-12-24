@@ -7,6 +7,12 @@ export MULLVAD_RESOURCE_DIR=/usr/lib/mullvad-vpn/resources/
 mkdir -p /var/log/mullvad-vpn /var/cache/mullvad-vpn /etc/mullvad-vpn
 # Optional tuning, see README.voidlinux: TALPID_DNS_MODULE=network-manager|resolvconf|static-file
 [ -r ./conf ] && . ./conf
+# If an earlier copy of this script was killed (kill -9, out of memory), its daemon lives on without a parent and holds the socket:
+# a new one would stop with "Another instance of the daemon is already running", for ever. USR1 keeps lockdown in place.
+if pkill -USR1 -x mullvad-daemon; then
+	n=0; while pgrep -x mullvad-daemon >/dev/null && [ $n -lt 10 ]; do sleep 1; n=$((n+1)); done
+	pkill -KILL -x mullvad-daemon
+fi
 /usr/bin/mullvad-daemon -vv --disable-stdout-timestamps &
 pid=$!
 trap 'kill -USR1 "$pid" 2>/dev/null' TERM
