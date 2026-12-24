@@ -4,12 +4,16 @@
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 . "$REPO/builder/pins.env"
-ISO=$REPO/iso-src/void-live-x86_64-20250202-base.iso
+ISO=$REPO/iso-src/${BASE_ISO_URL##*/}
 DISK=$VM_DIR/builder.qcow2
 [ -f "$DISK" ] && die "$DISK exists; delete it (and vm/known_hosts) to recreate"
-[ -f "$KEY" ] || die "missing $KEY (ssh-keygen -t ed25519 -N '' -f keys/builder_ed25519)"
+[ -f "$KEY" ] || die "missing $KEY (mkdir -p keys && ssh-keygen -t ed25519 -N '' -f keys/builder_ed25519)"
 require_no_vm
-(cd "$REPO/iso-src" && sha256sum -c local.sha256 --quiet)
+if [ ! -f "$ISO" ]; then
+  echo "downloading $BASE_ISO_URL (1 GB)"; mkdir -p "$REPO/iso-src"
+  curl -fL --retry 3 -o "$ISO.part" "$BASE_ISO_URL"; mv "$ISO.part" "$ISO"
+fi
+echo "$BASE_ISO_SHA256  $ISO" | sha256sum -c --quiet || die "wrong checksum: delete $ISO and run this again"
 
 L=$VM_DIR/live; mkdir -p "$L"
 if [ ! -f "$L/vmlinuz" ]; then
