@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # void-iso session defaults (sourced by login shells and by /usr/local/bin/mango-session).
 export XCURSOR_THEME=Bibata-Modern-Ice
 export XCURSOR_SIZE=24

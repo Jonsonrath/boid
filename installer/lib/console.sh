@@ -34,7 +34,7 @@ console_init() { console_palette; console_font_auto; }
 KEYMAP_DIR=${KEYMAP_DIR:-/usr/share/kbd/keymaps}
 keymap_list() {
   local all; all=$(find "$KEYMAP_DIR" -name '*.map*' 2>/dev/null | sed 's|.*/||; s|\.map.*||' | sort -u)
-  { for k in us de de-latin1 uk fr es it pt-latin1 se-lat6 no-latin1 dk-latin1 fi nl pl2 cz-qwertz ru; do grep -qx "$k" <<<"$all" && echo "$k"; done; echo "$all"; } \
+  { for k in us de de-latin1 uk fr es it pt-latin1 se-lat6 no-latin1 dk-latin1 'fi' nl pl2 cz-qwertz ru; do grep -qx "$k" <<<"$all" && echo "$k"; done; echo "$all"; } \
     | awk '!s[$0]++ {print length, NR, $0}' | sort -k1,1n -k2,2n | cut -d' ' -f3
 }
 # console_keymap_step : first question of the live installer, so that every later password is typed on the right layout.

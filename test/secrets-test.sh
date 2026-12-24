@@ -137,7 +137,7 @@ scan)    # as root: look for any value anywhere on the disk (except tmpfs)
   NEED=/dev/shm/needles.$$; mountpoint -q $SEED || mount -o ro /dev/disk/by-label/VOIDSEED $SEED
   python3 -c "
 import csv; print(*sorted({x for r in list(csv.reader(open('$SEED/fake-firefox.csv',newline='',encoding='utf-8')))[1:] for x in r if len(x)>=12 and '\\n' not in x and '\\r' not in x}),sep='\\n')" > "$NEED"; [ -s "$NEED" ] || { CHK abort FAIL "no needles"; exit 1; }
-  echo planted-control-$(head -1 "$NEED") > /tmp/scan-control.txt; head -1 "$NEED" >> /tmp/scan-control.txt
+  echo "planted-control-$(head -1 "$NEED")" > /tmp/scan-control.txt; head -1 "$NEED" >> /tmp/scan-control.txt
   c=$(grep -rlaF -D skip -f "$NEED" /tmp 2>/dev/null | grep -c scan-control); [ "$c" = 1 ] && CHK scanner-finds-planted-control PASS "positive control found" || CHK scanner-finds-planted-control FAIL "count=$c"; rm -f /tmp/scan-control.txt
   for d in /nix/store /nix/var /home /root /tmp /var /etc /opt /usr/local; do
     [ -d $d ] || continue; s=$(date +%s)

@@ -21,5 +21,5 @@ install -d "$IMAGEDIR/void-iso-repo"
 cp "$LOCAL_REPO"/*.xbps "$LOCAL_REPO"/*.sig2 "$LOCAL_REPO"/x86_64-repodata "$IMAGEDIR/void-iso-repo/"
 ln -sfn /run/initramfs/live/void-iso-repo "$ROOTFS/opt/void-iso/repo"
 # 5. no private key may ever be in the image
-if find "$ROOTFS/opt" "$IMAGEDIR/void-iso-repo" \( -name '*.pem' -o -name '*ed25519*' \) | grep -q .; then echo "PRIVATE KEY MATERIAL FOUND" >&2; exit 1; fi
+if [ -n "$(find "$ROOTFS/opt" "$IMAGEDIR/void-iso-repo" \( -name '*.pem' -o -name '*ed25519*' \) -print -quit)" ]; then echo "PRIVATE KEY MATERIAL FOUND" >&2; exit 1; fi
 echo "postsetup done: $(ls "$IMAGEDIR/void-iso-repo" | wc -l) repo files, $(du -sh "$IMAGEDIR/void-iso-repo" | cut -f1)"

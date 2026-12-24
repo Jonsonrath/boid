@@ -124,7 +124,7 @@ EOS
     chk hibernate-disabled-wired sh -c "ls -l /usr/local/sbin/void-hibernate && swapon --show | tail -n +2 | head -2; grep -c resume /proc/cmdline; true"
   else
     [ -e /usr/local/sbin/xbps-install ] && res no-shim-on-ext4 FAIL "shim present on ext4" || res no-shim-on-ext4 PASS "no snapshot shim (expected on S-10)"
-    { [ ! -e /usr/lib/dracut/modules.d/90boid-unlock ] && ! lsinitrd /boot/initramfs-$(uname -r).img | grep -q boid-unlock; } && res no-unlock-screen PASS "no dracut module, nothing in the initramfs" || res no-unlock-screen FAIL "boid-unlock present on S-10"
+    { [ ! -e /usr/lib/dracut/modules.d/90boid-unlock ] && ! lsinitrd "/boot/initramfs-$(uname -r).img" | grep -q boid-unlock; } && res no-unlock-screen PASS "no dracut module, nothing in the initramfs" || res no-unlock-screen FAIL "boid-unlock present on S-10"
     chk grub-cfg sh -c "grep -q \"menuentry 'Boid GNU/Linux'\" /boot/grub/grub.cfg && [ -f /boot/efi/EFI/BOOT/BOOTX64.EFI ] && grep -c menuentry /boot/grub/grub.cfg"
     chk grub-bios sh -c "[ -f /boot/grub/i386-pc/normal.mod ] && lsblk -lno PARTTYPE | grep -i 21686148-6449-6e6f-744e-656564454649"
   fi

@@ -32,7 +32,7 @@ n=$(grep -ac 'login:' "$RUN/serial.log")
 env SD_USER=tester SD_PASS_FILE="$SF" SD_SUDO=1 $SD "$RUN/serial.sock" "$O/reboot.log" 60 "RB_2" -- "sudo sh -c '(sleep 2; reboot) >/dev/null 2>&1 &'; echo RB_\$((1+1))" >/dev/null 2>&1
 for i in $(seq 40); do [ "$(grep -ac 'login:' "$RUN/serial.log")" -gt "$n" ] && break; sleep 3; done   # LUKS prompt is typed by run-iso.sh's watcher only once; handled below
 # the LUKS passphrase is asked again after the reboot: type it through QMP when the prompt shows
-for i in $(seq 60); do $QMP "$RUN/qmp.sock" screendump "$RUN/ocr.png" >/dev/null 2>&1; convert "$RUN/ocr.png" -negate -resize 200% png:- 2>/dev/null | tesseract - - 2>/dev/null | grep -qi passphrase && break; sleep 5; done
+for i in $(seq 60); do $QMP "$RUN/qmp.sock" screendump "$RUN/ocr.png" >/dev/null 2>&1; convert "$RUN/ocr.png" -negate -resize 200% png:- 2>/dev/null | tesseract - - 2>/dev/null | grep -i passphrase >/dev/null && break; sleep 5; done
 sed -n 's/^LUKS_PASSPHRASE=//p' "$SF" | $QMP "$RUN/qmp.sock" type de --enter >/dev/null 2>&1
 for i in $(seq 120); do [ "$(grep -ac 'login:' "$RUN/serial.log")" -gt "$n" ] && break; sleep 5; done
 sleep 5; run after 300 "sudo sh -c '$M'; sudo bash /mnt/seed/after.sh"

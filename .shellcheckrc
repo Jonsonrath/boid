@@ -1,0 +1,11 @@
+# Findings that do not fit this project. Everything else at severity "warning" must be fixed or silenced on its line, with a reason.
+# x= y=1 : empty assignments are written this way on purpose
+disable=SC1007
+# files sourced from a path that is only known at run time
+disable=SC1090
+# the installer's libraries and the tests share globals through `source`; shellcheck looks at one file at a time
+disable=SC2034
+# QEMU options hold commas and quoted paths in one word: -drive file="$x",format=qcow2
+disable=SC2054,SC2140
+# GNU cp only (Void with glibc, and the builder's host)
+disable=SC2336

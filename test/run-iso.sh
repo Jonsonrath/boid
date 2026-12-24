@@ -56,7 +56,7 @@ if [ -n "$ISO" ]; then
   Q+=(-drive file="$RUN/disk.qcow2",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=target)
 else
   qemu-img create -q -f qcow2 -b "$DISKIMG" -F qcow2 "$RUN/overlay.qcow2"
-  Q+=(-drive file="$RUN/overlay.qcow2",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=target$BI)
+  Q+=(-drive file="$RUN/overlay.qcow2",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=target"$BI")
 fi
 [ -n "$SEED" ] && Q+=(-drive file="$SEED",media=cdrom,readonly=on,if=none,id=cd1 -device ide-cd,drive=cd1,bus=ide.1)
 [ -n "$CACHEIMG" ] && { qemu-img create -q -f qcow2 -b "$CACHEIMG" -F raw "$RUN/xcache-overlay.qcow2"; Q+=(-drive file="$RUN/xcache-overlay.qcow2",format=qcow2,if=none,id=xc0 -device virtio-blk-pci,drive=xc0,serial=xcache); }
@@ -70,11 +70,11 @@ START=$(date +%s); RESULT=FAIL-timeout; N=0
 while [ $(( $(date +%s) - START )) -lt "$TIMEOUT" ]; do
   kill -0 "$PID" 2>/dev/null || { RESULT=FAIL-qemu-exited; break; }
   N=$((N+1)); [ $((N % 6)) -eq 0 ] && shot "$RUN/screen-$(printf %03d $N).png"
-  if [ -n "$LUKS" ] && [ $(( $(date +%s) - LASTTYPED )) -gt 90 ] && [ $((N % 2)) -eq 0 ] && ocr_text | grep -Eqi "$LUKSRE"; then
+  if [ -n "$LUKS" ] && [ $(( $(date +%s) - LASTTYPED )) -gt 90 ] && [ $((N % 2)) -eq 0 ] && ocr_text | grep -Ei "$LUKSRE" >/dev/null; then
     shot "$RUN/luks-prompt.png"; sed -n 's/^LUKS_PASSPHRASE=//p' "$LUKS" | python3 "$REPO/test/qmp.py" "$RUN/qmp.sock" type "$LAYOUT" --enter >/dev/null && LASTTYPED=$(date +%s)
     echo "LUKS prompt seen at $(( $(date +%s) - START ))s, passphrase typed" | tee -a "$RUN/events.txt"; fi
   if [ -n "$EXPECT" ] && grep -aEq "$EXPECT" "$RUN/serial.log"; then RESULT=PASS-serial; break; fi
-  if [ -n "$OCR" ] && [ $((N % 3)) -eq 0 ] && ocr_text | grep -Eqi "$OCR"; then RESULT=PASS-ocr; break; fi
+  if [ -n "$OCR" ] && [ $((N % 3)) -eq 0 ] && ocr_text | grep -Ei "$OCR" >/dev/null; then RESULT=PASS-ocr; break; fi
   sleep 5
 done
 case $RESULT in PASS*) H=$(date +%s); while [ "$HOLD" -gt 0 ] && [ ! -e "$RUN/stop" ] && [ $(( $(date +%s) - H )) -lt "$HOLD" ] && kill -0 "$PID" 2>/dev/null; do sleep 3; done;; esac

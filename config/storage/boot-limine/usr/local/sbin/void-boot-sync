@@ -64,7 +64,7 @@ if [ -d "$SNAPDIR" ]; then
     sv=$(newest_kernel "$d/snapshot/boot") || continue
     imp=0; x=$(tr -d ' \n' < "$d/info.xml"); [[ $x == *'<key>important</key><value>yes</value>'* ]] && imp=1
     SNAPS+=("$imp|$num|$sv")
-  done < <(ls "$SNAPDIR" 2>/dev/null | grep -E '^[0-9]+$' | sort -rn)
+  done < <(find "$SNAPDIR/" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | grep -E '^[0-9]+$' | sort -rn)
   nsnap=0
   while IFS='|' read -r imp num sv; do
     [ $nsnap -ge "$SNAP_BOOT_MAX" ] && break; nsnap=$((nsnap+1))

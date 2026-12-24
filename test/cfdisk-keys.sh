@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # sourced by test/wizard.sh in manual mode (cfdisk is open on the blank disk, label-type menu showing): GPT label, ESP 4G (type EFI System),
 # root 16G (Linux filesystem), home = rest; write ("yes"), quit. cfdisk edits the size field in place (prefilled), hence the backspaces.
 cf_size() { for _ in 1 2 3 4 5; do $Q send-key backspace >/dev/null; done; t "$1"; k ret; }
