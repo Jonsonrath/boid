@@ -25,7 +25,6 @@ jobs:
       - run: bash test/netwizard-test.sh
       - run: bash test/ovmf-test.sh
       - run: bash test/xkb-list-test.sh
-      - run: bash test/xlint-test.sh
       - run: manifests/gen.sh --check
   # Void's rules for package templates, on the templates a change touches
   xlint:

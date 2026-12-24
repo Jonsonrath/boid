@@ -1,6 +1,7 @@
 #!/bin/bash
 # Unit test of test/xlint.sh: which templates it checks, in a made-up repository with a stand-in xlint.
 # No network, no VM, no root.
+# ci: yes
 set -uo pipefail; S=$(dirname "$(readlink -f "$0")")/xlint.sh; fail=0
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 ok() { [ "$1" = "$2" ] && echo "PASS $3" || { echo "FAIL $3 (got '$1' want '$2')"; fail=1; }; }
