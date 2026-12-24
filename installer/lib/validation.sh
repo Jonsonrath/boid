@@ -11,7 +11,7 @@ check_hostname() { [[ $1 =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || echo "hos
 # names that packages of the target bring along (the live system has only the base ones): useradd would fail after the disk is erased
 RESERVED_NAMES="root nobody nogroup daemon bin sys wheel users docker libvirt qemu podman greetd polkitd dbus rtkit avahi chrony colord cups lpadmin nixbld bluetooth pulse pipewire sshd openvpn dnsmasq socklog"
 check_username() {
-  [ -n "$1" ] || { echo "a username is needed (USERNAME)"; return; }
+  [ -n "$1" ] || { echo "a username is needed"; return; }
   [[ $1 =~ ^[a-z][a-z0-9_-]{0,30}$ ]] || { echo "username '$1' is invalid (starts with a lowercase letter; then lowercase letters, digits, '-', '_')"; return; }
   case " $RESERVED_NAMES " in *" $1 "*) echo "username '$1' is used by the system"; return;; esac
   if getent passwd "$1" >/dev/null || getent group "$1" >/dev/null; then echo "username '$1' is used by the system"; fi
@@ -101,7 +101,7 @@ validate_plan() {
   fi
   # --- identity
   m=$(check_hostname "$HOSTNAME"); [ -z "$m" ] || verr "$m"
-  m=$(check_username "$USERNAME"); [ -z "$m" ] || verr "$m"
+  m=$(check_username "$USERNAME"); [ -z "$m" ] || verr "$m (USERNAME)"
   m=$(check_fullname "$FULLNAME"); [ -z "$m" ] || verr "$m"
   [[ $ROOT_LOGIN =~ ^(locked|password)$ ]] || verr "ROOT_LOGIN must be locked or password"
   [ -e "/usr/share/zoneinfo/$TIMEZONE" ] || verr "timezone '$TIMEZONE' not found in /usr/share/zoneinfo"
