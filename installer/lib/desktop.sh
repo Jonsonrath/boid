@@ -3,11 +3,11 @@
 desktop_apply() {
   command -v rsync >/dev/null || die "rsync is required by config/system/apply.sh"
   run bash "$INSTALLER_ROOT/config/system/apply.sh" "$MNT" "$PROFILE" "$USERNAME"
-  local lay; lay=$(xkb_layout)
+  xkb_layout; local lay=$XKB_LAYOUT var=$XKB_VARIANT
   # keyboard: the shipped Mango/greeter defaults are `de`
-  sed -i "s|^layout = .*|layout = \"$lay\"|" "$MNT/var/lib/noctalia-greeter/greeter.toml" 2>/dev/null || true
+  sed -i -e '/^variant = /d' -e "s|^layout = .*|layout = \"$lay\"${var:+\\nvariant = \"$var\"}|" "$MNT/var/lib/noctalia-greeter/greeter.toml" 2>/dev/null || true
   local f; for f in "$MNT/etc/skel/.config/mango/config.conf" "$MNT/home/$USERNAME/.config/mango/config.conf"; do
-    [ -f "$f" ] && sed -i "s|^xkb_rules_layout=.*|xkb_rules_layout=$lay|" "$f"; done
+    [ -f "$f" ] && sed -i -e '/^xkb_rules_variant=/d' -e "s|^xkb_rules_layout=.*|xkb_rules_layout=$lay${var:+\\nxkb_rules_variant=$var}|" "$f"; done
 }
 desktop_greeter() { # noctalia-greeter: create sync.toml etc. as the docs require (non fatal: reported in the summary)
   [ -x "$MNT/usr/bin/noctalia-greeter-apply-appearance" ] || { ui_warn "noctalia-greeter not installed, skipped"; return 0; }

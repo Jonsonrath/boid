@@ -26,7 +26,40 @@ system_locale_tz_keymap() {
   rcconf_set KEYMAP "$KEYMAP"
   crun xbps-reconfigure -f glibc-locales
 }
-xkb_layout() { local l=${KEYMAP%%-*}; case $l in uk) echo gb;; *) echo "$l";; esac; }   # console keymap name -> XKB layout (best effort)
+# console keymap name (Void's kbd) -> XKB_LAYOUT and XKB_VARIANT. Sets globals: a subshell would lose ui_warn's UI_WARNED.
+xkb_layout() {
+  local n=$KEYMAP l v='' x=$MNT/usr/share/X11/xkb lst
+  # Void links this folder with an absolute path: follow it inside the target, not in the live system
+  [ -L "$x" ] && case $(readlink "$x") in /*) x=$MNT$(readlink "$x");; esac
+  lst=${XKB_LST:-$x/rules/base.lst}
+  case $n in mac-*|amiga-*|atari-*|sunt[456]-*) n=${n#*-};; esac
+  case $n in
+    uk*) l=gb;; sv-latin1) l=se;; jp106) l=jp;; fa) l=ir;; la-latin1) l=latam;; croat) l=hr;; slovene) l=si;; kazakh) l=kz;;
+    kyrgyz|ky_*) l=kg;; bywin*) l=by;; tj_*) l=tj;; emacs*|defkeymap*|en) l=us;; azerty) l=fr;; wangbe*) l=be v=wang;;
+    us-acentos|br-latin1-us) l=us v=intl;; cf) l=ca;; ca) l=ca v=multix;; lt.*) l=lt;; lv-tilde) l=lv v=tilde;;
+    et) l=ee;; et-nodeadkeys) l=ee v=nodeadkeys;; de-latin1-nodeadkeys) l=de v=nodeadkeys;; il-phonetic) l=il v=phonetic;;
+    de_CH*|sg|sg-*) l=ch;; fr_CH*) l=ch v=fr;; fr-bepo) l=fr v=bepo;; fr-bepo-latin9) l=fr v=bepo_latin9;; fr-afnor) l=fr v=afnor;;
+    # Void's "cz" is the QWERTY map, XKB's "cz" is QWERTZ
+    cz|cz-lat2*|cz-cp1250) l=cz v=qwerty;; sk*-qwerty) l=sk v=qwerty;; hu101) l=hu v=qwerty;;
+    mk*) l=mk;; ua*) l=ua;; bg_pho*) l='bg' v=phonetic;; bg*) l='bg';; bashkir) l=ru v=bak;; ttwin*) l=ru v='tt';;
+    ru-yawerty) l=ru v=phonetic_YAZHERTY;; ru*) l=ru;; ro_std) l=ro v=std;; ro_win) l=ro v=winkeys;; sr-cy) l=rs;; sr-latin) l=rs v=latin;;
+    pl[0-9]) l=pl;; trq|tr_q*) l='tr';; trf*|tr_f*) l='tr' v='f';; tralt) l='tr' v=alt;;
+    dvorak|ANSI-dvorak) l=us v=dvorak;; dvorak-[lr]) l=us v=$n;; dvorak-programmer) l=us v=dvp;; dvorak-uk) l=gb v=dvorak;;
+    dvorak-ukp) l=gb v=dvorakukp;; dvorak-ca-fr) l=ca v=fr-dvorak;; dvorak-la) l=latam v=dvorak;; dvorak-sv-*) l=se v=svdvorak;;
+    dvorak-ru) l=ru v=phonetic_dvorak;; dvorak-*) l=${n#dvorak-} v=dvorak;;
+    colemak) l=us v=colemak;; neo) l=de v=neo;; mod-dh-iso-uk*) l=gb v=colemak_dh;; mod-dh-matrix-us) l=us v=colemak_dh_ortho;;
+    mod-dh-ansi-us*wide) l=us v=colemak_dh_wide;; mod-dh-ansi-us*) l=us v=colemak_dh;;
+    mod-dh-iso-us-wide) l=us v=colemak_dh_wide_iso;; mod-dh-iso-us) l=us v=colemak_dh_iso;;
+    *) l=${n%%[-0-9]*};;
+  esac
+  if [ ! -r "$lst" ]; then ui_warn "cannot check the desktop keyboard layout '$l': no $lst"
+  elif ! awk -v l="$l" '/^!/ {s = $2 == "layout"} s && $1 == l {f = 1} END {exit !f}' "$lst"; then
+    ui_warn "no desktop layout known for console keymap '$KEYMAP'; desktop and login screen use 'us' (check how your password types)"
+    l=us v=
+  fi
+  # shellcheck disable=SC2034  # read by desktop.sh
+  XKB_LAYOUT=$l XKB_VARIANT=$v
+}
 system_crypttab() { # root is opened by the initramfs (rd.luks.uuid); a crypttab entry would make runit ask for the passphrase a second time
   [ "$ENC" = luks2 ] && printf '# the root LUKS volume is unlocked by the initramfs (rd.luks.uuid=%s on the kernel command line); no entry here on purpose\n' "$LUKS_UUID" > "$MNT/etc/crypttab"; return 0; }
 enable_service() { local s=$1 d=$MNT/etc/runit/runsvdir/default

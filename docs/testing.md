@@ -8,6 +8,7 @@ QEMU's socket names. What has been run so far, and what has not, is in [install-
 |---|---|
 | `test/installer-input-test.sh` | the installer's checks of your answers, menus, confirmation, BIOS handling |
 | `test/boot-sync-test.sh` | the boot menu writer and `void-rollback` on made-up folders, in a container (needs podman) |
+| `test/xkb-list-test.sh` | the list of desktop keyboard layouts is read from the installed system |
 | `test/netcopy-test.sh` | copying the live system's network profiles to the installed system |
 | `test/netwizard-test.sh` | the Wi-Fi step, against a stand-in `nmcli` |
 | `test/secrets-drop-test.sh` | `secrets-drop` with made-up data, in a Void container (needs podman) |
