@@ -1,6 +1,6 @@
 # Console live ISO (Stage 5; console installer since GitHub issue #2)
 
-One personal-use ISO (never redistributed). It boots under UEFI (tested; BIOS: isolinux, or GRUB's `boot/grub/grub.cfg` as Ventoy's GRUB2 mode reads it; both untested, see `docs/evidence/bios/`) straight into a full-screen,
+One ISO. It boots under UEFI (tested; BIOS: isolinux, or GRUB's `boot/grub/grub.cfg` as Ventoy's GRUB2 mode reads it; both untested, see `docs/evidence/bios/`) straight into a full-screen,
 Omarchy-style **terminal installer on tty1**: no desktop session (the earlier MangoWC + Noctalia live desktop was dropped, see `docs/tui-installer-design.md` section 4).
 Root is logged in automatically on tty1 and the supervisor `void-iso-live` runs the installer; tty2 is a rescue shell. The ISO carries the
 **signed local package repo** (our 15 custom packages), so S-01 / S-10, Full or Minimal, install without compiling anything (the official

@@ -1,13 +1,13 @@
 # Template file for 'mullvad-vpn'
 # GUI ONLY: repack of the Electron app from Mullvad's official .deb (MullvadVPN-*.deb.asc verified against code-signing key A119 8702 FC3E 0A09 A9AE 5B75 D5A1 D4F2 66DE 8DDF).
 # Daemon, CLI, exclude, setup, problem-report, completions and runit service come from mullvad-daemon.
-# Personal-use ISO only, never redistributed (D-OQ7). Keep the version equal to mullvad-daemon.
+# Keep the version equal to mullvad-daemon.
 pkgname=mullvad-vpn
 version=2026.6
 revision=1
 archs=x86_64
 hostmakedepends="binutils xz tar"
-# The .deb has no Depends; these are the usual Electron runtime libs (same set as obsidian/claude-desktop).
+# The .deb has no Depends; these are the usual Electron runtime libs (same set as other Electron apps).
 # libayatana-appindicator: tray icon (deb only Recommends libappindicator3-1).
 depends="mullvad-daemon>=2026.6_3 gtk+3 nss libnotify xdg-utils at-spi2-core libdrm libgbm libsecret
  libXtst libXScrnSaver libuuid alsa-lib libayatana-appindicator"
@@ -18,7 +18,6 @@ homepage="https://mullvad.net"
 distfiles="https://github.com/mullvad/mullvadvpn-app/releases/download/${version}/MullvadVPN-${version}_amd64.deb"
 checksum=2fd44cb7c8f284ec03c98d0b8a519db49666f0a155c769792cce8c7ebf08174d
 skip_extraction="MullvadVPN-${version}_amd64.deb"
-restricted=yes
 nostrip=yes
 noverifyrdeps=yes
 nocheckperms=yes

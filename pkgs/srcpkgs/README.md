@@ -11,6 +11,6 @@ Workflow (the Fedora host never builds anything):
 3. `builder/build-pkg.sh <name>` - sync + `./xbps-src pkg <name>` in the VM + pull the result to `out/binpkgs/` (gitignored).
 4. ISO builds add `out/binpkgs` / the builder's `hostdir/binpkgs` as an extra repo (`mkiso.sh -r`).
 
-Conventions: pin `version=` and `checksum=` of every source (record URL + sha256); mark `restricted=yes` + `nostrip` etc. for
-proprietary repacks (personal ISO only, never redistributed - D-OQ7); custom runit services go in `files/<svc>/run` and are installed
+Conventions: pin `version=` and `checksum=` of every source (record URL + sha256); take only programs whose licence allows passing
+them on (see README.md, "Publishing an ISO"); custom runit services go in `files/<svc>/run` and are installed
 to `/etc/sv/<svc>`; never enable a service by default unless the spec says so. `xlint <name>` (xtools) must pass.

@@ -13,8 +13,7 @@ Both come as **Minimal** (graphical base) or **Full** (developer tools, Nix, con
 
 ## Build it yourself
 
-There is no ISO to download: the Full profile repacks programs whose licences do not allow passing them on (Obsidian, JetBrains Toolbox, Claude
-Desktop). Do not publish an ISO you built with them either.
+There is no ISO to download yet.
 
 You need Linux with KVM, QEMU, OVMF, `xorriso`, `rsync` and about 150 GB of free disk. Everything is built inside a virtual machine, never on your own
 system. Start with [docs/builder.md](docs/builder.md):
@@ -27,6 +26,20 @@ system. Start with [docs/builder.md](docs/builder.md):
     builder/down.sh
 
 Building from this repository alone has not been tried from start to end yet. If a step fails, please open an issue.
+
+## Publishing an ISO
+
+An ISO built from this repository may be published and passed on: it holds only programs whose licences allow that. If you publish one:
+
+- Build it from this repository as it is, without adding proprietary programs, and sign it with your own key (`builder/sign-repo.sh` makes one). Never
+  publish the private key in `keys/`.
+- Name the commit it was built from, and publish the `.sha256` file with it.
+- **Sources:** several programs are under the GPL, which asks you to offer their source code with the ISO. The packages made here come from the
+  addresses in `pkgs/srcpkgs/*/template`, all others from [void-packages](https://github.com/void-linux/void-packages) at the versions in the ISO. Link
+  both next to the download and keep the sources available as long as the ISO.
+- Keep `LICENSE` and `NOTICE`. Boid is not an official project of Void Linux or of the programs in it.
+
+Programs that may not be passed on are not part of Boid. Install them yourself after the installation.
 
 ## What is not in here
 

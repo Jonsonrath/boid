@@ -31,7 +31,6 @@ fwupd-efi
 git-lfs
 github-cli
 vscodium
-jetbrains-toolbox
 fuse
 gcc
 clang
@@ -100,14 +99,12 @@ dnsmasq
 nix
 void-iso-nix-users
 nix-direnv
-# --- applications (ours: mullvad-daemon, obsidian, claude-desktop [experimental, restricted])
+# --- applications (ours: mullvad-daemon, mullvad-vpn)
 mullvad-daemon
 mullvad-vpn
 # --- secrets: encrypted files for a private repo (docs/secrets.md); the scripts come from secrets/bin (apply.sh). Never a key
 sops
 age
-obsidian
-claude-desktop
 # --- network diagnostics
 iftop
 mtr

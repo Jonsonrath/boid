@@ -267,7 +267,7 @@ wallpaper_scheme = "vibrant"
 
     [theme.templates]
     builtin_ids = [ "btop", "cava", "gtk3", "gtk4", "kcolorscheme", "kitty", "luciole", "qt" ]
-    community_ids = [ "neovim", "obsidian", "fastfetch", "bat" ]
+    community_ids = [ "neovim", "fastfetch", "bat" ]
 
 [wallpaper.default]
 path = "/usr/share/backgrounds/void-iso/wallhaven-1p658g.png"

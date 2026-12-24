@@ -26,7 +26,6 @@ ccache
 chromium
 chrony
 clang
-claude-desktop
 cliphist
 cloc
 cmake
@@ -91,7 +90,6 @@ iftop
 iproute2
 iputils
 iwd
-jetbrains-toolbox
 jq
 just
 keepassxc
@@ -144,7 +142,6 @@ noto-fonts-emoji
 noto-fonts-ttf
 ntfs-3g
 nvme-cli
-obsidian
 openjdk21
 openssh
 openssl

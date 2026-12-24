@@ -21,9 +21,6 @@ echo "== void-packages / void-mklive"
 pin "$HOME/void-packages" "$VOID_PACKAGES_URL" "$VOID_PACKAGES_REF"
 pin "$HOME/void-mklive" "$VOID_MKLIVE_URL" "$VOID_MKLIVE_REF"
 
-echo "== xbps-src config (restricted/proprietary repacks allowed in this builder only; personal-use ISO)"
-mkdir -p "$HOME/void-packages/etc"
-grep -qs '^XBPS_ALLOW_RESTRICTED=yes' "$HOME/void-packages/etc/conf" || echo 'XBPS_ALLOW_RESTRICTED=yes' >> "$HOME/void-packages/etc/conf"
 echo "== xbps-src binary-bootstrap"
 cd "$HOME/void-packages"
 # our custom templates must not be lost if the checkout was just recreated

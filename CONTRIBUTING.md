@@ -20,6 +20,7 @@ They are being changed right now, and two people would overwrite each other:
 - At most two project machines at once, and never two ISO builds.
 - No systemd: Void uses runit. glibc only.
 - Shell scripts: bash, `set -euo pipefail`, clean in `shellcheck`. Look for an existing helper in `installer/lib/` or `builder/lib.sh` first.
+- Only programs whose licence allows passing them on: an ISO built from here must stay publishable. No `restricted=yes` packages.
 - After changing a list in `manifests/`, run `manifests/gen.sh` and commit the result.
 
 ## Licence
