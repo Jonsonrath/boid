@@ -2,7 +2,8 @@
 # greetd command (as _greeter): give the noctalia-greeter the SAME per-output UI scale as the Mango session (mango-monitor-setup),
 # then start noctalia-greeter-session. The greeter's own auto scale is dpi/96 (a 15" 1080p panel gets 1.5x there, 1.0x in the session),
 # which looks like a "wrong resolution" on the login screen only. The mode is not touched: the greeter uses the EDID-preferred mode.
-# Rule (keep in sync with mango-monitor-setup): scale = round4(dpi/144) clamped 1..3; the 2880x1920 Framework panel = 1.666667.
+# Rule (keep in sync with mango-monitor-setup): scale = round4(dpi/144) clamped 1..3, 1 without a believable physical size; the 2880x1920
+# Framework panel = 1.666667.
 # Written as a marked [output] block into sync.toml (the state dir is owned by _greeter); a sync.toml that already has its own
 # [output] section (Noctalia's appearance sync) is left alone.
 D=/var/lib/noctalia-greeter; F=$D/sync.toml
@@ -20,8 +21,9 @@ scales=$(for c in /sys/class/drm/card*-*; do
   e=$(od -An -tu1 -v -N72 "$c/edid" 2>/dev/null | tr '\n' ' ')
   echo "$n $m $e"
 done | awk '{ n = $1; split($2, r, "x"); pw = r[1] + 0; ph = r[2] + 0; mmw = $(3 + 66) + int($(3 + 68) / 16) * 256; if (mmw == 0) mmw = $(3 + 21) * 10
-  if (pw == 2880 && ph == 1920) s = 1.666667
-  else { d = (mmw >= 100 && mmw <= 1500) ? (pw / (mmw / 25.4)) / 144 : pw / 1728; s = int(d * 4 + 0.5) / 4; if (s < 1) s = 1; if (s > 3) s = 3 }
+  mmh = $(3 + 67) + ($(3 + 68) % 16) * 256
+  if (pw == 2880 && ph == 1920) s = "1.666667"   # a number would be printed with 6 digits only
+  else { d = (mmw >= 100 && mmw <= 1500 && !(mmw == 160 && (mmh == 90 || mmh == 100))) ? (pw / (mmw / 25.4)) / 144 : 1; s = int(d * 4 + 0.5) / 4; if (s < 1) s = 1; if (s > 3) s = 3 }
   printf "%s%s:%s", (o++ ? ";" : ""), n, s }')
 if [ -n "$scales" ] && [ -d "$D" ]; then
   t=$(mktemp "$D/.sync.XXXXXX" 2>/dev/null) && {

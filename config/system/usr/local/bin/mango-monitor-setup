@@ -17,13 +17,14 @@ rules=$(printf '%s\n' "$raw" | awk '
   function flush(  s, w, d) {
     if (name == "" || pw == 0) return
     if (pw == 2880 && ph == 1920 && h120) { printf "monitor_rule=name:^%s$,width:2880,height:1920,refresh:120,scale:1.666667\n", name; return }
-    # logical width target ~1728 px (Framework tuning); with a believable physical size use ~144 dpi (1.5x the 96 dpi base)
-    d = (mmw >= 100 && mmw <= 1500) ? (pw / (mmw / 25.4)) / 144 : pw / 1728
+    # ~144 dpi (1.5x the 96 dpi base), but only with a believable physical size. Without one (projectors, VMs, TVs that report
+    # their aspect ratio, 160x90, instead of millimetres) the density is unknown: scale 1
+    d = (mmw >= 100 && mmw <= 1500 && !(mmw == 160 && (mmh == 90 || mmh == 100))) ? (pw / (mmw / 25.4)) / 144 : 1
     s = int(d * 4 + 0.5) / 4; if (s < 1) s = 1; if (s > 3) s = 3
     printf "monitor_rule=name:^%s$,scale:%s\n", name, s
   }
-  /^[^ ]/ { flush(); name = $1; pw = ph = mmw = 0; h120 = 0; next }
-  /Physical size:/ { split($3, a, "x"); mmw = a[1] + 0 }
+  /^[^ ]/ { flush(); name = $1; pw = ph = mmw = mmh = 0; h120 = 0; next }
+  /Physical size:/ { split($3, a, "x"); mmw = a[1] + 0; mmh = a[2] + 0 }
   /px,/ { split($1, r, "x"); if ($0 ~ /preferred/) { pw = r[1] + 0; ph = r[2] + 0 }
           if (r[1] == 2880 && r[2] == 1920 && $3 + 0 >= 119.5 && $3 + 0 <= 120.5) h120 = 1 }
   END { flush() }')
