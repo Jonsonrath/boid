@@ -2,6 +2,7 @@
 # Unit test of the unattended install's input: installer/lib/plan.sh answers_load and installer/lib/common.sh secret_load with broken
 # and hostile files. Nothing from a file may run. No root, no disk, about 1 s.
 # shellcheck disable=SC2016  # the hostile values must reach the files unexpanded
+# ci: yes
 set -u; D=$(dirname "$(readlink -f "$0")")/../installer; fail=0; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 INSTALLER_STATE=$T; for m in common ui rules plan validation; do . "$D/lib/$m.sh"; done; LOG=$T/log; : >"$LOG"; UI_TTY=0
 efi_mode() { :; }
