@@ -165,6 +165,18 @@ fn diagnostics_errors_and_warnings_have_different_markup() {
 }
 
 #[test]
+fn diagnostics_say_that_processes_are_hidden() {
+    let visible = render(state(), diag);
+    assert!(visible.contains("no orphaned supervisors") && !visible.contains("hidepid"));
+    let mut s = state();
+    let mut hidden = (**s.snap.as_ref().unwrap()).clone();
+    hidden.procs_hidden = true;
+    apply(&mut s, Event::Snapshot(std::sync::Arc::new(hidden)));
+    let html = render(s, diag);
+    assert!(html.contains("hidepid") && !html.contains("no orphaned supervisors"));
+}
+
+#[test]
 fn logs_split_the_timestamp() {
     let mut s = selected("alpha");
     s.goto(Screen::Logs);

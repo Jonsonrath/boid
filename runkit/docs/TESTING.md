@@ -25,7 +25,8 @@ These runs are not part of the automated tests.
 
 ## What has not been verified
 
-- Runlevels other than the default one on a booted system, and `hidepid`.
+- Runlevels other than the default one on a booted system.
+- `hidepid` on a booted system (tried by hand in a container; the tests use a fixture `/proc` without process 1).
 - `pkexec` with a graphical agent from the terminal UI, and polkit agents other than Noctalia's.
 - User services under a real turnstile login.
 - `doas`, `pkexec` and `sudo` password prompts in the automated tests (only passwordless `sudo` runs there); unusual `sudo` settings such as `requiretty` or I/O logging.
