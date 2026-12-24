@@ -1,6 +1,7 @@
 #!/bin/bash
 # Unit test of disk_list (installer/lib/disk.sh): the medium the live system runs from is never offered as target, every other disk is.
 # lsblk, findmnt and swapon are stand-ins that answer from a made-up computer. No root, no disk.
+# ci: yes
 set -uo pipefail; D=$(dirname "$(readlink -f "$0")")/../installer/lib; fail=0
 # the devices are made up, so `[ -b DEVICE ]` is answered by a function
 is_block() { case $1 in /dev/?*) return 0;; *) return 1;; esac; }
