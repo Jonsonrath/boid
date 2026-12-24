@@ -21,6 +21,25 @@ builder/create.sh && builder/up.sh && builder/provision.sh
 seed ISO (partitioning, base system, GRUB, a key-only user). That took 15 minutes in one run and `provision.sh` 4 minutes, mostly download time.
 `provision.sh` installs the build tools, checks out void-packages and void-mklive at the commits in `builder/pins.env` and bootstraps xbps-src.
 
+## Once: build the packages and the first ISO
+```
+export BUILDER_RAM=6G LC_ALL=en_US.UTF-8
+builder/up.sh
+builder/build-many.sh bibata-cursor-theme font-jetbrains-mono-nerd nix-direnv distrobox void-iso-nix-users deno dotnet-sdk vscodium \
+  noctalia noctalia-greeter luciole mullvad-daemon mullvad-vpn
+builder/sign-repo.sh          # makes the signing key on its first run; the packages must be there already
+builder/build-live-iso.sh
+builder/down.sh
+```
+The packages can be built in any order; signing comes after all of them, and the ISO after signing. In one run on 4 cores the packages took
+45 minutes together: `vscodium` 21, `noctalia` 9, `mullvad-daemon` 5, the others 3 or less each. The ISO took 2 to 10 minutes. `vm/` and
+`out/` together held 30 GB afterwards.
+
+- With 4 GB of RAM the build of `mullvad-daemon` runs out of memory; keep the 6 GB.
+- If a package fails to link, or xbps-src starts to build Void's own packages such as `mesa` or `libarchive`, the pinned void-packages is
+  older than the mirror. Set `VOID_PACKAGES_REF` in `builder/pins.env` to a current commit and run `builder/provision.sh` again. That replaces
+  the checkout in the builder **with every package built in it**, so build the packages again afterwards.
+
 ## Daily use
 | Step | Command |
 |---|---|
