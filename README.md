@@ -50,7 +50,10 @@ Building from this repository alone has not been tried from start to end yet. If
 
 Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) and take an open issue.
 
-## Licences
+## Licence
 
-No licence has been chosen for this repository yet. Files from others keep their own: `config/user/.config/kitty/search.py` and `scroll_mark.py` come
-from [kitty-kitten-search](https://github.com/trygveaa/kitty-kitten-search) (GPLv3, text in `config/user/.config/kitty/COPYING`).
+Copyright 2026 Jonsonrath. [Apache License 2.0](LICENSE); keep the [NOTICE](NOTICE) when you pass Boid on.
+
+Not covered are files that come from others: `config/user/.config/kitty/search.py` and `scroll_mark.py` are from
+[kitty-kitten-search](https://github.com/trygveaa/kitty-kitten-search) (GPLv3, text in `config/user/.config/kitty/COPYING`), and patches in
+`pkgs/srcpkgs/` follow the licence of the program they change. The programs that the package templates download have their own licences.

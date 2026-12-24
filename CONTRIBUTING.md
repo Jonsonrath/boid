@@ -10,7 +10,7 @@
 They are being changed right now, and two people would overwrite each other:
 
 - everything about `runkit` and `boid`: `pkgs/srcpkgs/runkit/`, `docs/boid-files.md`, `test/runkit-*`, `test/boid-*`
-- `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `AGENTS.md` and `assets/wallpapers/README.md` are generated; propose changes to them in an issue
+- `README.md`, `CONTRIBUTING.md`, `CLAUDE.md`, `AGENTS.md`, `LICENSE`, `NOTICE` and `assets/wallpapers/README.md` are generated; propose changes to them in an issue
 
 ## Rules
 
@@ -21,6 +21,11 @@ They are being changed right now, and two people would overwrite each other:
 - No systemd: Void uses runit. glibc only.
 - Shell scripts: bash, `set -euo pipefail`, clean in `shellcheck`. Look for an existing helper in `installer/lib/` or `builder/lib.sh` first.
 - After changing a list in `manifests/`, run `manifests/gen.sh` and commit the result.
+
+## Licence
+
+What you contribute is under the [Apache License 2.0](LICENSE), like the rest. Only add files from others if their licence allows it, and name where they
+come from.
 
 ## How changes get in
 
