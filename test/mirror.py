@@ -18,18 +18,25 @@ def fetch(rel, path):
     with lk:
         stale = os.path.exists(path) and rel.endswith(("-repodata", "-stagedata")) and time.time() - os.path.getmtime(path) > A.ttl
         if os.path.exists(path) and not stale: return True
-        try:
-            req = urllib.request.Request(A.upstream + "/" + rel, headers={"User-Agent": "void-iso-test-mirror"})
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".part")
-            with urllib.request.urlopen(req, timeout=60) as r, os.fdopen(fd, "wb") as o:
-                while chunk := r.read(1 << 20): o.write(chunk)
-            os.replace(tmp, path); return True
-        except Exception as e:
-            sys.stderr.write(f"upstream {rel}: {e}\n")
-            try: os.unlink(tmp)
-            except Exception: pass
-            return os.path.exists(path)   # stale repodata is better than none
+        for wait in (2, 10, 0):   # a short failure of the server must not end an installation of many minutes
+            tmp = None
+            try:
+                req = urllib.request.Request(A.upstream + "/" + rel, headers={"User-Agent": "void-iso-test-mirror"})
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".part")
+                with os.fdopen(fd, "wb") as o, urllib.request.urlopen(req, timeout=60) as r:
+                    size = r.headers.get("Content-Length")
+                    while chunk := r.read(1 << 20): o.write(chunk)
+                    if size and o.tell() != int(size): raise OSError(f"{o.tell()} of {size} bytes")
+                os.replace(tmp, path); return True
+            except Exception as e:
+                sys.stderr.write(f"upstream {rel}: {e}\n"); sys.stderr.flush()
+                if tmp:
+                    try: os.unlink(tmp)
+                    except OSError: pass
+                if isinstance(e, urllib.error.HTTPError) and e.code < 500: break   # not there: asking again does not help
+                time.sleep(wait)
+        return os.path.exists(path)   # stale repodata is better than none
 
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -62,7 +69,7 @@ if A.selftest:   # fake upstream directory served by a second instance: cache fi
     us = socketserver.TCPServer(("127.0.0.1", 0), lambda *a: http.server.SimpleHTTPRequestHandler(*a, directory=up)); threading.Thread(target=us.serve_forever, daemon=True).start()
     A.upstream = f"http://127.0.0.1:{us.server_address[1]}"; ROOT = tempfile.mkdtemp()
     ms = S(("127.0.0.1", 0), H); threading.Thread(target=ms.serve_forever, daemon=True).start(); u = f"http://127.0.0.1:{ms.server_address[1]}/current/x.xbps"
-    a = urllib.request.urlopen(u).read(); us.shutdown(); b = urllib.request.urlopen(u).read()
+    a = urllib.request.urlopen(u).read(); us.shutdown(); us.server_close(); b = urllib.request.urlopen(u).read()
     assert a == b == open(up + "/current/x.xbps", "rb").read(), "cache fill / offline hit"
     r = urllib.request.Request(u, headers={"Range": "bytes=100-199"}); r = urllib.request.urlopen(r); assert r.status == 206 and r.read() == a[100:200], "range"
     for bad in ("/current/none.xbps", "/../etc/passwd", "/other/x"):
