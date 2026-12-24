@@ -1,0 +1,28 @@
+---
+source: runkit-tui/src/ui/snapshots.rs
+expression: draw(&app)
+---
+"1 Dash 2 Services 3 Details 4 Logs 5 Config 6 Diag 7 Prefs 8 Xbps 9 Snap ? Help "
+"┌ Snapshots (4, newest first; ! important) ────────────────────────────────────┐"
+"│    No.  Taken                Type      Description                           │"
+"│›     4  2026-12-22 09:30:00  single    evil \x1b[31m text                    │"
+"│      3  2026-12-22 08:05:00  after 2   xbps-install -Su                      │"
+"│  !   2  2026-12-22 08:00:00  before    xbps-install -Su                      │"
+"│  !   1  2026-12-21 23:40:11  single    installer baseline                    │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"└──────────────────────────────────────────────────────────────────────────────┘"
+" 7 services  escalator: sudo  --root: privileged actions off, /tmp/runkit-test-…"
+" r load  c create  p packages  f files  E rename  ! important  x delete         "
+" B roll back  Esc services  q quit  Tab next screen  ? help                     "

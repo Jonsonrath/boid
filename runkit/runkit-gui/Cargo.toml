@@ -1,0 +1,26 @@
+[package]
+name = "runkit-gui"
+description = "Dioxus desktop frontend of runkit, a runit service manager for Void Linux"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "runkit-gui"
+path = "src/main.rs"
+
+[dependencies]
+runkit-core = { path = "../runkit-core" }
+dioxus = { version = "=0.7.10", default-features = false, features = ["desktop", "macro", "html", "hooks", "signals", "launch", "document"] }
+toml.workspace = true
+futures-channel = "0.3"
+futures-util = "0.3"
+# Toast timers (already in the tree through dioxus-desktop).
+tokio = { version = "1", default-features = false, features = ["time"] }
+
+[dev-dependencies]
+runkit-core = { path = "../runkit-core", features = ["testkit"] }
+dioxus-ssr = "=0.7.10"
+tempfile.workspace = true

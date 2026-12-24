@@ -1,0 +1,3 @@
+#!/bin/sh
+# @LOGDIR@ is replaced by tests/void/container.sh (the log path must be literal for runkit to locate it).
+exec svlogd -tt @LOGDIR@

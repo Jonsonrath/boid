@@ -1,0 +1,10 @@
+# state: crash-loop-1
+# how: run exits at once; runsv restarts every ~1s (sample 1)
+# captured_unix: 1795506970
+# service dir: /tmp/runkit-fixtures.xNCKE2/svdir/crash
+$ sv status /tmp/runkit-fixtures.xNCKE2/svdir/crash
+down: /tmp/runkit-fixtures.xNCKE2/svdir/crash: 1s, normally up, want up
+# sv exit status: 0
+$ od -An -v -tx1 supervise/status
+ 40 00 00 00 6b 05 43 23 26 73 12 2c 00 00 00 00
+ 00 75 00 00

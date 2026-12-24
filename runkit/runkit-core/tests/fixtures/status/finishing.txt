@@ -1,0 +1,10 @@
+# state: finishing
+# how: run exited 7 on its own, finish hangs (want up)
+# captured_unix: 1795506969
+# service dir: /tmp/runkit-fixtures.xNCKE2/svdir/fin
+$ sv status /tmp/runkit-fixtures.xNCKE2/svdir/fin
+finish: /tmp/runkit-fixtures.xNCKE2/svdir/fin: (pid 5952) 8s
+# sv exit status: 0
+$ od -An -v -tx1 supervise/status
+ 40 00 00 00 6b 05 43 1b 25 ab ed b4 40 17 00 00
+ 00 75 00 02

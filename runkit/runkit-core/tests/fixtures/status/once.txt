@@ -1,0 +1,10 @@
+# state: once
+# how: sv once (want shows 'down' while running)
+# captured_unix: 1795506966
+# service dir: /tmp/runkit-fixtures.xNCKE2/svdir/once
+$ sv status /tmp/runkit-fixtures.xNCKE2/svdir/once
+run: /tmp/runkit-fixtures.xNCKE2/svdir/once: (pid 5839) 5s, want down
+# sv exit status: 0
+$ od -An -v -tx1 supervise/status
+ 40 00 00 00 6b 05 43 1b 25 ad 39 bc cf 16 00 00
+ 00 64 00 01

@@ -1,0 +1,12 @@
+---
+source: runkit-tui/src/cli.rs
+expression: "timeline(&b, 60)"
+---
+kernel and early boot 4.0 s, last service 2.5 s after that
+
+udevd    0.00 s  #
+dbus     0.02 s  #
+sshd     2.50 s  ..........................................#
+
+started or restarted later:
+  late after 2h29m

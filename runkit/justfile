@@ -1,0 +1,55 @@
+default:
+    @just --list
+
+# Format all crates
+fmt:
+    cargo fmt --all
+
+# Type-check the whole workspace (includes the GUI: needs the WebKitGTK build dependencies)
+check:
+    cargo check --workspace --all-targets --all-features
+
+# Lint the workspace, warnings are errors
+clippy:
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+# Run workspace tests
+test:
+    cargo test --workspace --all-features
+
+# Run the TUI
+run *ARGS:
+    cargo run -p runkit-tui -- {{ARGS}}
+
+# Release build of the workspace
+build:
+    cargo build --workspace --release
+
+# Run the GUI (needs the WebKitGTK build dependencies, see README)
+gui *ARGS:
+    cargo run -p runkit-gui -- {{ARGS}}
+
+# Lint and test the GUI, and check that the helper stays its only way to root (mirrors the CI gui job)
+gui-check:
+    cargo clippy -p runkit-gui --all-targets --all-features -- -D warnings
+    cargo test -p runkit-gui --all-features
+    ! grep -rnE '\bEscalator\b|run_privileged|exec::|Command::new|/bin/sh|Request::Overlay' runkit-gui/src
+    test "$(grep -rnE '\bhelper::run(_snapshots)?\(' runkit-gui/src | wc -l)" -eq 2
+
+# Build and test for x86_64 musl (the GUI links glibc-only WebKitGTK, so it is excluded)
+musl:
+    cargo build --workspace --exclude runkit-gui --all-features --target x86_64-unknown-linux-musl
+    cargo test --workspace --exclude runkit-gui --all-features --target x86_64-unknown-linux-musl
+
+# Void Linux glibc and musl container tests (needs podman)
+void:
+    tests/void/run.sh glibc musl
+
+# Mirror the CI check, musl and gui jobs (msrv and void run in CI; void also via `just void`)
+ci:
+    cargo fmt --all --check
+    cargo clippy --workspace --exclude runkit-gui --all-targets --all-features -- -D warnings
+    cargo test --workspace --exclude runkit-gui --all-features
+    cargo build --workspace --exclude runkit-gui --all-features --target x86_64-unknown-linux-musl
+    cargo test --workspace --exclude runkit-gui --all-features --target x86_64-unknown-linux-musl
+    just gui-check

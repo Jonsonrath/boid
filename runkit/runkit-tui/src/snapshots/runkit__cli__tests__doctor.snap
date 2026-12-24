@@ -1,0 +1,9 @@
+---
+source: runkit-tui/src/cli.rs
+expression: "doctor(&snap, &old()).0"
+---
+chronyd (system)
+  restart: /usr/bin/x was replaced after process 42 started
+crashy (system)
+  problem: crash loop (restarting repeatedly)
+note: services with a state only root can read: 1 (press U in runkit to read it)

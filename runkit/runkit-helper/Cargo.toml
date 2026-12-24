@@ -1,0 +1,17 @@
+[package]
+name = "runkit-helper"
+description = "The root helper of the runkit desktop GUI, run through pkexec"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+runkit-core = { path = "../runkit-core" }
+rustix.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+runkit-core = { path = "../runkit-core", features = ["testkit"] }
+tempfile.workspace = true

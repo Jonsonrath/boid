@@ -1,0 +1,10 @@
+# state: finishing-want-down
+# how: sv down while running; run TERMed, finish hangs
+# captured_unix: 1795506970
+# service dir: /tmp/runkit-fixtures.xNCKE2/svdir/finhang
+$ sv status /tmp/runkit-fixtures.xNCKE2/svdir/finhang
+finish: /tmp/runkit-fixtures.xNCKE2/svdir/finhang: (pid 6040) 9s, want down
+# sv exit status: 0
+$ od -An -v -tx1 supervise/status
+ 40 00 00 00 6b 05 43 1b 25 a6 e8 8c 98 17 00 00
+ 00 64 00 02

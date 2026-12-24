@@ -1,0 +1,30 @@
+[package]
+name = "runkit-tui"
+description = "Ratatui frontend of runkit, a runit service manager for Void Linux"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "runkit"
+path = "src/main.rs"
+
+[dependencies]
+runkit-core = { path = "../runkit-core" }
+rustix.workspace = true
+serde_json.workspace = true
+ratatui = "0.30.2"
+anyhow = "1.0"
+tracing.workspace = true
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "env-filter"] }
+# Safe signal handling (no unsafe in this crate): SIGINT/SIGTSTP/SIGQUIT while an escalator runs,
+# SIGTERM/SIGHUP for a clean exit. Hence the one extra dependency.
+signal-hook = "0.3.18"
+
+[dev-dependencies]
+runkit-core = { path = "../runkit-core", features = ["testkit"] }
+rustix = { workspace = true, features = ["pty"] }
+insta.workspace = true
+tempfile.workspace = true

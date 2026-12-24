@@ -1,0 +1,3 @@
+#!/bin/sh
+# Exits at once: runsv restarts it every second (a crash loop).
+exit 1

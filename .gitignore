@@ -10,7 +10,5 @@ state/locks/*.lock
 keys.txt
 *.csv
 secrets/**/dev.enc.json
-# runkit's own repository, cloned here for work
-/runkit/
 # knowledge graph (graphify), rebuilt locally
 graphify-out/

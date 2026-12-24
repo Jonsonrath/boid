@@ -1,0 +1,10 @@
+# state: running-with-log
+# how: service with log/ (main status)
+# captured_unix: 1795506962
+# service dir: /tmp/runkit-fixtures.xNCKE2/svdir/logged
+$ sv status /tmp/runkit-fixtures.xNCKE2/svdir/logged
+run: /tmp/runkit-fixtures.xNCKE2/svdir/logged: (pid 5845) 1s; run: log: (pid 5844) 1s
+# sv exit status: 0
+$ od -An -v -tx1 supervise/status
+ 40 00 00 00 6b 05 43 1b 25 cb b2 84 d5 16 00 00
+ 00 75 00 01

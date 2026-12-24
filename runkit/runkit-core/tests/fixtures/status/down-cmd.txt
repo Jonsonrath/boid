@@ -1,0 +1,10 @@
+# state: down-cmd
+# how: sv down (no down file => 'normally up')
+# captured_unix: 1795506964
+# service dir: /tmp/runkit-fixtures.xNCKE2/svdir/ok
+$ sv status /tmp/runkit-fixtures.xNCKE2/svdir/ok
+down: /tmp/runkit-fixtures.xNCKE2/svdir/ok: 2s, normally up
+# sv exit status: 0
+$ od -An -v -tx1 supervise/status
+ 40 00 00 00 6b 05 43 1c 34 bd 2a d4 00 00 00 00
+ 00 64 00 00

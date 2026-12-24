@@ -1,0 +1,28 @@
+---
+source: runkit-tui/src/ui/snapshots.rs
+expression: draw(&app)
+---
+"1 Dash 2 Services 3 Details 4 Logs 5 Config 6 Diag 7 Prefs 8 Xbps 9 Snap ? Help "
+"┌ Packages: snapshot 4 -> now (3 differences) ─────────────────────────────────┐"
+"│~ bash 5.2_1 -> 5.3_1                                                         │"
+"│+ new 2.0_1                                                                   │"
+"│- old 1.0_1                                                                   │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"│                                                                              │"
+"└──────────────────────────────────────────────────────────────────────────────┘"
+" 7 services  escalator: sudo  --root: privileged actions off, /tmp/runkit-test-…"
+" Up/Down scroll  Esc back to the list  q quit  Tab next screen  ? help          "
+"                                                                                "

@@ -1,0 +1,28 @@
+---
+source: runkit-tui/src/ui/snapshots.rs
+expression: draw(&app)
+---
+"1 Dash 2 Services 3 Details 4 Logs 5 Config 6 Diag 7 Prefs 8 Xbps 9 Snap ? Help "
+"┌┌ Confirm ──────────────────────────────────────────────────────────────────┐─┐"
+"││Operation and target:                                                      │ │"
+"││  roll back to snapshot 1                                                  │ │"
+"││                                                                           │ │"
+"││Warnings:                                                                  │ │"
+"││  ! The system goes back to 2026-12-21 23:40:11 at the next boot. Packages │ │"
+"││    and settings changed since then are gone from the new root.            │ │"
+"││  ! Your files in /home, and /nix and /var/log, are not rolled back. The   │ │"
+"││    current root is kept as a backup for a while.                          │ │"
+"││                                                                           │ │"
+"││Privileged: runs as root through sudo, exactly this script:                │ │"
+"││  | #!/bin/sh                                                              │ │"
+"││  | set -u                                                                 │ │"
+"││  | PATH=/usr/bin:/bin                                                     │ │"
+"││  | umask 022                                                              │ │"
+"││  | cd / || exit 9                                                         │ │"
+"││  | N=00000000000000000000000000000000                                     │ │"
+"││  | fail() { echo "@@runkit $N fail $1 $2"; exit 10; }                     │ │"
+"││  | warn() { echo "@@runkit $N warn $1 $2"; }                              │ │"
+"└│Type "rollback 1" to confirm: _                                            │─┘"
+" │Enter confirm (text must match)   Esc/n cancel   Up/Down scroll            │-…"
+" └───────────────────────────────────────────────────────────────────────────┘  "
+"                                                                                "

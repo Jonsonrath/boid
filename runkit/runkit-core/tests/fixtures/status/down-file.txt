@@ -1,0 +1,10 @@
+# state: down-file
+# how: down file present at runsv start; never started
+# captured_unix: 1795506962
+# service dir: /tmp/runkit-fixtures.xNCKE2/svdir/dfile
+$ sv status /tmp/runkit-fixtures.xNCKE2/svdir/dfile
+down: /tmp/runkit-fixtures.xNCKE2/svdir/dfile: 1s
+# sv exit status: 0
+$ od -An -v -tx1 supervise/status
+ 40 00 00 00 6b 05 43 1b 25 81 2c 64 00 00 00 00
+ 00 64 00 00

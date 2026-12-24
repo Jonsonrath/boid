@@ -1,0 +1,28 @@
+---
+source: runkit-tui/src/ui.rs
+expression: out
+---
+"1 Dash 2 Services 3 Details 4 Logs 5 Config 6 Diag 7 Prefs 8 Xbps 9 Snap ? Help "
+" ┌ Confirm ───────────────────────────────────────────────────────────────────┐ "
+" │Operation and target:                                                       │ "
+" │  stop  chronyd  (System)                                                   │ "
+"›│                                                                            │ "
+" │Warnings:                                                                   │ "
+" │  ! A long warning that needs more than one line of an eighty column        │ "
+" │    terminal to show                                                        │ "
+" │                                                                            │ "
+" │Steps run as your user:                                                     │ "
+" │  1. chronyd: sv -w1 71 down1                                               │ "
+" │     /var/service/a-rather-long-service-directory-name-number1              │ "
+" │  2. chronyd: sv -w2 72 down2                                               │ "
+" │     /var/service/a-rather-long-service-directory-name-number2              │ "
+" │  3. chronyd: sv -w3 73 down3                                               │ "
+" │     /var/service/a-rather-long-service-directory-name-number3              │ "
+" │                                                                            │ "
+" │Privileged: runs as root through the escalator, exactly this script:        │ "
+" │  | set -u                                                                  │ "
+" │  | sv -w 7 kill /var/service/a-rather-long-service-directory-name-for-the-s│ "
+" │      cript-line-1 /var/service/another                                     │ "
+" │Enter/y confirm   Esc/n cancel   Up/Down scroll                             │…"
+" └────────────────────────────────────────────────────────────────────────────┘ "
+"                                                                                "

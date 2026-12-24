@@ -1,0 +1,3 @@
+#!/bin/sh
+# Never returns: runsv stays in the `finish` state.
+exec sleep 100000
