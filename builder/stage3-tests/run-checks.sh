@@ -34,8 +34,8 @@ hr "mango -p (config check)"
 cu mango -p -c /home/$U/.config/mango/config.conf; echo "mango -p rc=$?"
 hr "noctalia config validate"
 cu noctalia config validate; echo "noctalia rc=$?"
-hr "firefox policies.json + defaults/profile/user.js present"
-c python3 -m json.tool /usr/lib/firefox/distribution/policies.json >/dev/null && echo "policies.json valid JSON"; ls -la $R/usr/lib/firefox/distribution $R/usr/lib/firefox/defaults/profile
+hr "firefox policies.json + browser/defaults/preferences/boid.js present"
+c python3 -m json.tool /usr/lib/firefox/distribution/policies.json >/dev/null && echo "policies.json valid JSON"; ls -la $R/usr/lib/firefox/distribution $R/usr/lib/firefox/browser/defaults/preferences
 hr "directory modes after apply.sh (must not be rewritten to 755)"
 stat -c '%a %U:%G %n' $R/etc/sudoers.d $R/var/lib/noctalia-greeter $R/etc/sudoers.d/10-wheel $R/var/lib/noctalia-greeter/greeter.toml $R/usr/local/bin/mango-session
 hr "PAM: is an elogind session opened for greetd? (mango-session needs XDG_RUNTIME_DIR)"
