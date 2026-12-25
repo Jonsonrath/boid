@@ -1,5 +1,6 @@
 #!/bin/bash
-# user-setup.sh ROOT USER : group membership + subuid/subgid for a login user (run inside the installer, after useradd).
+# user-setup.sh ROOT USER : group membership + subuid/subgid for a login user, after useradd. The installer runs it on the target;
+#   on an installed system ROOT is / (docs/install-guide.md, "A second user").
 #   Groups: wheel (sudo) audio video input socklog kvm libvirt (Full only: skipped if the group does not exist in ROOT)
 #   Rootless podman/Distrobox: ensure /etc/subuid and /etc/subgid entries.
 set -euo pipefail

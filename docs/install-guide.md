@@ -153,6 +153,18 @@ Encrypted secrets with sops and age: [secrets.md](secrets.md).
 **Secure Boot (S-01):** [secure-boot.md](secure-boot.md), untested. **Hibernation:** off until you have tested it on your computer,
 [hardware-test-checklist.md](hardware-test-checklist.md).
 
+## A second user
+The installer makes one user. For another one, run in a copy of this repository (`anna` is the new name):
+
+```sh
+sudo useradd -m -s /usr/bin/zsh anna
+sudo passwd anna
+sudo bash config/system/user-setup.sh / anna    # groups and subordinate IDs (Podman)
+```
+The new home directory has the desktop settings the installer made (from `/etc/skel`), including your keyboard layout.
+**The script gives the new user the groups of the first one, `wheel` among them: `sudo` with their own password.** For an account without
+administrator rights run `sudo gpasswd -d anna wheel` afterwards. Log out, and choose the other user on the login screen.
+
 ## 7. If something goes wrong
 More problems and their solutions: [troubleshooting.md](troubleshooting.md). Locked out, or a start that stops in a shell: [rescue.md](rescue.md).
 

@@ -92,6 +92,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/manual-bios-test.sh <ISO>` | manual partitioning without UEFI: an MBR disk and a GPT without "BIOS boot" partition are refused with nothing written; with that partition first or last on the disk the installed system starts |
 | `test/unlock-screen-test.sh <install run> <secrets file>` | the disk unlock screen: wrong and right passphrase, snapshot and rescue entries, serial console, a broken script |
 | `test/keyboard-layouts-test.sh <install run> <secrets file>` | ten keyboard layouts: passphrase typed on the desktop layout's keys opens the disk, the unlock screen names the map, the same keys log in |
+| `test/second-user-test.sh <install run> <secrets file>` | a second user added as the install guide says: groups, subordinate IDs, home, desktop settings, login, logout and the first user after |
 | `test/secrets-test.sh` | the sops + age scripts on an installed system ([secrets.md](secrets.md)) |
 | `test/hibernate-toggle-test.sh <S-01 install run> <secrets file>` | `void-hibernate enable` and `disable`, twice with restarts: `/etc`, the boot menu, the command line and the initramfs are as before |
 | `test/keybinds-test.sh` | no key is bound twice, and every program a key starts is in Minimal or in `config/` |
