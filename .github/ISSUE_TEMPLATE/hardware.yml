@@ -1,0 +1,37 @@
+name: Hardware report
+description: How Boid runs on your computer
+labels: [hardware]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Leave out passwords, keys, Wi-Fi names, serial numbers, MAC addresses and public IP addresses, also in log
+        lines and screenshots. The full list of things to try is the
+        [hardware test checklist](https://github.com/Jonsonrath/boid/blob/main/docs/hardware-test-checklist.md); any part of it helps.
+  - type: input
+    id: model
+    attributes:
+      label: Laptop or computer model
+      description: Model, CPU and GPU. Not the serial number.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ISO or commit
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What works
+      description: For example display, touchpad, Wi-Fi, Bluetooth, audio, brightness keys, suspend.
+    validations:
+      required: true
+  - type: textarea
+    id: broken
+    attributes:
+      label: What does not work
+      description: What you saw, and `dmesg` lines if they help. Write "nothing" if all you tried works.
+    validations:
+      required: true

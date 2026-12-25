@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in Boid does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Leave out passwords, keys, Wi-Fi names, serial numbers, MAC addresses and public IP addresses, also in log
+        lines and screenshots. Report a security problem on the [Security page](https://github.com/Jonsonrath/boid/security/advisories/new), not here.
+  - type: input
+    id: version
+    attributes:
+      label: ISO or commit
+      description: File name of the ISO, or the commit you built it from.
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Setup
+      options:
+        - S-01 (Btrfs, LUKS2, Limine)
+        - S-10 (ext4, GRUB)
+        - Not installed (live system or installer)
+        - Does not matter or not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Profile
+      options:
+        - Full
+        - Minimal
+        - Not installed (live system or installer)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you did, then what you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines
+      description: Only the lines that matter. Read them before you paste them and remove private data.
+      render: text
