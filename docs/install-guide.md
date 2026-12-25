@@ -9,6 +9,8 @@ alongside this guide.
 - A USB stick of at least 4 GB (everything on it is erased). The installer takes Boid's own packages from the stick, so it stays plugged in
   during the install.
 - The computer to install on. UEFI is needed for S-01; without UEFI only S-10 can be installed.
+- At least 1 GB of memory for Minimal, and 3 GB for the "(RAM)" entry of the boot menu. Full also installs and starts with 1 GB, but then the window of
+  the Mullvad app did not open in our test; with 4 GB everything worked.
 - A network connection. All official Void packages are downloaded during the install (about 3.4 GB for Full).
 - A target disk with room for a root partition of at least 24 GiB (Full) or 12 GiB (Minimal); about 50 GB is recommended. S-01 also sets aside
   a swap file as large as your RAM (for hibernation; smaller on a small disk, then hibernation is not possible) and a 4 GiB EFI partition.
@@ -139,6 +141,8 @@ Encrypted secrets with sops and age: [secrets.md](secrets.md).
 [hardware-test-checklist.md](hardware-test-checklist.md).
 
 ## 7. If something goes wrong
+- **The right passphrase is refused, with "Not enough available memory to open a keyslot" (S-01):** the computer has less memory than the one the
+  disk was set up on. A disk set up with 4 GB did not open with 1 GB. Use a computer with as much memory as before.
 - **Network lost during the download:** after 60 seconds without data the installer offers to try again, open the network settings or stop.
 - **Power cut during a package installation:** run the same `xbps-install` command again. `xbps-query -l | grep -v ^ii` lists half-installed
   packages, `sudo xbps-install -f <package>` repairs one. On S-01 you can also roll back.

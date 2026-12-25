@@ -13,6 +13,7 @@
 # shellcheck disable=SC2016,SC2034  # the cases are code for eval; the variables are read by validation.sh
 # ci: yes
 set -u; D=$(dirname "$(readlink -f "$0")")/../installer/lib; fail=0; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+export PLAN_MEMINFO=$T/meminfo; mem() { echo "MemTotal: $1 kB" >"$PLAN_MEMINFO"; }
 INSTALLER_STATE=$T; for m in common rules plan validation; do . "$D/$m.sh"; done; LOG=$T/log; : >"$LOG"
 ui_warn() { echo "WARN $*"; }; ui_error() { echo "ERROR $*"; }
 
@@ -58,7 +59,7 @@ base() {
   MNT=$T/mnt; plan_defaults; CONFIG=S-10; rule_decode S-10
   INSTALLER_ROOT=$T/root; REPO_LOCAL=$T/repo; DISK=/dev/fake; CONFIRM_WIPE=/dev/fake; USERNAME=anna; TIMEZONE=Europe/Berlin
   UNATTENDED=1; SWAP_SIZE_GIB=8; SECRET=([USER_PASSWORD]=fake-user)
-  UEFI=1; GIB=200; TYPE=disk; LIVE=0; MOUNTED=0; BIOS_BOOT=1; PTTYPE=gpt; BUSY=; ESP_FS=vfat; MISSING=; TAKEN=; SECTOR=512
+  UEFI=1; GIB=200; TYPE=disk; LIVE=0; MOUNTED=0; BIOS_BOOT=1; PTTYPE=gpt; BUSY=; ESP_FS=vfat; MISSING=; TAKEN=; SECTOR=512; mem 900000
 }
 s01() { CONFIG=S-01; rule_decode S-01; SECRET[LUKS_PASSPHRASE]=fake-passphrase; }
 manual() { PART_MODE=manual; MANUAL_ESP=/dev/fake1; MANUAL_ROOT=/dev/fake2; MANUAL_HOME=/dev/fake3; SIZE_1=4; SIZE_2=50; }
@@ -133,6 +134,7 @@ refuse "pool too small" "too small" 's01; POOL_SIZE_GIB=31'
 accept "ESP + pool fit" 's01; GIB=100; POOL_SIZE_GIB=90'; refuse "ESP + pool too big" "exceed the disk" 's01; GIB=100; POOL_SIZE_GIB=97'
 accept "root of 50 GiB" 'ROOT_SIZE_GIB=50';              warn "root below 50 GiB" "below the ~50 GiB" 'ROOT_SIZE_GIB=24'
 refuse "root below the minimum" "minimum 24" 'ROOT_SIZE_GIB=23'
+accept "memory of 1 GB" "mem 960000";                      warn "less than 1 GB of memory" "683 MiB of memory" "mem 700000"
 accept "no warning for S-01 below 50 GiB" 's01; ROOT_SIZE_GIB=24'
 accept "5 GiB left for /home" 'GIB=59';                  refuse "no room for /home" "no room for /home" 'GIB=58'
 
