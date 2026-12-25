@@ -7,6 +7,8 @@ good() { local o; o=$("$@"); [ -z "$o" ] && echo "PASS accepted: $*" || { echo "
 MANUAL_EXTRA="/data=/dev/x4:ext4;"
 for u in "" Bob 1a "a b" audio docker socklog root -x _x "a:b" "$(printf 'a%.0s' $(seq 40))"; do bad check_username "$u"; done; good check_username kid7; good check_username a-b_c
 for h in "" Boid "a b" -a a- a_b; do bad check_hostname "$h"; done; good check_hostname boid-2
+for s in abcd1234 "        " " edge " "a\"b'c\\d\$e#f" "äöüÄÖÜß§" "$(printf 'a%.0s' $(seq 511))"; do good check_secret "$s"; done
+for s in "$(printf 'a%.0s' $(seq 512))" "$(printf 'ä%.0s' $(seq 256))" "pass🐦word" "price€" "a$(printf '\t')b"; do bad check_secret "$s"; done
 bad check_fullname "a:b"; good check_fullname ""; good check_fullname "Jörg M"
 for m in "" data / /home /boot/x /etc /data "/a b" /a/../b /nix/x; do bad check_mountpoint "$m"; done; good check_mountpoint /srv; good check_mountpoint /home/games
 plan_defaults; SWAP_SIZE_GIB=8

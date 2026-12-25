@@ -111,16 +111,18 @@ ui_input_valid() {
 # ui_password "Label"  (never echoed)
 ui_password() {
   local v
-  if ui_gum; then v=$(ui_ask gum input --password --header "$1") || exit 130
+  # gum cuts off after 400 characters without a word; no limit here, ui_secret refuses what is too long
+  if ui_gum; then v=$(ui_ask gum input --password --char-limit 0 --header "$1") || exit 130
   else { set +x; } 2>/dev/null; IFS= read -r -s -p "$1: " v </dev/tty >&2 || exit 130; echo >&2; fi
   printf '%s' "$v"
 }
 # ui_secret "Label" "Repeat label" MINLEN : asked twice until both are the same and long enough
 ui_secret() {
-  local a b
+  local a b m
   while :; do
     a=$(ui_password "$1") || exit 130
     [ "${#a}" -ge "$3" ] || { if [ "$3" = 1 ]; then ui_warn "it must not be empty"; else ui_warn "too short: at least $3 characters"; fi; continue; }
+    m=$(check_secret "$a"); [ -z "$m" ] || { ui_warn "$m"; continue; }
     b=$(ui_password "$2") || exit 130
     [ "$a" = "$b" ] && break; ui_warn "they differ; once more"
   done
