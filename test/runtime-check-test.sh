@@ -19,7 +19,7 @@ case $(basename "$INST") in *s01*|*S-01*) CFG=S-01;; *) CFG=S-10;; esac
 case $(basename "$INST") in *min*) PROF=minimal;; *) PROF=full;; esac
 vm_boot runtime-check; vm_greeter_login
 vm_root breaks 3000 break-check.sh $CFG $PROF ${CASES:-} >/dev/null
-vm_stop   # not vm_off: the last cases leave a system with packages removed, and the layer is thrown away
+vm_stop   # the layer is thrown away, and after the last cases the system is not whole: no clean power off
 
 R=$OUT/result.txt; : > "$R"
 note() { echo "$*" | tee -a "$R"; }
