@@ -15,6 +15,8 @@
 #  --vars FILE  start from a COPY of this OVMF VARS file (e.g. the VARS of the install run) instead of a blank one: tests the NVRAM entries
 #  --disk2 RAW  a second virtio disk (serial "other"), written to directly, so a test can compare it afterwards
 #  --disk2-first  put it before the target disk on the bus: it becomes vda, the target vdb
+#  --stick FILE  (may be repeated) a USB stick to plug in later, in a throwaway layer of FILE: adds a USB controller and the block
+#         node stick1, stick2 ...; plug with QMP device_add usb-storage,bus=sticks.0,drive=stick1,removable=true
 #  --extra-disk RAW  attach a RAW image through a throwaway qcow2 overlay as a second virtio disk (xbps cache accelerator for the installer)
 #  serial console: unix socket $RUN/serial.sock (logged to serial.log), drive it with builder/serial_drive.py
 #  env VGA_OPTS="xres=1920,yres=1080"  sets the virtio-vga mode (hardware-agnostic monitor tests)
@@ -31,12 +33,12 @@
 # Exit 0 = success pattern seen before timeout.
 set -euo pipefail
 . "$(dirname "$0")/../builder/lib.sh"
-ISO= ; DISKIMG= ; NAME=run; TIMEOUT=300; EXPECT= ; OCR= ; HOLD=0; LASTTYPED=0; LUKS= ; LAYOUT=us ; LUKSRE='passphrase' ; TYPED=0; RAM=4G ; CPUS=4 ; DSIZE=20G; SSHP=2223; LOCKN=test-vm; SEED=; VARS=; CACHEIMG=; DISK2=; RTC=; FIRST=0; GPU=virtio-vga; USB=0; BIOS=0; BUS=virtio
+ISO= ; DISKIMG= ; NAME=run; TIMEOUT=300; EXPECT= ; OCR= ; HOLD=0; LASTTYPED=0; LUKS= ; LAYOUT=us ; LUKSRE='passphrase' ; TYPED=0; RAM=4G ; CPUS=4 ; DSIZE=20G; SSHP=2223; LOCKN=test-vm; SEED=; VARS=; CACHEIMG=; DISK2=; RTC=; FIRST=0; GPU=virtio-vga; USB=0; BIOS=0; BUS=virtio; STICKS=()
 while [ $# -gt 0 ]; do case $1 in
   --iso) ISO=$(realpath "$2"); shift 2;; --disk) DISKIMG=$(realpath "$2"); shift 2;;
   --name) NAME=$2; shift 2;; --timeout) TIMEOUT=$2; shift 2;; --expect) EXPECT=$2; shift 2;; --ocr) OCR=$2; shift 2;;
   --luks-secret) LUKS=$2; shift 2;; --layout) LAYOUT=$2; shift 2;; --luks-wait) LUKSRE=$2; shift 2;; --hold) HOLD=$2; shift 2;;
-  --ram) RAM=$2; shift 2;; --cpus) CPUS=$2; shift 2;; --disk-size) DSIZE=$2; shift 2;; --ssh-port) SSHP=$2; shift 2;; --lock) LOCKN=$2; shift 2;; --seed) SEED=$(realpath "$2"); shift 2;; --vars) VARS=$(realpath "$2"); shift 2;; --extra-disk) CACHEIMG=$(realpath "$2"); shift 2;; --usb) USB=1; shift;; --disk2) DISK2=$(realpath "$2"); shift 2;; --disk2-first) FIRST=1; shift;; --bios) BIOS=1; shift;; --disk-bus) BUS=$2; shift 2;; --rtc) RTC=$2; shift 2;;
+  --ram) RAM=$2; shift 2;; --cpus) CPUS=$2; shift 2;; --disk-size) DSIZE=$2; shift 2;; --ssh-port) SSHP=$2; shift 2;; --lock) LOCKN=$2; shift 2;; --seed) SEED=$(realpath "$2"); shift 2;; --vars) VARS=$(realpath "$2"); shift 2;; --extra-disk) CACHEIMG=$(realpath "$2"); shift 2;; --usb) USB=1; shift;; --stick) STICKS+=("$(realpath "$2")"); shift 2;; --disk2) DISK2=$(realpath "$2"); shift 2;; --disk2-first) FIRST=1; shift;; --bios) BIOS=1; shift;; --disk-bus) BUS=$2; shift 2;; --rtc) RTC=$2; shift 2;;
   *) die "unknown arg $1";; esac; done
 { [ -n "$ISO" ] || [ -n "$DISKIMG" ]; } || die "need --iso or --disk"
 case $BUS in virtio) TDEV=virtio-blk-pci,serial=target;; nvme) TDEV=nvme,serial=target;; sata) TDEV=ide-hd,serial=target,bus=ide.2;;
@@ -79,6 +81,9 @@ else
 fi
 [ "$FIRST" = 1 ] || Q+=("${D2[@]}")
 [ -z "$RTC" ] || Q+=(-rtc base="$RTC")
+[ ${#STICKS[@]} = 0 ] || Q+=(-device qemu-xhci,id=sticks)
+n=0; for f in "${STICKS[@]}"; do n=$((n+1)); qemu-img create -q -f qcow2 -b "$f" -F "$(qemu_fmt "$f")" "$RUN/stick$n.qcow2"
+  Q+=(-blockdev "driver=qcow2,node-name=stick$n,file.driver=file,file.filename=$RUN/stick$n.qcow2"); done
 [ -n "$SEED" ] && Q+=(-drive file="$SEED",media=cdrom,readonly=on,if=none,id=cd1 -device ide-cd,drive=cd1,bus=ide.1)
 [ -n "$CACHEIMG" ] && { qemu-img create -q -f qcow2 -b "$CACHEIMG" -F raw "$RUN/xcache-overlay.qcow2"; Q+=(-drive file="$RUN/xcache-overlay.qcow2",format=qcow2,if=none,id=xc0 -device virtio-blk-pci,drive=xc0,serial=xcache); }
 printf '%q ' "${Q[@]}" > "$RUN/cmdline.txt"
