@@ -46,7 +46,7 @@ lsblk() {
     *TYPE*) echo "$TYPE";;
   esac
 }
-blockdev() { local v="SIZE_${2#/dev/fake}"; echo $(( ${!v:-100} * 1073741824 )); }
+blockdev() { [ "$1" != --getss ] || { echo "$SECTOR"; return; }; local v="SIZE_${2#/dev/fake}"; echo $(( ${!v:-100} * 1073741824 )); }
 findmnt() { builtin [ "${!#}" = "$BUSY" ]; }
 blkid() { echo "$ESP_FS"; }
 
@@ -58,7 +58,7 @@ base() {
   MNT=$T/mnt; plan_defaults; CONFIG=S-10; rule_decode S-10
   INSTALLER_ROOT=$T/root; REPO_LOCAL=$T/repo; DISK=/dev/fake; CONFIRM_WIPE=/dev/fake; USERNAME=anna; TIMEZONE=Europe/Berlin
   UNATTENDED=1; SWAP_SIZE_GIB=8; SECRET=([USER_PASSWORD]=fake-user)
-  UEFI=1; GIB=200; TYPE=disk; LIVE=0; MOUNTED=0; BIOS_BOOT=1; PTTYPE=gpt; BUSY=; ESP_FS=vfat; MISSING=; TAKEN=
+  UEFI=1; GIB=200; TYPE=disk; LIVE=0; MOUNTED=0; BIOS_BOOT=1; PTTYPE=gpt; BUSY=; ESP_FS=vfat; MISSING=; TAKEN=; SECTOR=512
 }
 s01() { CONFIG=S-01; rule_decode S-01; SECRET[LUKS_PASSPHRASE]=fake-passphrase; }
 manual() { PART_MODE=manual; MANUAL_ESP=/dev/fake1; MANUAL_ROOT=/dev/fake2; MANUAL_HOME=/dev/fake3; SIZE_1=4; SIZE_2=50; }
@@ -78,6 +78,10 @@ said() {
 
 accept "the unchanged plan, S-10" ''
 accept "the unchanged plan, S-01" s01
+
+# --- sectors of 4096 bytes: only with UEFI
+accept "4096-byte sectors with UEFI, S-10" 'SECTOR=4096';  accept "4096-byte sectors with UEFI, S-01" 's01; SECTOR=4096'
+accept "512-byte sectors without UEFI" 'UEFI=0';           refuse "4096-byte sectors without UEFI" "sectors of 4096 bytes" 'UEFI=0; SECTOR=4096'
 
 # --- answers
 accept "profile minimal" 'PROFILE=minimal';             refuse "profile" "profile must be" 'PROFILE=huge'

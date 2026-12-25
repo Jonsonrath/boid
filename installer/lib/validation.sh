@@ -95,6 +95,8 @@ validate_plan() {
     [ "$(lsblk -dno TYPE "$DISK" 2>/dev/null)" = disk ] || verr "$DISK is not a whole disk"
     disk_is_live "$DISK" && verr "$DISK holds the running live system / installer medium: refusing"
     disk_has_mounts "$DISK" && verr "$DISK (or one of its partitions) is mounted: refusing to touch it"
+    # a BIOS reads 512-byte sectors only: GRUB would install without an error, and the disk would not start
+    efi_mode || [ "$(blockdev --getss "$DISK")" = 512 ] || verr "$DISK has sectors of 4096 bytes: without UEFI this computer cannot start from it; choose another disk, or restart the installer in UEFI mode"
     local gib; gib=$(disk_size_gib "$DISK")
     if [ "$PART_MODE" = auto ]; then
       validate_sizes "$gib" "$rmin"
