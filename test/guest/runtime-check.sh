@@ -130,6 +130,11 @@ EOS
   fi
   if [ -d /sys/firmware/efi ]; then chk efi-boot-entry sh -c "efibootmgr | head -4"; else res efi-boot-entry SKIP "booted in BIOS mode"; fi
   chk session-elogind-seat loginctl list-sessions
+  # the programs of docs/network-listeners.md and no other: protocol, address:port, program
+  known='udp (127\.0\.0\.1|\[::1\]):323 chronyd'; [ $FULLONLY = 0 ] || known+='|(udp|tcp) 192\.168\.122\.1:53 dnsmasq|udp 0\.0\.0\.0%virbr0:67 dnsmasq|tcp 127\.0\.0\.1:[0-9]+ runkit-gui'
+  o=$(ss -H -tulpn | awk '{p="?"; if (match($0, /users:\(\("[^"]+/)) p=substr($0, RSTART+9, RLENGTH-9); print $1, $5, p}' | sort -u)
+  new=$(grep -vxE "$known" <<<"$o" | paste -sd';')
+  if [ -z "$o" ]; then res no-new-listeners FAIL "ss shows nothing at all, not even chronyd"; elif [ -n "$new" ]; then res no-new-listeners FAIL "$new"; else res no-new-listeners PASS "$(paste -sd';' <<<"$o")"; fi
   res SUMMARY INFO "$N checks, $NF failed"; echo "CHK_SUMMARY|sys|$N|$NF"
 fi
 
