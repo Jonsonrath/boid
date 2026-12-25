@@ -106,6 +106,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/disk-kinds-test.sh <ISO> [nvme] [sata] [usb] [sd]` | S-01 and S-10 Minimal install and start with the target disk on NVMe, SATA, USB or an SD card (`--disk-bus` of `run-iso.sh` and `live-install.sh`) |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
 | `test/wrong-clock-test.sh <ISO>` | a clock at 2000 or 2098: `chronyd` sets it, and the installer sets it or names it as the cause (needs the Internet) |
+| `test/locales-test.sh <ISO> [locale...]` | S-10 installations in other languages: pictures of the login screen and the desktop, and checks of our tools |
 | `test/net-loss-test.sh <ISO> [a] [b]` | the network goes away or the mirror is very slow during an interactive installation: it finishes or stops cleanly |
 | `test/runkit-shots.sh`, `test/boid-init-test.sh` | `runkit` and `boid` on an installed disk (need those packages) |
 | `test/iso-licences.sh <ISO>` | every package of a finished ISO with its licence, against `test/licences-allowed.txt` (needs podman or docker) |
