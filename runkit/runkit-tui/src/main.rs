@@ -2,6 +2,7 @@
 
 mod app;
 mod cli;
+mod hangup;
 mod privileged;
 mod ui;
 mod xbps;
@@ -219,10 +220,13 @@ fn run(args: Args) -> Result<()> {
     for sig in [SIGTERM, SIGHUP] {
         flag::register(sig, Arc::clone(&stop)).context("cannot install signal handlers")?;
     }
+    hangup::watch(Arc::clone(&stop)).context("cannot watch the terminal")?;
 
     // `init` installs a panic hook that restores the terminal before the message is printed.
     let mut terminal = ratatui::init();
     let result = event_loop(&mut terminal, &mut app, &engine.rx, runner.as_ref(), &stop);
+    // Before anything writes to it again: the loop can end before the watcher has seen it.
+    hangup::detach_if_hung_up();
     ratatui::restore();
     App::shutdown(engine);
     result

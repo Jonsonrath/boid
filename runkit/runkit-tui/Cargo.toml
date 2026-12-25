@@ -13,7 +13,7 @@ path = "src/main.rs"
 
 [dependencies]
 runkit-core = { path = "../runkit-core" }
-rustix.workspace = true
+rustix = { workspace = true, features = ["stdio"] }
 serde_json.workspace = true
 ratatui = "0.30.2"
 anyhow = "1.0"
