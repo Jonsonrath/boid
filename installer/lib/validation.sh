@@ -73,9 +73,10 @@ validate_manual() { # validate_manual ROOT_MIN_GIB : the assigned partitions of 
 
 validate_plan() {
   VAL_ERRORS=(); VAL_WARNS=()
-  local m rmin_var="ROOT_MIN_GIB_$PROFILE" rmin
-  [[ $PROFILE =~ ^(minimal|full)$ ]] || verr "profile must be minimal or full (got '$PROFILE')"
-  rmin=${!rmin_var:-24}
+  local m rmin_var rmin=24
+  # ${!rmin_var} only for a checked PROFILE: an indirect expansion runs a command hidden in a subscript
+  if [[ $PROFILE =~ ^(minimal|full)$ ]]; then rmin_var="ROOT_MIN_GIB_$PROFILE"; rmin=${!rmin_var}
+  else verr "profile must be minimal or full (got '$PROFILE')"; fi
   # --- rule table: only offered combinations
   if rule_decode "$CONFIG"; then
     [ "$(rule_encode "$FS" "$ENC" "$BOOTLOADER")" = "$CONFIG" ] || verr "filesystem/encryption/bootloader combination is not in the rule table"
@@ -86,7 +87,7 @@ validate_plan() {
     elif ! grep -qx "$CONFIG" <<<"$(rule_offered)"; then verr "$CONFIG needs UEFI and this computer was not started in UEFI mode: choose S-10, or restart the installer in UEFI mode"; fi
   fi
   # --- disk
-  if [ -z "$DISK" ]; then verr "no target disk selected"
+  if [ -z "$DISK" ]; then verr "no target disk selected (DISK)"
   elif [ ! -b "$DISK" ]; then verr "$DISK is not a block device"
   else
     [ "$(lsblk -dno TYPE "$DISK" 2>/dev/null)" = disk ] || verr "$DISK is not a whole disk"
@@ -102,7 +103,7 @@ validate_plan() {
   fi
   # --- identity
   m=$(check_hostname "$HOSTNAME"); [ -z "$m" ] || verr "$m"
-  m=$(check_username "$USERNAME"); [ -z "$m" ] || verr "$m"
+  m=$(check_username "$USERNAME"); [ -z "$m" ] || verr "$m (USERNAME)"
   m=$(check_fullname "$FULLNAME"); [ -z "$m" ] || verr "$m"
   [[ $ROOT_LOGIN =~ ^(locked|password)$ ]] || verr "ROOT_LOGIN must be locked or password"
   [ -e "/usr/share/zoneinfo/$TIMEZONE" ] || verr "timezone '$TIMEZONE' not found in /usr/share/zoneinfo"

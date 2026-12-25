@@ -17,17 +17,32 @@ plan_defaults() {
   REPO_OFFICIAL=https://repo-default.voidlinux.org/current; XBPS_CACHE=; HIBERNATE=off; ALLOW_BIOS=0; MANIFEST_FILES=
 }
 
-# answers_load FILE: KEY=value lines, '#' comments; values may be quoted; only whitelisted keys; no shell evaluation.
+# answers_load FILE: KEY=value lines, '#' comments (also behind a value); values may be quoted; only whitelisted keys; no shell
+# evaluation. A key given twice: the last one wins (test/install-in-builder.sh appends its overrides).
 answers_load() {
-  local f=$1 line k v n=0
+  local f=$1 line k v n=0 quoted='^("[^"]*"|'\''[^'\'']*'\'')[[:space:]]*(#.*)?$'
   [ -r "$f" ] || die "answers file not readable: $f"
   while IFS= read -r line || [ -n "$line" ]; do
     n=$((n+1)); line=${line%$'\r'}
     case $line in ''|'#'*) continue;; esac
     k=${line%%=*}; v=${line#*=}
-    [ "$k" != "$line" ] || die "answers:$n: expected KEY=value"
-    case " $PLAN_KEYS " in *" $k "*) ;; *) die "answers:$n: unknown key '$k' (secrets belong in --secrets, not here)";; esac
+    if [ "$k" = "$line" ]; then   # only a known key name is repeated: anything else could be a pasted password
+      k=${line%%[[:space:]:]*}
+      case $k in ''|*[!A-Z_]*) ;; *) case " $PLAN_KEYS " in *" $k "*) die "answers:$n: expected $k=value";; esac;; esac
+      die "answers:$n: expected KEY=value"
+    fi
+    # one word only: 'PROFILE CONFIG' is a piece of the key list, but not a key
+    case $k in ''|*[!A-Z_]*) k=;; esac
+    [ -n "$k" ] && case " $PLAN_KEYS " in *" $k "*) true;; *) false;; esac \
+      || die "answers:$n: unknown key '${line%%=*}' (secrets belong in --secrets, not here)"
+    if [[ $v =~ $quoted ]]; then v=${BASH_REMATCH[1]}
+    else v=${v%%[[:space:]]#*}; v=${v%"${v##*[![:space:]]}"}; fi
     case $v in \"*\") v=${v#\"}; v=${v%\"};; \'*\') v=${v#\'}; v=${v%\'};; esac
+    # sizes are used in $(( )), where bash runs a command hidden in a value such as a[$(cmd)]
+    case $k in
+      SWAP_SIZE_GIB) [ "$v" = auto ] || [ -z "$(check_gib "$v")" ] || die "answers:$n: $k must be auto or a whole number of GiB";;
+      *_SIZE_GIB) [ -z "$(check_gib "$v")" ] || die "answers:$n: $k must be a whole number of GiB";;
+    esac
     printf -v "$k" '%s' "$v"
   done < "$f"
   rule_decode "$CONFIG" || die "answers: CONFIG='$CONFIG' is not an offered configuration ($(rule_ids | tr '\n' ' '))"
