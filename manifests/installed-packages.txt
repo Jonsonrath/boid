@@ -22,6 +22,7 @@ btop
 btrfs-progs
 buildah
 cargo
+catatonit
 cava
 ccache
 chromium
