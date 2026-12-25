@@ -13,6 +13,7 @@ A test that needs no virtual machine, no root and no network gets the line `# ci
 | `test/boot-sync-test.sh` | the boot menu writer and `void-rollback` on made-up folders, in a container (needs podman) |
 | `test/void-space-test.sh` | the levels of `void-space`, and what its clean-up deletes and keeps |
 | `test/xkb-list-test.sh` | the list of desktop keyboard layouts is read from the installed system |
+| `test/check-updates-test.sh` | `builder/check-updates.sh`: which upstream version counts as newer |
 | `test/netcopy-test.sh` | copying the live system's network profiles to the installed system |
 | `test/live-medium-test.sh` | the medium the live system runs from is never offered as target disk |
 | `test/netwizard-test.sh` | the Wi-Fi step, against a stand-in `nmcli` |
