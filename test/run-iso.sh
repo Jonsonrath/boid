@@ -16,6 +16,7 @@
 #  --extra-disk RAW  attach a RAW image through a throwaway qcow2 overlay as a second virtio disk (xbps cache accelerator for the installer)
 #  serial console: unix socket $RUN/serial.sock (logged to serial.log), drive it with builder/serial_drive.py
 #  env VGA_OPTS="xres=1920,yres=1080"  sets the virtio-vga mode (hardware-agnostic monitor tests)
+#  env DISK_OPTS="logical_block_size=4096,physical_block_size=4096"  properties of the target disk: a drive with 4096-byte sectors
 #  --bios  no OVMF: QEMU's default firmware SeaBIOS (legacy BIOS boot); --vars is ignored
 #  --usb  present the ISO as a USB mass-storage stick (xhci) instead of a CD-ROM (the way it is used on real hardware)
 #  --ocr     success when REGEX appears in tesseract OCR of a screendump (works for the stock ISO)
@@ -53,10 +54,10 @@ if [ -n "$ISO" ]; then
   qemu-img create -q -f qcow2 "$RUN/disk.qcow2" "$DSIZE"
   if [ "$USB" = 1 ]; then Q+=(-device qemu-xhci -drive file="$ISO",format=raw,readonly=on,if=none,id=cd0 -device usb-storage,drive=cd0,bootindex=1)
   else Q+=(-drive file="$ISO",media=cdrom,readonly=on,if=none,id=cd0 -device ide-cd,drive=cd0,bootindex=1); fi
-  Q+=(-drive file="$RUN/disk.qcow2",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=target)
+  Q+=(-drive file="$RUN/disk.qcow2",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=target"${DISK_OPTS:+,$DISK_OPTS}")
 else
   qemu-img create -q -f qcow2 -b "$DISKIMG" -F qcow2 "$RUN/overlay.qcow2"
-  Q+=(-drive file="$RUN/overlay.qcow2",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=target"$BI")
+  Q+=(-drive file="$RUN/overlay.qcow2",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=target"${DISK_OPTS:+,$DISK_OPTS}$BI")
 fi
 [ -n "$SEED" ] && Q+=(-drive file="$SEED",media=cdrom,readonly=on,if=none,id=cd1 -device ide-cd,drive=cd1,bus=ide.1)
 [ -n "$CACHEIMG" ] && { qemu-img create -q -f qcow2 -b "$CACHEIMG" -F raw "$RUN/xcache-overlay.qcow2"; Q+=(-drive file="$RUN/xcache-overlay.qcow2",format=qcow2,if=none,id=xc0 -device virtio-blk-pci,drive=xc0,serial=xcache); }

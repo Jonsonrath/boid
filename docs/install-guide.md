@@ -54,6 +54,7 @@ Only S-10 (ext4 + GRUB, **no encryption**) can be installed; the installer says 
 - The target disk gets a GPT layout. Automatic partitioning adds the 1 MiB "BIOS boot" partition GRUB needs; with manual partitioning create
   it yourself, next to EFI, root and home (manual partitioning without UEFI is untested).
 - A disk installed on a UEFI computer may not start on a picky old BIOS. Install on the computer that will use the disk.
+- A disk with logical sectors of 4096 bytes cannot be used: a BIOS cannot start from it, and the installer refuses it. With UEFI such disks work.
 
 ## 3. Start the live system
 The boot menu has a default entry and a "(RAM)" entry that copies the system to RAM (keep the stick plugged in anyway: the packages are still
