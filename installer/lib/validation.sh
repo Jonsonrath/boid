@@ -7,12 +7,14 @@ vwarn() { VAL_WARNS+=("$*"); }
 ROOT_MIN_GIB_full=24; ROOT_MIN_GIB_minimal=12     # Full measured 17 GB incl. a 3.4 GB cache; the rest is headroom
 
 # check_* VALUE : print what is wrong with one answer (nothing = fine). Used at the question itself and again by validate_plan.
-check_hostname() { [[ $1 =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || echo "hostname '$1' is invalid (lowercase letters, digits, '-')"; }
+# LC_ALL=C: under en_US.UTF-8 the ranges [a-z] and [0-9] also match 'ë' or '²', which useradd refuses after the disk is erased
+check_hostname() { local LC_ALL=C; [[ $1 =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || echo "hostname '$1' is invalid (lowercase letters, digits, '-'; at most 63, no '-' at either end)"; }
 # names that packages of the target bring along (the live system has only the base ones): useradd would fail after the disk is erased
 RESERVED_NAMES="root nobody nogroup daemon bin sys wheel users docker libvirt qemu podman greetd polkitd dbus rtkit avahi chrony colord cups lpadmin nixbld bluetooth pulse pipewire sshd openvpn dnsmasq socklog"
 check_username() {
+  local LC_ALL=C
   [ -n "$1" ] || { echo "a username is needed"; return; }
-  [[ $1 =~ ^[a-z][a-z0-9_-]{0,30}$ ]] || { echo "username '$1' is invalid (starts with a lowercase letter; then lowercase letters, digits, '-', '_')"; return; }
+  [[ $1 =~ ^[a-z][a-z0-9_-]{0,30}$ ]] || { echo "username '$1' is invalid (starts with a lowercase letter; then lowercase letters, digits, '-', '_'; at most 31)"; return; }
   case " $RESERVED_NAMES " in *" $1 "*) echo "username '$1' is used by the system"; return;; esac
   if getent passwd "$1" >/dev/null || getent group "$1" >/dev/null; then echo "username '$1' is used by the system"; fi
 }
@@ -22,7 +24,7 @@ check_mountpoint() {
   case $1/ in /home/|/boot/*|/etc/*|/usr/*|/var/*|/bin/*|/sbin/*|/lib/*|/lib64/*|/dev/*|/proc/*|/sys/*|/run/*|/tmp/*|/root/*|/nix/*) echo "mount point '$1' belongs to the system"; return;; esac
   case ";$MANUAL_EXTRA" in *";$1="*) echo "mount point '$1' is used twice";; esac
 }
-check_gib() { [[ $1 =~ ^(0|[1-9][0-9]{0,4})$ ]] || echo "'$1' is not a whole number of GiB"; }   # no leading 0: bash reads it as octal
+check_gib() { local LC_ALL=C; [[ $1 =~ ^(0|[1-9][0-9]{0,4})$ ]] || echo "'$1' is not a whole number of GiB"; }   # no leading 0: bash reads it as octal
 validate_sizes() { # validate_sizes DISK_GIB ROOT_MIN_GIB : the automatic layout fits
   local gib=$1 rmin=$2 sw pool home
   [[ $ESP_SIZE_GIB =~ ^[0-9]+$ ]] && [ "$ESP_SIZE_GIB" -ge 1 ] || verr "ESP size must be >= 1 GiB"
