@@ -146,7 +146,7 @@ Encrypted secrets with sops and age: [secrets.md](secrets.md).
 [hardware-test-checklist.md](hardware-test-checklist.md).
 
 ## 7. If something goes wrong
-More problems and their solutions: [troubleshooting.md](troubleshooting.md).
+More problems and their solutions: [troubleshooting.md](troubleshooting.md). Locked out, or a start that stops in a shell: [rescue.md](rescue.md).
 
 - **The right passphrase is refused, with "Not enough available memory to open a keyslot" (S-01):** the computer has less memory than the one the
   disk was set up on. A disk set up with 4 GB did not open with 1 GB. Use a computer with as much memory as before.

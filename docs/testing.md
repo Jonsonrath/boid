@@ -81,6 +81,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | Command | What it checks |
 |---|---|
 | `test/limine-update-test.sh` | an update of Limine reaches the EFI partition and the system still boots |
+| `test/rescue-test.sh <S-01 or S-10 install run> <secrets file>` | getting back in with a locked root account: rescue entry, rd.break, single-user mode, a wrong line in fstab, a forgotten password ([rescue.md](rescue.md)) |
 | `test/rollback-from-snapshot-test.sh <S-01 install run> <secrets file>` | the normal system is damaged, a snapshot entry is booted, `void-rollback` there repairs it and the runtime checks pass |
 | `test/stop-restart-test.sh <ISO> [S-01] [S-10]` | Ctrl-C twice at every stage of the interactive installer: nothing stays mounted or open, and the second run finishes |
 | `test/tty1-menu-test.sh <ISO>` | the menu around the installer on tty1: every entry, the installer killed from tty2, Ctrl-C, Esc, Ctrl-D, `void-iso.shell`; the menu or a shell is always there |
