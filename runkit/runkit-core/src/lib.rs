@@ -10,6 +10,8 @@ pub mod discovery;
 pub mod engine;
 pub mod exec;
 pub mod files;
+#[cfg(all(test, feature = "testkit"))]
+mod fuzz;
 pub mod helper;
 pub mod logs;
 pub mod model;
@@ -18,6 +20,8 @@ pub mod ops;
 pub mod outdated;
 pub mod paths;
 mod procstate;
+#[cfg(feature = "testkit")]
+pub mod random;
 pub mod snapshots;
 pub mod status;
 mod syslog;

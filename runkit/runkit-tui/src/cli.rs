@@ -301,12 +301,27 @@ fn to_json(
             })
         })
         .collect();
-    let mut text = format!(
+    let mut text = escape_controls(format!(
         "{:#}",
         json!({"version": 1, "processes_hidden": snap.procs_hidden, "services": services})
-    );
+    ));
     text.push('\n');
     text
+}
+
+/// JSON escapes only the controls below space: DEL and the C1 range of a file name would reach
+/// the terminal. Written as `\u00XX` they keep their value; the line breaks are the layout's own.
+fn escape_controls(json: String) -> String {
+    if !json.chars().any(|c| c.is_control() && c != '\n') {
+        return json;
+    }
+    json.chars()
+        .map(|c| match c {
+            '\n' => c.to_string(),
+            c if c.is_control() => format!("\\u{:04x}", u32::from(c)),
+            c => c.to_string(),
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -358,6 +373,21 @@ mod tests {
         for s in bad {
             assert!(s["restart_needed"] == true || !s["problems"].as_array().unwrap().is_empty());
         }
+    }
+
+    #[test]
+    fn json_output_has_no_raw_control_characters() {
+        let mut snap = snapshot();
+        let name = "a\u{1b}b\u{7f}c\u{9b}d\ne";
+        snap.services[0].id.name = name.into();
+        snap.services[0].infra = false;
+        let text = to_json(&snap, &[], snap.taken_at, |_| true);
+        assert!(
+            !text.chars().any(|c| c.is_control() && c != '\n'),
+            "{text:?}"
+        );
+        let back: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(back["services"][0]["name"], name);
     }
 
     #[test]

@@ -12,6 +12,20 @@ The unit tests use fixture trees and a fake command runner; they never touch the
 
 `tests/void/run.sh` runs throwaway containers of Void's official images: user services, system services through passwordless `sudo` under dash and busybox sh, the status reading without root, the system log, and `runkit-helper` run directly as root. The golden `supervise/status` files in `runkit-core/tests/fixtures/status/` were recorded with `tools/capture-fixtures.sh`.
 
+## Random input for the parsers
+
+runkit reads files that other programs write. `runkit-core/src/fuzz.rs` (supervise status, the status script's output, run scripts, service and system logs, templates, the config, `/proc`, output of `xbps-query` and snapper) and two tests of the GUI (`prefs.rs`, `views/fmt.rs`) feed these parsers with random data ([proptest](https://docs.rs/proptest), a development dependency). Nothing may panic, and text made for the screen may hold no control characters.
+
+`cargo test` runs the same seeded cases every time, in a few seconds. To search longer, give a time per target in seconds; each target then goes on with new cases:
+
+```sh
+RUNKIT_FUZZ_SECS=3600 RUSTFLAGS="-C overflow-checks=on -C debug-assertions=on" \
+  cargo test --release -p runkit-core --all-features --lib fuzz:: -- --nocapture --test-threads=4
+RUNKIT_FUZZ_SECS=3600 cargo test -p runkit-gui random -- --nocapture
+```
+
+A failure prints the smallest input that causes it. Turn it into a small unit test next to the parser, then fix the parser.
+
 ## What was tried on installed systems
 
 By hand or with scripts, on Void Linux with runit, elogind and MangoWC in virtual machines:

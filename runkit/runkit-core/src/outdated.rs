@@ -138,6 +138,12 @@ pub(crate) fn status_text(paths: &Paths, pid: u32) -> Option<String> {
     Some(String::from_utf8_lossy(&b).into_owned())
 }
 
+/// Unix seconds at which a process of age `ticks` started. Saturates: a broken `/proc` file must
+/// not overflow.
+pub(crate) fn start_secs(boot: i64, ticks: i64) -> i64 {
+    boot.saturating_add(ticks / USER_HZ)
+}
+
 /// When the kernel started, in Unix seconds.
 pub(crate) fn boot_time(paths: &Paths) -> Option<i64> {
     let b = read_bounded(&paths.proc().join("stat"), 4 << 20).ok()?;
@@ -162,7 +168,7 @@ pub fn outdated(paths: &Paths) -> Vec<Outdated> {
     let procs = processes(paths);
     let mut out: Vec<Outdated> = supervised(&procs)
         .filter_map(|(service, pid, p)| {
-            let started = boot + p.ticks / USER_HZ;
+            let started = start_secs(boot, p.ticks);
             let program = programs(p)
                 .into_iter()
                 .find(|f| replaced(paths, f, p, started))?;
@@ -180,7 +186,7 @@ pub fn outdated(paths: &Paths) -> Vec<Outdated> {
 fn replaced(paths: &Paths, file: &str, p: &Proc, started: i64) -> bool {
     match fs::metadata(paths.at(file)) {
         // one second of slack: start times are rounded down
-        Ok(m) => m.is_file() && m.ctime() > started + 1,
+        Ok(m) => m.is_file() && m.ctime() > started.saturating_add(1),
         // A missing file counts only when the process named it itself; comm is a guess.
         Err(e) => e.kind() == std::io::ErrorKind::NotFound && p.args.iter().any(|a| a == file),
     }
@@ -273,6 +279,18 @@ mod tests {
         ]
         .map(|(s, p, f)| (s.to_owned(), p, f.to_owned()));
         assert_eq!(got, want);
+    }
+
+    #[test]
+    fn absurd_times_in_proc_do_not_overflow() {
+        let d = tempfile::tempdir().unwrap();
+        let paths = Paths::with_env(d.path(), Some("/home/user"), None, None);
+        let proc = d.path().join("proc");
+        fs::create_dir_all(&proc).unwrap();
+        fs::write(proc.join("stat"), format!("btime {}\n", i64::MAX)).unwrap();
+        put(d.path(), 2, 1, "runsv", "runsv\0sshd\0", 0);
+        put(d.path(), 3, 2, "sshd", "/usr/bin/sshd\0", 0);
+        assert!(outdated(&paths).iter().all(|o| o.service == "sshd"));
     }
 
     #[test]

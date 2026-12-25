@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::logs::{base, commands, is_redirection};
 use crate::model::RunState;
-use crate::outdated::{Proc, USER_HZ, boot_time, own_namespace, status_text};
+use crate::outdated::{Proc, boot_time, own_namespace, start_secs, status_text};
 use crate::paths::{Paths, read_bounded};
 
 pub(crate) struct Supervisors<'a> {
@@ -190,7 +190,7 @@ impl<'a> Supervisors<'a> {
 }
 
 fn started(boot: i64, ticks: i64) -> SystemTime {
-    UNIX_EPOCH + Duration::from_secs(u64::try_from(boot + ticks / USER_HZ).unwrap_or(0))
+    UNIX_EPOCH + Duration::from_secs(u64::try_from(start_secs(boot, ticks)).unwrap_or(0))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
