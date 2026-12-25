@@ -27,6 +27,7 @@ profile_seed_keys() { # trust: the live system's official keys + OUR repo key (a
 profile_step() {
   local title=$1 c; shift
   until UI_SOFT=1 ui_progress "$title" xbps_do "$@"; do
+    medium_check   # trying again cannot help
     ui_gum || die "$title failed. See $LOG"
     ui_flush; net_online 5 || ui_warn "The package repository is not reachable: check the cable or the Wi-Fi."
     ui_info "$(tail -n 4 "$LOG")"

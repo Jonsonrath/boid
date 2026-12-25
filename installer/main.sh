@@ -83,6 +83,7 @@ kernel_pkg() { chroot "$MNT" xbps-query -l | awk '$2 ~ /^linux[0-9]+\.[0-9]+-[0-
 execute() {
   ui_header Install; UI_WARNED=0
   step "Preflight (network, repositories)"
+  medium_check   # before anything is erased
   net_ensure || die "package repository $REPO_OFFICIAL is not reachable; connect to the network (nmtui) and retry"
   # only here: the installer on tty1 may well sit at its first question while another one runs unattended from the rescue shell
   lock_take || die "another installation is running right now (see the other consoles, Alt+F1 and Alt+F2)"
@@ -167,4 +168,4 @@ ui_box "Installation complete ($CONFIG / $PROFILE)" "" "Disk $DISK  user $USERNA
   ${GREETER_FAILED:+"Login screen: its setup failed, it uses its default look (see the log)."} \
   "Manual: Mullvad login, Claude Code login. Hibernation is OFF (void-hibernate)." "Log: /var/log/void-iso-install.log (on the new system)"
 ui_flush; reboot_now() { if ui_gum; then gum confirm "Reboot now?" >&2; else ui_confirm "Reboot now?"; fi; }   # Esc = no
-if [ "$DO_REBOOT" = 1 ] || { [ "$UNATTENDED" != 1 ] && reboot_now; }; then trap - EXIT; cleanup; reboot; fi
+if [ "$DO_REBOOT" = 1 ] || { [ "$UNATTENDED" != 1 ] && reboot_now; }; then trap - EXIT; cleanup; medium_reboot; fi

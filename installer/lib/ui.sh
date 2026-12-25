@@ -44,6 +44,7 @@ ui_finish() { [ "${UI_WARNED:-0}" = 0 ] && ui_logo_fits boid-ascii.txt 33 || ret
 UI_STEPS=(Profile Disk System Review Install)
 ui_header() {
   [ "${UI_FULL:-0}" = 1 ] || return 0
+  medium_check
   local cur=$1 s bar= seen=0 n=0 at=0 line right
   for s in "${UI_STEPS[@]}"; do n=$((n+1))
     if [ "$s" = "$cur" ]; then bar+="[>] $s  "; seen=1; at=$n; elif [ $seen = 0 ]; then bar+="[x] $s  "; else bar+="[ ] $s  "; fi
@@ -194,6 +195,7 @@ ui_progress() {
     w=$(( $(stty size 2>/dev/null </dev/tty | cut -d' ' -f2) - 4 )); [ "$w" -gt 10 ] || w=70
     for i in $(seq 0 "$t"); do echo >&2; done      # reserve title + t lines
     while kill -0 "$JOB" 2>/dev/null; do
+      ! medium_gone || { job_kill; rc=1; break; }
       note=; now=$(stat -c %s "$LOG"); [ "$now" = "$size" ] || { size=$now; since=$SECONDS; }
       if [ "${UI_SOFT:-0}" = 1 ] && [ $((SECONDS-since)) -ge 15 ] && tail -n 1 "$LOG" | tr '\r' '\n' | tail -n 1 | grep -Eq 'ETA:|avg rate:|Updating|Downloading' ; then
         note="${C_Y}   no data for $((SECONDS-since)) s: is the network up?$C_0"

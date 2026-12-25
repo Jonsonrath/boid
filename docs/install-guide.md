@@ -61,6 +61,11 @@ Only S-10 (ext4 + GRUB, **no encryption**) can be installed; the installer says 
 ## 3. Start the live system
 The boot menu has a default entry and a "(RAM)" entry that copies the system to RAM (keep the stick plugged in anyway: the packages are still
 read from it). Without a key press the default entry starts.
+
+If the stick is pulled out anyway, the installer says so: at the next screen of questions or during the package installation it stops and names
+the stick, instead of the read error. Plug it in again, restart the computer and start over; a disk that was already being installed is not
+bootable. After "Installation complete" the new system is fine, but without the "(RAM)" entry the live system may not be able to restart the
+computer: then hold the power button.
 - After about a minute you are in the **installer, in full screen on the text console**; there is no desktop. `Ctrl+Alt+F2` gives a rescue shell
   (the live system's root password is `voidlinux`). Add `void-iso.shell` to the kernel command line to get a shell instead of the installer.
 - **Keyboard layout:** with a layout that has no Latin letters (Russian, Greek, Hebrew and others), the login screen and the desktop start in
