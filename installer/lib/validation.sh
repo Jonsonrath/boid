@@ -6,6 +6,8 @@ verr()  { VAL_ERRORS+=("$*"); }
 vwarn() { VAL_WARNS+=("$*"); }
 ROOT_MIN_GIB_full=24; ROOT_MIN_GIB_minimal=12     # Full measured 17 GB incl. a 3.4 GB cache; the rest is headroom
 
+RAM_MIN_KIB=900000                               # what Linux reports of 1 GB; an installation with 768 MB worked, with 512 MB the live system does not start
+
 # check_* VALUE : print what is wrong with one answer (nothing = fine). Used at the question itself and again by validate_plan.
 # LC_ALL=C: under en_US.UTF-8 the ranges [a-z] and [0-9] also match 'ë' or '²', which useradd refuses after the disk is erased
 check_hostname() { local LC_ALL=C; [[ $1 =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || echo "hostname '$1' is invalid (lowercase letters, digits, '-'; at most 63, no '-' at either end)"; }
@@ -105,6 +107,9 @@ validate_plan() {
       validate_manual "$rmin"
     fi
   fi
+  # --- memory
+  local kib; kib=$(awk '/^MemTotal:/{print $2}' "${PLAN_MEMINFO:-/proc/meminfo}")
+  [ "$kib" -ge "$RAM_MIN_KIB" ] || vwarn "this computer has $((kib / 1024)) MiB of memory, less than the 1 GB Boid needs: the installation may fail"
   # --- identity
   m=$(check_hostname "$HOSTNAME"); [ -z "$m" ] || verr "$m"
   m=$(check_username "$USERNAME"); [ -z "$m" ] || verr "$m (USERNAME)"
