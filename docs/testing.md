@@ -89,6 +89,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/stop-restart-test.sh <ISO> [S-01] [S-10]` | Ctrl-C twice at every stage of the interactive installer: nothing stays mounted or open, and the second run finishes |
 | `test/tty1-menu-test.sh <ISO>` | the menu around the installer on tty1: every entry, the installer killed from tty2, Ctrl-C, Esc, Ctrl-D, `void-iso.shell`; the menu or a shell is always there |
 | `test/minimal-to-full-test.sh <minimal run> <secrets> <full run> <secrets> <ISO>` | a Minimal installation turned into Full with the commands of the install guide, compared with a real Full one |
+| `test/network-test.sh <Full install run> <secrets file>` | a silent name server, a login page as in a hotel, a start without network, without internet and with IPv6 only; none may delay the start. Wi-Fi needs `mac80211_hwsim`, which Void's kernel does not have |
 | `docs/gen-keys.sh --check` | the key binding page is up to date |
 | `test/full-disk-test.sh <S-10 install run> <secrets file> [root] [home]` | a completely full root or `/home`: restart, login, `void-space clean`, free space again, and which programs lose settings |
 | `test/podman-test.sh <Full install run> <secrets file>` | rootless Podman as a normal user: Alpine, Debian, build, ports, volumes, a pod, and whether a container survives logout |
