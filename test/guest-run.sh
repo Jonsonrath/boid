@@ -22,7 +22,7 @@ for _ in $(seq 30); do RUN=$(sed -n 's/^run dir: //p' "$SEED/out"); [ -z "$RUN" 
 echo "run dir: $RUN" >&2
 until grep -aq 'login:' "$RUN/serial.log" 2>/dev/null; do kill -0 %1 2>/dev/null || { echo "the system did not start" >&2; exit 99; }; sleep 2; done
 if [ $LOGIN = 1 ]; then
-  sleep 15; sed -n 's/^USER_PASSWORD=//p' "$SF" | $QMP "$RUN/qmp.sock" type de --enter >/dev/null; sleep 40; fi
+  sleep 15; $QMP "$RUN/qmp.sock" screendump "$RUN/greeter.png" >/dev/null 2>&1; sed -n 's/^USER_PASSWORD=//p' "$SF" | $QMP "$RUN/qmp.sock" type de --enter >/dev/null; sleep 40; fi
 SD_USER=tester SD_PASS_FILE=$SF SD_SUDO=1 python3 "$REPO/builder/serial_drive.py" "$RUN/serial.sock" "$RUN/guest.log" "$LIMIT" 'SENT_2' -- \
   "sudo sh -c 'mkdir -p /mnt/seed; mount -o ro /dev/disk/by-label/VOIDSEED /mnt/seed; echo GUEST_\$((1))_BEGIN; DESKTOP_USER=tester bash /mnt/seed/run.sh $ARGS; echo GUEST_RC_\$?_END; echo SENT_\$((1+1))'" >/dev/null 2>&1
 $QMP "$RUN/qmp.sock" screendump "$RUN/end.png" >/dev/null 2>&1

@@ -99,6 +99,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/hibernate-toggle-test.sh <S-01 install run> <secrets file>` | `void-hibernate enable` and `disable`, twice with restarts: `/etc`, the boot menu, the command line and the initramfs are as before |
 | `test/hibernate-test.sh <S-01 install run> <secrets file>` | a real hibernation and resume; fails today: reset after the resume (with `NO_TCO_WATCHDOG=1`: no picture, no power-off) |
 | `test/keybinds-test.sh` | no key is bound twice, and every program a key starts is in Minimal or in `config/` |
+| `test/locale-fonts-test.sh` | a Japanese, Korean or Chinese installation gets a CJK font |
 | `test/docker-firewall-test.sh <Full install run> <secrets file>` | Docker switched on: containers online, from where a published port is reached, restarts of the firewall, Docker and the computer, libvirt and Podman next to it |
 | `test/stick-pull-test.sh <ISO> [case...]` | the installer's USB stick is pulled out at four moments, also with the "(RAM)" entry: the screen names the stick |
 | `test/monitor-check.sh <ISO> <width>x<height> <folder>` | monitor setup at a given screen size |
@@ -110,6 +111,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/disk-kinds-test.sh <ISO> [nvme] [sata] [usb] [sd]` | S-01 and S-10 Minimal install and start with the target disk on NVMe, SATA, USB or an SD card (`--disk-bus` of `run-iso.sh` and `live-install.sh`) |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
 | `test/wrong-clock-test.sh <ISO>` | a clock at 2000 or 2098: `chronyd` sets it, and the installer sets it or names it as the cause (needs the Internet) |
+| `test/locales-test.sh <ISO> [locale...]` | S-10 installations in other languages: pictures of the login screen and the desktop, and checks of our tools |
 | `test/net-loss-test.sh <ISO> [a] [b]` | the network goes away or the mirror is very slow during an interactive installation: it finishes or stops cleanly |
 | `test/nvim-first-start-test.sh` | Neovim after the first start: errors, colours, language server, completion, format on save (needs podman or docker and the network) |
 | `test/runkit-shots.sh`, `test/boid-init-test.sh` | `runkit` and `boid` on an installed disk (need those packages) |
