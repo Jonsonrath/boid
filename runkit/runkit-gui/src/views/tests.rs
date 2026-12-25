@@ -739,3 +739,20 @@ fn snapshot_delete_is_confirmed_and_a_failure_drops_the_list() {
     );
     assert!(s.snaps.list.is_none(), "load it again");
 }
+
+#[test]
+fn column_titles_are_buttons_and_say_the_order() {
+    let mut s = state();
+    s.set_filter(Filter::All);
+    let html = render(s, full);
+    assert_eq!(html.matches("class=\"th-sort\"").count(), 5);
+    assert_eq!(html.matches("aria-sort=\"ascending\"").count(), 1);
+    assert_eq!(html.matches("aria-sort=\"none\"").count(), 4);
+    let mut s = state();
+    s.set_filter(Filter::All);
+    s.sort_by(crate::state::SortKey::Name);
+    let html = render(s, full);
+    assert!(html.contains("aria-sort=\"descending\""));
+    let at = |n: &str| html.find(&format!("title=\"{n}\"")).expect(n);
+    assert!(at("gamma") < at("beta") && at("beta") < at("alpha"));
+}

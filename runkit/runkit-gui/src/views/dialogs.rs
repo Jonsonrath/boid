@@ -404,7 +404,7 @@ fn delete_snapshot(d: &Dispatch, e: &Entry) -> Element {
 }
 
 /// Keys of the GUI, as in docs/keys.md.
-const KEYS: [(&str, &str); 17] = [
+const KEYS: [(&str, &str); 18] = [
     (
         "1 to 7",
         "Dashboard, Services, Details, Logs, Config, Diagnostics, Settings",
@@ -415,6 +415,10 @@ const KEYS: [(&str, &str); 17] = [
     ),
     ("0", "Snapshots: create, compare, mark, delete"),
     ("/", "Search services"),
+    (
+        "s S",
+        "Sort by the next column, reverse the order (or click a column title)",
+    ),
     (
         "Up Down, j k",
         "Move the selection (PgUp PgDn: 10 rows, Home End or g G: first, last)",

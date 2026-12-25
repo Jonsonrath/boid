@@ -6,17 +6,18 @@
 //! root. Every action is planned and confirmed first; privileged steps go to `runkit-helper` as a
 //! [`Job`], or, when the helper cannot do them, the whole plan is refused with a notice.
 
+use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use runkit_core::helper::{Action as Step, HelperOutcome, HelperReport};
 use runkit_core::snapshots::Action as SnapAction;
 use runkit_core::{
-    Config, Event, FileEntry, FileKind, FileView, Filter, Inspect, LogOrigin, LogPager, Operation,
-    PLAN_TTL, Paths, Plan, PlanError, Request, Scope, Service, ServiceId, Snapshot, Target,
-    display_safe, op_name, parse_dirs, parse_poll, plan_error_text,
+    Config, Event, FileEntry, FileKind, FileView, Filter, Inspect, Link, LogOrigin, LogPager,
+    Operation, PLAN_TTL, Paths, Plan, PlanError, Request, RunState, Scope, Service, ServiceId,
+    Snapshot, Target, display_safe, op_name, parse_dirs, parse_poll, plan_error_text,
 };
 
 use crate::keys::{Action, key_for_op};
@@ -264,6 +265,75 @@ pub const FILTERS: [Filter; 7] = [
     Filter::Problems,
 ];
 
+/// The sortable columns of the service list: the terminal UI's sort keys that have a column here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SortKey {
+    Name,
+    Scope,
+    Enabled,
+    State,
+    Uptime,
+}
+
+impl SortKey {
+    pub const ALL: [SortKey; 5] = [
+        SortKey::Name,
+        SortKey::Scope,
+        SortKey::Enabled,
+        SortKey::State,
+        SortKey::Uptime,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            SortKey::Name => "Name",
+            SortKey::Scope => "Scope",
+            SortKey::Enabled => "Enabled",
+            SortKey::State => "State",
+            SortKey::Uptime => "Uptime",
+        }
+    }
+
+    /// The `aria-sort` value of this column. Uptime starts with the longest first, which is
+    /// descending; the others start ascending.
+    pub fn aria(self, desc: bool) -> &'static str {
+        if desc != (self == SortKey::Uptime) {
+            "descending"
+        } else {
+            "ascending"
+        }
+    }
+}
+
+/// The same order as the terminal UI's sort (runkit-tui, `compare`).
+fn compare(key: SortKey, a: &Service, b: &Service, now: SystemTime) -> Ordering {
+    let user = |s: &Service| matches!(s.id.scope, Scope::User { .. });
+    let enabled = |s: &Service| {
+        let link = if user(s) {
+            &s.enabled.user
+        } else {
+            &s.enabled.default_rl
+        };
+        *link != Link::Absent
+    };
+    let rank = |s: &Service| match s.run {
+        RunState::Running { .. } => 0,
+        RunState::Finishing { .. } => 1,
+        RunState::Down { .. } => 2,
+        RunState::Unsupervised => 3,
+        RunState::Unknown(_) => 4,
+    };
+    let age = |s: &Service| s.run.since().and_then(|t| now.duration_since(t).ok());
+    match key {
+        SortKey::Name => a.id.name.to_lowercase().cmp(&b.id.name.to_lowercase()),
+        SortKey::Scope => user(a).cmp(&user(b)),
+        SortKey::Enabled => enabled(b).cmp(&enabled(a)),
+        SortKey::State => rank(a).cmp(&rank(b)),
+        // Longest uptime first; services without one last.
+        SortKey::Uptime => age(b).cmp(&age(a)),
+    }
+}
+
 /// The config the engine gets. `escalate` picks the terminal UI's tool: left in, a tool that is
 /// not installed would make the planner refuse what the helper can do.
 pub fn engine_config(cfg: &Config) -> Config {
@@ -278,6 +348,8 @@ pub struct GuiState {
     pub screen: Screen,
     pub filter: Filter,
     pub search: String,
+    pub sort: SortKey,
+    pub sort_desc: bool,
     pub selected: Option<ServiceId>,
     /// A text input has focus: global keys are swallowed.
     pub typing: bool,
@@ -340,6 +412,8 @@ impl GuiState {
             screen: Screen::Services,
             filter: Filter::SystemEnabled,
             search: String::new(),
+            sort: SortKey::Name,
+            sort_desc: false,
             selected: None,
             typing: false,
             help: false,
@@ -472,7 +546,8 @@ impl GuiState {
         }
     }
 
-    /// Services matching the filter and search, sorted by name (system before user).
+    /// Services matching the filter and search, in the chosen order (ties by name, system before
+    /// user).
     pub fn visible(&self) -> Vec<&Service> {
         let Some(snap) = &self.snap else {
             return vec![];
@@ -485,11 +560,15 @@ impl GuiState {
                     && (self.search.is_empty() || runkit_core::search(s, &self.search))
             })
             .collect();
-        v.sort_by_key(|s| {
+        let tie = |s: &Service| {
             (
                 s.id.name.to_lowercase(),
-                matches!(s.id.scope, runkit_core::Scope::User { .. }),
+                matches!(s.id.scope, Scope::User { .. }),
             )
+        };
+        v.sort_by(|a, b| {
+            let ord = compare(self.sort, a, b, snap.taken_at).then_with(|| tie(a).cmp(&tie(b)));
+            if self.sort_desc { ord.reverse() } else { ord }
         });
         v
     }
@@ -637,6 +716,21 @@ impl GuiState {
         let i = FILTERS.iter().position(|f| *f == self.filter).unwrap_or(0);
         let n = FILTERS.len() as isize;
         self.filter = FILTERS[(i as isize + step).rem_euclid(n) as usize];
+    }
+
+    /// A click on a column title: sort by it, or reverse when it already is the sort column.
+    pub fn sort_by(&mut self, key: SortKey) {
+        self.sort_desc = self.sort == key && !self.sort_desc;
+        self.sort = key;
+    }
+
+    /// `s`: the next column, keeping the direction, as in the terminal UI.
+    pub fn cycle_sort(&mut self) {
+        let at = SortKey::ALL
+            .iter()
+            .position(|k| *k == self.sort)
+            .unwrap_or(0);
+        self.sort = SortKey::ALL[(at + 1) % SortKey::ALL.len()];
     }
 
     pub fn set_search(&mut self, q: String) {
@@ -1046,6 +1140,14 @@ impl GuiState {
             Action::NewerLogs => self.newer_logs(),
             Action::Help => {
                 self.help = true;
+                vec![]
+            }
+            Action::CycleSort => {
+                self.cycle_sort();
+                vec![]
+            }
+            Action::ReverseSort => {
+                self.sort_desc = !self.sort_desc;
                 vec![]
             }
             Action::Filter(step) => {
@@ -2185,5 +2287,72 @@ mod tests {
             apply(&mut s, Event::Planned(Ok(p)));
             assert!(s.blocked.is_some() && s.confirm.is_none() && s.job.is_none());
         }
+    }
+
+    #[test]
+    fn sorting_by_column_and_reversing() {
+        let mut s = state(); // alpha running, beta and gamma (user) down
+        s.set_filter(Filter::All);
+        let names = |s: &GuiState| -> String {
+            s.visible()
+                .iter()
+                .map(|x| x.id.name.clone())
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        assert_eq!(names(&s), "alpha beta gamma");
+        s.sort_by(SortKey::Name);
+        assert!(s.sort_desc, "a second click reverses");
+        assert_eq!(names(&s), "gamma beta alpha");
+        s.sort_by(SortKey::Scope);
+        assert!(!s.sort_desc, "another column starts ascending");
+        assert_eq!(names(&s), "alpha beta gamma");
+        s.perform(Action::ReverseSort);
+        assert_eq!(names(&s), "gamma beta alpha");
+        s.sort_by(SortKey::State);
+        assert_eq!(names(&s), "alpha beta gamma", "running first");
+        s.sort_by(SortKey::Enabled);
+        assert_eq!(names(&s), "alpha beta gamma", "all enabled: by name");
+    }
+
+    #[test]
+    fn uptime_sorts_longest_first_and_unknown_last() {
+        let mut s = state();
+        s.set_filter(Filter::All);
+        let at = |secs| SystemTime::UNIX_EPOCH + Duration::from_secs(secs);
+        let mut snap = (**s.snap.as_ref().unwrap()).clone();
+        snap.taken_at = at(1000);
+        for x in &mut snap.services {
+            x.run = match x.id.name.as_str() {
+                "beta" => RunState::Down {
+                    since: at(100),
+                    want_up: false,
+                },
+                "gamma" => RunState::Down {
+                    since: at(500),
+                    want_up: false,
+                },
+                _ => RunState::Unsupervised,
+            };
+        }
+        apply(&mut s, Event::Snapshot(Arc::new(snap)));
+        s.sort_by(SortKey::Uptime);
+        let names: Vec<_> = s.visible().iter().map(|x| x.id.name.clone()).collect();
+        assert_eq!(names, ["beta", "gamma", "alpha"]);
+        assert_eq!(SortKey::Uptime.aria(false), "descending");
+        assert_eq!(SortKey::Name.aria(false), "ascending");
+    }
+
+    #[test]
+    fn the_sort_keys_cycle_the_columns() {
+        let mut s = state();
+        let mut seen = vec![];
+        for _ in SortKey::ALL {
+            s.perform(Action::CycleSort);
+            seen.push(s.sort);
+        }
+        assert_eq!(seen.last(), Some(&SortKey::Name), "wraps around");
+        assert_eq!(seen.len(), 5);
+        assert_eq!(seen[0], SortKey::Scope);
     }
 }

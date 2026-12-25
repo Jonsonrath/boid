@@ -7,7 +7,7 @@ use super::fmt::{enabled_badge, problem_label, run_badge, run_detail, scope_labe
 use super::{click, empty, waiting};
 use crate::app::Dispatch;
 use crate::keys::key_for_op;
-use crate::state::{FILTERS, GuiState, Screen, count};
+use crate::state::{FILTERS, GuiState, Screen, SortKey, count};
 
 fn filter_label(f: Filter) -> &'static str {
     match f {
@@ -112,19 +112,44 @@ pub fn services(s: &GuiState, d: &Dispatch) -> Element {
             {no_match(s, d)}
         } else {
             div {
-                class: if no_uptime { "table no-uptime" } else { "table" },
+                class: if no_uptime { "table svc-table no-uptime" } else { "table svc-table" },
                 role: "grid", aria_label: "Services", aria_rowcount: "{rows.len()}",
                 div { class: "table-head", role: "row",
                     span { aria_hidden: "true" }
-                    span { role: "columnheader", "Name" }
-                    span { role: "columnheader", "Scope" }
-                    span { role: "columnheader", "Enabled" }
-                    span { role: "columnheader", "State" }
-                    span { role: "columnheader", "Uptime" }
+                    for key in SortKey::ALL {
+                        {sort_title(s, d, key)}
+                    }
                     span { role: "columnheader", class: "col-desc", "Problems" }
                 }
                 for svc in rows.iter() {
                     {row(s, d, svc)}
+                }
+            }
+        }
+    }
+}
+
+/// A column title: a click sorts by the column, a second click reverses the order.
+fn sort_title(s: &GuiState, d: &Dispatch, key: SortKey) -> Element {
+    let active = s.sort == key;
+    let order = key.aria(s.sort_desc);
+    rsx! {
+        span {
+            key: "{key.label()}",
+            role: "columnheader",
+            aria_sort: if active { order } else { "none" },
+            button {
+                class: "th-sort",
+                title: "Sort by {key.label()} (s: next column, S: reverse)",
+                onclick: click(d, move |s| {
+                    s.sort_by(key);
+                    vec![]
+                }),
+                "{key.label()}"
+                if active {
+                    span { aria_hidden: "true",
+                        if order == "ascending" { " \u{25B2}" } else { " \u{25BC}" }
+                    }
                 }
             }
         }

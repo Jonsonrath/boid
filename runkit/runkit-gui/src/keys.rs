@@ -46,6 +46,9 @@ pub enum Action {
     Back,
     Refresh,
     Help,
+    /// Next sort column.
+    CycleSort,
+    ReverseSort,
     /// Next (1) or previous (-1) filter.
     Filter(isize),
     Op(Operation),
@@ -194,6 +197,8 @@ pub fn key_action(s: &GuiState, k: &KeyIn) -> Option<Action> {
                 'k' => Some(Action::Move(-1)),
                 'g' => Some(Action::Edge(false)),
                 'G' => Some(Action::Edge(true)),
+                's' if s.screen == Screen::Services => Some(Action::CycleSort),
+                'S' if s.screen == Screen::Services => Some(Action::ReverseSort),
                 'f' => Some(Action::Filter(1)),
                 'F' => Some(Action::Filter(-1)),
                 'i' if on_service_screen && service => Some(Action::OpenDetails),
@@ -406,5 +411,14 @@ mod tests {
             s.screen = screen;
             assert_eq!(arrow(&s, Key::ArrowRight), None, "{screen:?}");
         }
+    }
+
+    #[test]
+    fn sort_keys_work_on_the_services_page_only() {
+        let mut s = state();
+        assert_eq!(act(&s, 's'), Some(Action::CycleSort));
+        assert_eq!(act(&s, 'S'), Some(Action::ReverseSort));
+        s.screen = Screen::Dashboard;
+        assert_eq!((act(&s, 's'), act(&s, 'S')), (None, None));
     }
 }
