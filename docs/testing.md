@@ -96,6 +96,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/monitor-check.sh <ISO> <width>x<height> <folder>` | monitor setup at a given screen size |
 | `test/passphrase-test.sh <ISO> <install run> <secrets file>` | long and unusual passwords: the installer takes them as typed or says why not, and each works at disk unlock, login screen, lock screen, console and `sudo` |
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
+| `test/removed-packages-test.sh <Full install run> <secrets file>` | VSCodium, Docker, libvirt, Mullvad and Nix are removed: no service loops, no menu entry, D-Bus file, alias, shell or direnv points to nothing |
 | `test/kernel-updates-test.sh <install run> <secrets file>` | kernel series are installed and removed (S-01 and S-10): the newest starts, the previous one can be picked, nothing stale or full |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
 | `test/wrong-clock-test.sh <ISO>` | a clock at 2000 or 2098: `chronyd` sets it, and the installer sets it or names it as the cause (needs the Internet) |

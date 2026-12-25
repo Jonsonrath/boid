@@ -105,3 +105,26 @@ Windows without focus are slightly see-through with a blur behind them. That is 
 ```
 
 **Read the file before you post it** and remove Wi-Fi names, host and user names, addresses and anything else that is personal.
+
+## Removing a program of the Full setup
+
+`sudo xbps-remove -R <packages>`, then restart the computer. Tried on an installed S-01 Full (`test/removed-packages-test.sh`):
+
+| Program | Packages | What stays behind |
+|---|---|---|
+| VSCodium | `vscodium` | `~/.config/VSCodium` |
+| Docker | `docker docker-compose` | group `docker` |
+| libvirt | `virt-manager virt-viewer libvirt-glib libvirt-python3 libvirt` (all of them, or xbps refuses) | links `libvirtd`, `virtlockd`, `virtlogd`; `/etc/libvirt`, `/var/lib/libvirt`, group `libvirt` |
+| Mullvad | `mullvad-vpn mullvad-daemon` | link `mullvad-daemon`; `/etc/mullvad-vpn` (your settings) |
+| Nix | `nix-direnv void-iso-nix-users nix` | link `nix-daemon`; `/nix`, `/etc/nix`, the users `nixbld1` to `nixbld32` and their group, `~/dev-shells` |
+
+The service links that stay point to nothing. Nothing loops, but `sv status /var/service/*` shows them as `fail` and runit keeps a warning
+about each. Remove the ones of what you removed, for all five:
+
+```sh
+sudo rm /var/service/libvirtd /var/service/virtlockd /var/service/virtlogd /var/service/mullvad-daemon /var/service/nix-daemon
+```
+
+The warnings are gone after the next restart. Removing only `mullvad-vpn` keeps the Mullvad daemon and its command line.
+An account that was set up before Boid made `~/.config/direnv/direnvrc` quiet: without `nix-direnv` delete the line in it that starts with
+`source`.
