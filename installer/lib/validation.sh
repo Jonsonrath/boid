@@ -21,12 +21,12 @@ check_username() {
   if getent passwd "$1" >/dev/null || getent group "$1" >/dev/null; then echo "username '$1' is used by the system"; fi
 }
 # check_secret VALUE : a password or passphrase has to work at every place that asks for it. chpasswd and PAM end at 511 bytes, and
-# the screens for the disk, the login and the lock take what a keyboard gives: nothing above Latin-1 (an emoji or € is refused; the
-# console keymaps have no key for them). The reason it prints never holds the value.
+# the screens for the disk, the login and the lock take what a keyboard gives: nothing above Latin-1 (an emoji or € has no key in the
+# console keymaps, and letters such as ě or ж were not tried at every place). The reason it prints never holds the value.
 check_secret() {
   local LC_ALL=C re=$'^([ -~]|\xc2[\xa0-\xbf]|\xc3[\x80-\xbf])*$'
   [ "${#1}" -le 511 ] || { echo "too long: at most 511 characters (an umlaut counts twice)"; return; }
-  [[ $1 =~ $re ]] || echo "it has a character that cannot be typed everywhere (such as an emoji or €): use letters, digits, punctuation and spaces"
+  [[ $1 =~ $re ]] || echo "it has a character that cannot be typed everywhere (such as an emoji, € or ě): use plain letters, digits, punctuation and spaces"
 }
 check_fullname() { [[ $1 != *[:,]* ]] || echo "full name must not contain ':' or ','"; }
 check_mountpoint() {
