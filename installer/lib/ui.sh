@@ -45,10 +45,12 @@ UI_STEPS=(Profile Disk System Review Install)
 ui_header() {
   [ "${UI_FULL:-0}" = 1 ] || return 0
   medium_check
-  local cur=$1 s bar= seen=0 n=0 at=0 line right
+  local cur=$1 s bar= seen=0 n=0 at=0 line right sep='  '
+  [ "$(ui_cols)" -ge 90 ] || sep=' '   # seven steps with two spaces do not fit 80 columns
   for s in "${UI_STEPS[@]}"; do n=$((n+1))
-    if [ "$s" = "$cur" ]; then bar+="[>] $s  "; seen=1; at=$n; elif [ $seen = 0 ]; then bar+="[x] $s  "; else bar+="[ ] $s  "; fi
+    if [ "$s" = "$cur" ]; then bar+="[>] $s$sep"; seen=1; at=$n; elif [ $seen = 0 ]; then bar+="[x] $s$sep"; else bar+="[ ] $s$sep"; fi
   done
+  bar=${bar%"$sep"}
   printf '\e[H\e[2J\e[3J' >&2
   if [ "$cur" != Review ] && ui_logo_fits boid-ascii-small.txt 33; then
     n=0; while IFS= read -r line; do n=$((n+1)); right=
@@ -72,7 +74,23 @@ ui_error_box() {
   if ui_gum; then gum style --width "$((w - 4))" --border "$UI_THICK" --border-foreground "$UI_ERR" --foreground "$UI_ERR" --padding "1 2" --bold "$1" "" "$2" "" "$3" >&2
   else printf '\n%s!!! %s !!!%s\n%s\n%s\n\n' "$C_R" "$1" "$C_0" "$2" "$3" >&2; fi
 }
-ui_box() { if ui_gum; then gum style --border "$UI_BORDER" --border-foreground "$UI_DIM" --padding "0 2" "$@" >&2; else printf -- '----\n%s\n----\n' "$*" >&2; fi; }
+ui_cols() { local c; c=$(stty size 2>/dev/null </dev/tty | cut -d' ' -f2) || true; [ "${c:-0}" -gt 20 ] || c=80; echo "$c"; }
+# ui_wrap WIDTH < text : break longer lines at spaces; the rest of a line is indented two more than its start
+ui_wrap() {
+  awk -v w="$1" '{ s = $0; match(s, /^ */); ind = substr(s, 1, RLENGTH) "  "
+    while (length(s) > w) {
+      cut = w; while (cut > length(ind) && substr(s, cut + 1, 1) != " ") cut--
+      if (cut <= length(ind)) cut = w
+      print substr(s, 1, cut); s = substr(s, cut + 1); sub(/^ +/, "", s); s = ind s
+    }
+    print s }'
+}
+# ui_box LINE... : gum does not wrap: a box wider than the console falls apart, so long lines are broken first (border + padding = 6)
+ui_box() {
+  if ui_gum; then local lines; mapfile -t lines < <(printf '%s\n' "$@" | ui_wrap $(($(ui_cols) - 6)))
+    gum style --border "$UI_BORDER" --border-foreground "$UI_DIM" --padding "0 2" "${lines[@]}" >&2
+  else printf -- '----\n%s\n----\n' "$*" >&2; fi
+}
 
 # ---- keys that would hurt: Ctrl-Z would stop the installer with nobody to continue it, Ctrl-S freezes the console, Ctrl-\ kills it.
 UI_STTY=
@@ -224,11 +242,12 @@ ui_progress() {
 }
 # ui_review TEXT : the plan. Short -> boxed; longer than the screen -> pager (q closes), so it never scrolls off a 24-row console.
 ui_review() {
-  local rows; rows=$(stty size 2>/dev/null </dev/tty | cut -d" " -f1 || true); rows=${rows:-24}
-  if [ "${UI_FULL:-0}" = 1 ] && [ "$(wc -l <<<"$1")" -gt $((rows-8)) ]; then
-    if ui_gum; then printf '%s\n' "$1" | gum pager --no-soft-wrap >&2; else printf '%s\n' "$1" | less -R -P 'Review - arrows scroll, q continues' >&2; fi
+  local rows text; rows=$(stty size 2>/dev/null </dev/tty | cut -d" " -f1 || true); rows=${rows:-24}
+  text=$(ui_wrap $(($(ui_cols) - 10)) <<<"$1")   # neither the box nor the pager wraps: the end of a long line would be lost
+  if [ "${UI_FULL:-0}" = 1 ] && [ "$(wc -l <<<"$text")" -gt $((rows-8)) ]; then
+    if ui_gum; then printf '%s\n' "$text" | gum pager --no-soft-wrap >&2; else printf '%s\n' "$text" | less -R -P 'Review - arrows scroll, q continues' >&2; fi
     ui_info "(plan viewed; it is saved to $PLAN_FILE)"
-  else ui_box "$1"; fi
+  else ui_box "$text"; fi
 }
 ui_gum_filter() { printf '%s\n' "$3" | gum filter --header "$1" --placeholder "$2" --height 12; }
 # ui_filter "Label" default < items on stdin : searchable list (gum filter) or, as a plain prompt, a name or a part of one (the matches

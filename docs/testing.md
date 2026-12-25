@@ -98,6 +98,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/docker-firewall-test.sh <Full install run> <secrets file>` | Docker switched on: containers online, from where a published port is reached, restarts of the firewall, Docker and the computer, libvirt and Podman next to it |
 | `test/stick-pull-test.sh <ISO> [case...]` | the installer's USB stick is pulled out at four moments, also with the "(RAM)" entry: the screen names the stick |
 | `test/monitor-check.sh <ISO> <width>x<height> <folder>` | monitor setup at a given screen size |
+| `test/screens-test.sh <ISO> [WxH...]` | every installer screen at 80x25, 1024x768, 1366x768 and 4K: pictures, and nothing is cut off |
 | `test/passphrase-test.sh <ISO> <install run> <secrets file>` | long and unusual passwords: the installer takes them as typed or says why not, and each works at disk unlock, login screen, lock screen, console and `sudo` |
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
 | `test/removed-packages-test.sh <Full install run> <secrets file>` | VSCodium, Docker, libvirt, Mullvad and Nix are removed: no service loops, no menu entry, D-Bus file, alias, shell or direnv points to nothing |
