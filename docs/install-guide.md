@@ -53,8 +53,10 @@ Enter the firmware setup (often F2 or Del; the one-time boot menu is often F12 o
 ## 2b. Computers without UEFI
 Only S-10 (ext4 + GRUB, **no encryption**) can be installed; the installer says so and offers nothing else.
 - Write the ISO with `dd` and boot it from the BIOS boot menu.
-- The target disk gets a GPT layout. Automatic partitioning adds the 1 MiB "BIOS boot" partition GRUB needs; with manual partitioning create
-  it yourself, next to EFI, root and home (manual partitioning without UEFI is untested).
+- The target disk gets a GPT layout. Automatic partitioning adds the 1 MiB "BIOS boot" partition GRUB needs.
+- **Manual partitioning** (tried in a virtual machine): the disk needs a GPT; in `cfdisk` create four partitions: "BIOS boot" (1 MiB), "EFI
+  System", root and home. The BIOS boot partition may be first or at the very end of the disk; it is not asked for in the role questions.
+  Without it, or with an MBR ("dos") table, the installer says so and writes nothing; what `cfdisk` saved stays.
 - A disk installed on a UEFI computer may not start on a picky old BIOS. Install on the computer that will use the disk.
 - A disk with logical sectors of 4096 bytes cannot be used: a BIOS cannot start from it, and the installer refuses it. With UEFI such disks work.
 
