@@ -57,7 +57,7 @@ while time.time() < deadline:
         if USER != "root":   # the test user's login shell is zsh (p10k): switch to a plain bash so the prompt is recognisable
             time.sleep(6); s.sendall(b"exec env PATH=$PATH HOME=$HOME TERM=dumb bash --norc --noprofile\n")
     elif state == "sudopw" and re.search(PROMPT, tail):
-        s.sendall(b"sudo -v\n"); state = "sudoask"; buf = b""
+        s.sendall(b"LC_ALL=C sudo -v\n"); state = "sudoask"; buf = b""
     elif state == "sudoask" and re.search(r"[Pp]assword[^\n]*: ?$", tail):
         s.sendall((PW + "\n").encode()); state = "shell"; buf = b""; time.sleep(2)
     elif state == "shell" and re.search(PROMPT, tail):

@@ -22,7 +22,8 @@ else res login FAIL "no desktop session after the login"; fi
 out=$(asuser void-space status 2>&1); rc=$?; text void-space <<<"$out"
 [ $rc = 0 ] && grep -Eq '\([0-9]+% free\)' <<<"$out" && res void-space PASS || res void-space FAIL "rc=$rc $out"
 have void-space-check asuser void-space check
-for c in list doctor; do
+# runkit is in the Full profile only
+for c in $(command -v runkit >/dev/null && echo list doctor); do
   out=$(asuser runkit "$c" 2>&1); rc=$?; head -n 8 <<<"$out" | text "runkit $c"
   # doctor exits 1 when it has something to report; a crash is another code, or a panic
   [ $rc -le 1 ] && [ -n "$out" ] && ! grep -q panicked <<<"$out" && res "runkit-$c" PASS "rc=$rc" || res "runkit-$c" FAIL "rc=$rc $out"
@@ -41,4 +42,18 @@ HTML
   runuser -u "$U" -- env $(grep -E '^(WAYLAND_DISPLAY|DISPLAY|GDK_BACKEND|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS|XDG_CURRENT_DESKTOP|XDG_SESSION_TYPE|LANG)=' /tmp/session.env) HOME="/home/$U" \
     setsid -f firefox file:///tmp/letters.html < /dev/null > /tmp/firefox.log 2>&1
   sleep 40; have firefox pgrep -u "$U" -x firefox
+  # the extensions of a first start open their own tabs on top: open the page once more, for the picture
+  # shellcheck disable=SC2046
+  runuser -u "$U" -- env $(grep -E '^(WAYLAND_DISPLAY|XDG_RUNTIME_DIR|DBUS_SESSION_BUS_ADDRESS|LANG)=' /tmp/session.env) HOME="/home/$U" \
+    setsid -f firefox file:///tmp/letters.html < /dev/null >> /tmp/firefox.log 2>&1
+  sleep 10
+fi
+# S-01: a snapshot, and back to it, in this language (the machine is a throwaway layer)
+if command -v void-rollback >/dev/null; then
+  n=$(snapper --no-dbus -c root create --print-number -d locale-test -u important=yes)
+  out=$(LANG="$LOC" void-rollback "$n" --yes 2>&1); rc=$?; text void-rollback <<<"$out"
+  [ $rc = 0 ] && ! grep -q WARNING <<<"$out" && grep -q 'previous root is kept' <<<"$out" \
+    && res void-rollback PASS "to snapshot $n" || res void-rollback FAIL "rc=$rc $out"
+  out=$(LANG="$LOC" void-space status 2>&1); text void-space-after <<<"$out"
+  grep -Eq '^snapshots: +[1-9]' <<<"$out" && res void-space-snapshots PASS || res void-space-snapshots FAIL "$out"
 fi

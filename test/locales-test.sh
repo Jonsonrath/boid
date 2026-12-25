@@ -1,6 +1,7 @@
 #!/bin/bash
 # Installs S-10 Minimal once for each language and looks at it: login screen, desktop with Firefox, our tools (test/guest/locale-check.sh).
 #   test/locales-test.sh <ISO> [locale...]     (default: de_DE, fr_FR, tr_TR, ja_JP, ar_EG, all UTF-8)
+# CFG=S-01 PROFILE=full: that installation instead, which also checks runkit and a void-rollback.
 # Needs what test/live-install.sh needs, and packages in vm/mirror (the cache of test/mirror.sh).
 # GUEST_TIMEOUT: seconds for the checks (600); the last picture is taken when they are over, before the screen locks itself.
 # Results: test/logs/<time>-locales/: table.md, <language>-login.png, <language>-firefox.png, <language>.checks
@@ -14,9 +15,9 @@ trap '"$D/mirror.sh" stop >/dev/null' EXIT
 printf '| Language | Login screen | Desktop and Firefox | Checks failed |\n|---|---|---|---|\n' > "$W/table.md"
 
 for loc in "${LOCALES[@]}"; do
-  l=${loc%%.*}; l=${l%_*}; name=loc-$l${RUN_TAG:-}; SF=$REPO/vm/secrets/$name.env
+  l=${loc%%.*}; l=${l%_*}; name=loc-$l${CFG:+-${CFG/-/}}${RUN_TAG:-}; name=${name/-S01/-s01}; SF=$REPO/vm/secrets/$name.env
   echo "[$(date +%T)] $loc: installing" | tee -a "$W/progress.txt"
-  rc=0; "$D/live-install.sh" "$ISO" S-10 minimal "$name" --ram "${VMRAM:-4G}" "LOCALE=$loc" > "$W/$l.install.out" 2>&1 || rc=$?
+  rc=0; "$D/live-install.sh" "$ISO" "${CFG:-S-10}" "${PROFILE:-minimal}" "$name" --ram "${VMRAM:-4G}" "LOCALE=$loc" > "$W/$l.install.out" 2>&1 || rc=$?
   inst=$(sed -n 's/^run dir: //p' "$W/$l.install.out" | head -n 1)
   [ -n "$inst" ] || { bad "$loc: the machine did not start: $(tail -n 3 "$W/$l.install.out")"; continue; }
   # power the live system off, so that the disk is complete
