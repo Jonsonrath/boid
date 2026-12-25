@@ -99,6 +99,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
 | `test/wrong-clock-test.sh <ISO>` | a clock at 2000 or 2098: `chronyd` sets it, and the installer sets it or names it as the cause (needs the Internet) |
 | `test/net-loss-test.sh <ISO> [a] [b]` | the network goes away or the mirror is very slow during an interactive installation: it finishes or stops cleanly |
+| `test/nvim-first-start-test.sh` | Neovim after the first start: errors, colours, language server, completion, format on save (needs podman or docker and the network) |
 | `test/runkit-shots.sh`, `test/boid-init-test.sh` | `runkit` and `boid` on an installed disk (need those packages) |
 | `test/iso-licences.sh <ISO>` | every package of a finished ISO with its licence, against `test/licences-allowed.txt` (needs podman or docker) |
 | `test/start-time.py <install run> <secrets file> [times]` | how long an installed system takes to the login screen and from the login to the desktop, and the three slowest steps |
