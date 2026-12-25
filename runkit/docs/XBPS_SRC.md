@@ -113,7 +113,7 @@ The phrases were checked against a real build (see §8).
 
 **Cancel.** Press `x` on the TUI Builds tab, or use the "Cancel build" button in the GUI, and confirm. runkit sends SIGINT to the whole process group and SIGKILLs it after 5 seconds. A cancelled build can leave partial build directories. runkit does not run `./xbps-src clean`; run it yourself if you need to.
 
-**Quitting.** Quitting the TUI cancels a running build and waits up to 6 seconds for it to end. Closing the GUI window sends SIGINT and does not wait (see §8).
+**Quitting.** Quitting the TUI cancels a running build and waits up to 6 seconds for it to end. Closing its terminal does the same. Closing the GUI window sends SIGINT and does not wait (see §8).
 
 **History.** TUI: `h` toggles the build history, Enter opens the selected log. GUI: "Build history" (per package) opens the Builds view with the log list, and "View the log" shows a log's last 256 KiB.
 
