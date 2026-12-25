@@ -830,3 +830,7 @@ button.stat:active { transform: scale(0.97); }
 
 /* ---------- xbps-src: multi-line template editor ---------- */
 textarea.input { width: 100%; min-height: 12em; padding: var(--s-2) var(--s-3); resize: vertical; font-family: var(--font-mono); font-size: var(--t-sm); line-height: 1.55; }
+
+/* ---------- small windows and large scales ---------- */
+/* the buttons of a one-line action bar sit inside .op-group, so they must not shrink there either: the bar scrolls instead */
+@media (max-height: 560px) { .row-flex[role="group"] .btn, .row-flex[role="group"] > .op-group { flex: none; } }
