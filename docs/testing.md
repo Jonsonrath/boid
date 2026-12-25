@@ -81,6 +81,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | Command | What it checks |
 |---|---|
 | `test/limine-update-test.sh` | an update of Limine reaches the EFI partition and the system still boots |
+| `test/rollback-from-snapshot-test.sh <S-01 install run> <secrets file>` | the normal system is damaged, a snapshot entry is booted, `void-rollback` there repairs it and the runtime checks pass |
 | `test/stop-restart-test.sh <ISO> [S-01] [S-10]` | Ctrl-C twice at every stage of the interactive installer: nothing stays mounted or open, and the second run finishes |
 | `docs/gen-keys.sh --check` | the key binding page is up to date |
 | `test/full-disk-test.sh <S-10 install run> <secrets file> [root] [home]` | a completely full root or `/home`: restart, login, `void-space clean`, free space again, and which programs lose settings |
