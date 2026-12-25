@@ -17,7 +17,7 @@ missing. It offers two setups, S-01 (Btrfs, LUKS2, Limine) and S-10 (ext4, GRUB)
 | `validation.sh` | every check **before** the first destructive step; all problems are listed together |
 | `disk.sh` | finding disks (never the live medium), showing what is on them, automatic GPT layout, manual partitioning with cfdisk |
 | `encryption.sh` | LUKS2 with argon2id; the passphrase only goes through stdin |
-| `filesystem.sh` | Btrfs subvolumes `@ @home @nix @snapshots @var_log @var_cache @swap`, or ext4 root and home (plus extra mount points); FAT32 EFI partition |
+| `filesystem.sh` | Btrfs subvolumes `@ @home @nix @snapshots @var_log @var_cache @var_nix @swap`, or ext4 root and home (plus extra mount points); FAT32 EFI partition |
 | `profiles.sh` | package lists from `manifests/`; three xbps transactions (base and initramfs tools, kernel, profile) from the ISO's signed repository and the official one |
 | `system.sh`, `users.sh` | host name, locale, time zone, keyboard, dracut, crypttab, services; users (passwords through stdin to `chpasswd`) |
 | `desktop.sh`, `overlays.sh` | `config/system/apply.sh`, `user-setup.sh`, the login screen's appearance; the `config/storage/` trees named by the rule row |

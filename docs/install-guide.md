@@ -100,7 +100,7 @@ EFI partition of another system (often 100 MB) is too small; leave it and make a
 
 A Full install downloads about 3.4 GB: 5 to 10 minutes on a fast connection, about 40 minutes at 3 MB/s. Then remove the stick and restart.
 
-**S-01** gives you: Btrfs subvolumes (`@ @home @nix @snapshots @var_log @var_cache @swap`), a snapshot before every system upgrade,
+**S-01** gives you: Btrfs subvolumes (`@ @home @nix @snapshots @var_log @var_cache @var_nix @swap`), a snapshot before every system upgrade,
 `void-rollback N`, snapshot entries in the boot menu, and hibernation prepared but **switched off**.
 **S-10** gives you: EFI, root and home partitions, no snapshots, no encryption, GRUB for UEFI and for BIOS.
 
@@ -192,7 +192,9 @@ More problems and their solutions: [troubleshooting.md](troubleshooting.md). Loc
 - **Failed installation:** the installer shows the error and the path of the log, unmounts and closes everything. It reports success only after
   its final checks passed. On an installed system the log is `/var/log/void-iso-install.log`.
 - **S-01 does not start properly:** pick the rescue shell or a snapshot entry in Limine. Roll back with `sudo void-rollback <N>`
-  (list with `sudo snapper --no-dbus -c root list`) and restart. A rollback restores the system only, not `/home`, `/nix` or `/var/log`.
+  (list with `sudo snapper --no-dbus -c root list`) and restart. A rollback restores the system only, not `/home`, Nix (`/nix`, `/var/nix`) or `/var/log`.
+  A system installed before `@var_nix` existed rolls Nix's database back with the root: after a rollback there, Nix no longer
+  knows what it installed since the snapshot.
 - **Old system roots after a rollback:** the previous root is kept as `@broken-<timestamp>`. `sudo void-space clean` deletes those older than
   14 days (`/etc/void-iso/space.conf`), `sudo void-space clean --emergency` all of them. By hand (a wrong name deletes the wrong system):
   ```

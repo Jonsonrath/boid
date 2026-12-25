@@ -10,6 +10,7 @@ A test that needs no virtual machine, no root and no network gets the line `# ci
 |---|---|
 | `test/installer-input-test.sh` | the installer's checks of your answers, menus, confirmation, BIOS handling |
 | `test/disk-layout-test.sh` | the automatic partition layout for disks from 16 GB to 8 TB |
+| `test/nix-subvol-test.sh` | S-01: Nix's database in `/var/nix` is on its own subvolume, so a rollback keeps it |
 | `test/boot-sync-test.sh` | the boot menu writer and `void-rollback` on made-up folders, in a container (needs podman) |
 | `test/void-space-test.sh` | the levels of `void-space`, and what its clean-up deletes and keeps |
 | `test/xkb-list-test.sh` | the list of desktop keyboard layouts is read from the installed system |
@@ -91,6 +92,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `docs/gen-keys.sh --check` | the key binding page is up to date |
 | `test/full-disk-test.sh <S-10 install run> <secrets file> [root] [home]` | a completely full root or `/home`: restart, login, `void-space clean`, free space again, and which programs lose settings |
 | `test/podman-test.sh <Full install run> <secrets file>` | rootless Podman as a normal user: Alpine, Debian, build, ports, volumes, a pod, and whether a container survives logout |
+| `test/nix-test.sh <S-01 Full install run> <secrets file>` | Nix: a second user, what `void-space clean` and `nix-collect-garbage` free and keep, a dev shell, Nix after a `void-rollback` and after the package is installed again |
 | `test/manual-bios-test.sh <ISO>` | manual partitioning without UEFI: an MBR disk and a GPT without "BIOS boot" partition are refused with nothing written; with that partition first or last on the disk the installed system starts |
 | `test/unlock-screen-test.sh <install run> <secrets file>` | the disk unlock screen: wrong and right passphrase, snapshot and rescue entries, serial console, a broken script |
 | `test/keyboard-layouts-test.sh <install run> <secrets file>` | ten keyboard layouts: passphrase typed on the desktop layout's keys opens the disk, the unlock screen names the map, the same keys log in |
