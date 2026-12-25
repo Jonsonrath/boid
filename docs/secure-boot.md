@@ -1,8 +1,9 @@
 # Secure Boot with sbctl (S-01, Limine)
 
-**Status: never run, neither in a virtual machine nor on hardware.** The helper `void-secureboot` exists, but it needs firmware in Setup Mode,
-which the test machines did not have. Treat every step below as a procedure to try on a spare computer first. Keep Secure Boot **off** until
-it has worked for you.
+**Status: tried in QEMU only (`test/secureboot-test.sh`), never on hardware. Do not switch Secure Boot on for now.** Setup, the first start
+with Secure Boot and the refusal of a changed `limine.conf` work. But the next change of the boot menu (kernel or initramfs update, new
+snapshot) makes `void-boot-sync` fail with `sbctl sign failed` ("incorrect digest"), and the firmware then refuses the boot loader. See
+[Recovery](#recovery).
 
 Only **S-01** (Btrfs + LUKS2 + Limine) has a helper. **S-10 (GRUB) has none**, see the last section.
 The idea: install with Secure Boot off, then create and enrol your own keys while keeping Microsoft's (`-m`), sign the boot loader, and switch
@@ -16,7 +17,7 @@ Secure Boot on.
   files therefore need no signature of their own.
 - `void-boot-sync`, the only program that writes `limine.conf`, does all of this when `SECUREBOOT=1` is set in `/etc/void-iso/boot.conf`: hash
   every entry, write the file, enrol its hash, sign BOOTX64.EFI. It runs after each kernel install or removal, after a system upgrade, after
-  `void-rollback` and hourly, so that snapshots and new kernels keep booting (untested).
+  `void-rollback` and hourly, so that snapshots and new kernels keep booting (it does not yet, see above).
 - Order matters: `enroll-config` changes the EFI file, so it is signed **after** that. Anything that edits `BOOTX64.EFI` or `limine.conf`
   outside `void-boot-sync` breaks the chain until `void-boot-sync` runs again.
 
@@ -50,8 +51,9 @@ Secure Boot on.
    sudo sbctl verify                    # /boot/efi/EFI/BOOT/BOOTX64.EFI must be "signed"
    grep -E '^ +(module_)?path:' /boot/efi/EFI/BOOT/limine.conf | grep -vc '#'     # expect 0: every path carries a #<hash>
    ```
-   `sbctl verify` may list the kernel copies on the EFI partition as unsigned. That should be fine, because Limine checks them by hash (not verified).
-6. Enable Secure Boot in the firmware settings, keep the enrolled keys, save and restart.
+   The kernel copies on the EFI partition need no signature of their own, Limine checks them by hash.
+6. Enable Secure Boot in the firmware settings, keep the enrolled keys, save and restart. (OVMF, the firmware of the test, switches it on by
+   itself once the keys are enrolled.)
 7. After the restart (the disk passphrase is asked as usual):
    ```
    sudo sbctl status                    # Secure Boot: enabled
@@ -61,14 +63,18 @@ Secure Boot on.
 
 ## Recovery
 - If the computer does not boot with Secure Boot enabled: disable it in the firmware (the keys stay), boot, fix, try again.
+- "Access Denied" or "Security violation" after an update: disable Secure Boot, boot, then
+  `sudo rm /var/lib/void-iso/limine-efi.b2 && sudo void-boot-sync`. That signs a fresh copy of the loader of the `limine` package (not
+  tried in this exact form). It breaks again at the next change of the menu.
+- A changed `limine.conf` stops Limine with `CHECKSUM MISMATCH FOR CONFIG FILE`: that is intended. `void-boot-sync` writes it again.
 - To start over: reset the firmware to Setup Mode, `sudo rm -r /var/lib/sbctl` (this deletes your keys), then step 4.
 - If you want to sign with the same keys after a reinstall, back up `/var/lib/sbctl/keys` somewhere encrypted. Never put it into a repository.
 
 ## Known gaps
-- Untested everywhere. On some boards `enroll-keys -m` may need manual steps.
+- Untested on hardware. On some boards `enroll-keys -m` may need manual steps.
 - An update of the `limine` package reaches the EFI partition through `void-boot-sync`, which runs after upgrades, kernel changes and hourly.
-  The signing part of that path was only run against a stand-in that fails (the old loader is then restored), never with real keys.
-- Void's kernel is not expected to switch on lockdown because of Secure Boot (not verified). If `lockdown` shows `integrity`, hibernation will not work.
+  That update itself was not tried with Secure Boot on.
+- Void's kernel does not switch on lockdown because of Secure Boot (`[none]` in QEMU). If it shows `integrity`, hibernation will not work.
 - Test hibernation both with Secure Boot off and on ([hardware-test-checklist.md](hardware-test-checklist.md)).
 
 ## S-10 (ext4 + GRUB)

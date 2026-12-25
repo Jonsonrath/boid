@@ -166,7 +166,7 @@ installer. Nothing of it is in the ISO.
 `config/apps/vscodium/install-extensions.sh` from a copy of this repository; Docker is installed but off (`sudo ln -s /etc/sv/docker /var/service/`).
 Encrypted secrets with sops and age: [secrets.md](secrets.md).
 
-**Secure Boot (S-01):** [secure-boot.md](secure-boot.md), untested. **Hibernation:** off until you have tested it on your computer,
+**Secure Boot (S-01):** [secure-boot.md](secure-boot.md): leave it off, updates break the start with it on. **Hibernation:** off until you have tested it on your computer,
 [hardware-test-checklist.md](hardware-test-checklist.md).
 
 ## A second user
@@ -242,7 +242,7 @@ installed system, unlocking the disk, logging in and checking the services. On r
 | Subject | State |
 |---|---|
 | Hibernation (S-01) | switched off: no resume on real hardware yet. In QEMU the session comes back, with faults (`test/hibernate-test.sh`) |
-| Secure Boot | never run |
+| Secure Boot | tried in QEMU only: the start fails after an update |
 | Graphics, Wi-Fi, Bluetooth, audio, brightness, battery, suspend, fingerprint reader, HiDPI and external monitors | need real hardware; only the presence of the services was checked |
 | Booting from a real USB stick | tested in a virtual machine as a USB stick; see 1b for Ventoy |
 | Booting without UEFI | virtual machine only |

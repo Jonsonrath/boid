@@ -52,7 +52,9 @@ if [ "$BIOS" = 1 ]; then BI=,bootindex=1
 else V=${VARS:-$OVMF_VARS}   # the per-run copy is always qcow2, whatever the source is
   qemu-img convert -f "$(qemu_fmt "$V")" -O qcow2 "$V" "$RUN/OVMF_VARS.qcow2"
   FW=(-drive if=pflash,format="$(qemu_fmt "$OVMF_CODE")",unit=0,readonly=on,file="$OVMF_CODE" -drive if=pflash,format=qcow2,unit=1,file="$RUN/OVMF_VARS.qcow2"); fi
-Q=(qemu-system-x86_64 -enable-kvm -cpu host -smp "$CPUS" -m "$RAM" -machine q35
+# a Secure Boot build of OVMF (OVMF_CODE=...secboot...) needs SMM, and variables that only the firmware can write
+MACHINE=q35; SB=(); case $BIOS:${OVMF_CODE:-} in 0:*secboot*) MACHINE=q35,smm=on; SB=(-global driver=cfi.pflash01,property=secure,value=on);; esac
+Q=(qemu-system-x86_64 -enable-kvm -cpu host -smp "$CPUS" -m "$RAM" -machine "$MACHINE" "${SB[@]}"
   "${FW[@]}"
   -netdev user,id=n0,hostfwd=tcp:127.0.0.1:"$SSHP"-:22 -device virtio-net-pci,netdev=n0 -device virtio-rng-pci
   -device virtio-vga${VGA_OPTS:+,$VGA_OPTS} -display none
