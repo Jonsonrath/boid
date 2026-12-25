@@ -88,6 +88,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `docs/gen-keys.sh --check` | the key binding page is up to date |
 | `test/full-disk-test.sh <S-10 install run> <secrets file> [root] [home]` | a completely full root or `/home`: restart, login, `void-space clean`, free space again, and which programs lose settings |
 | `test/podman-test.sh <Full install run> <secrets file>` | rootless Podman as a normal user: Alpine, Debian, build, ports, volumes, a pod, and whether a container survives logout |
+| `test/manual-bios-test.sh <ISO>` | manual partitioning without UEFI: an MBR disk and a GPT without "BIOS boot" partition are refused with nothing written; with that partition first or last on the disk the installed system starts |
 | `test/unlock-screen-test.sh <install run> <secrets file>` | the disk unlock screen: wrong and right passphrase, snapshot and rescue entries, serial console, a broken script |
 | `test/keyboard-layouts-test.sh <install run> <secrets file>` | ten keyboard layouts: passphrase typed on the desktop layout's keys opens the disk, the unlock screen names the map, the same keys log in |
 | `test/secrets-test.sh` | the sops + age scripts on an installed system ([secrets.md](secrets.md)) |
