@@ -81,6 +81,10 @@ Windows without focus are slightly see-through with a blur behind them. That is 
   `sudo void-space clean --emergency` removes more, including **all** old system roots kept by `void-rollback`.
 - Then delete large files of your own: `sudo du -sh /home /var /usr` shows where to look.
 - With less than 5 % free, `xbps-install` on S-01 refuses to run until you have made room.
+- A full `/home` (S-10) is not covered: `void-space` looks at `/` only. Delete or move files of your own.
+- What a full disk does to settings (tried on S-10 in a virtual machine): with a full `/home` the programs that were tried keep their old
+  settings and do not save new ones; Chromium can forget its open session. With a full `/`, Mullvad empties its settings file: check
+  them afterwards.
 
 ## 9. No network after an update
 
