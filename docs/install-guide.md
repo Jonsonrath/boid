@@ -205,7 +205,7 @@ installed system, unlocking the disk, logging in and checking the services. On r
 
 | Subject | State |
 |---|---|
-| Hibernation (S-01) | switched off: the wiring is checked, a real resume has never been run |
+| Hibernation (S-01) | switched off: no resume on real hardware yet. In QEMU the session comes back, with faults (`test/hibernate-test.sh`) |
 | Secure Boot | never run |
 | Graphics, Wi-Fi, Bluetooth, audio, brightness, battery, suspend, fingerprint reader, HiDPI and external monitors | need real hardware; only the presence of the services was checked |
 | Booting from a real USB stick | tested in a virtual machine as a USB stick; see 1b for Ventoy |
