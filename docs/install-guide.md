@@ -141,6 +141,8 @@ Encrypted secrets with sops and age: [secrets.md](secrets.md).
 [hardware-test-checklist.md](hardware-test-checklist.md).
 
 ## 7. If something goes wrong
+More problems and their solutions: [troubleshooting.md](troubleshooting.md).
+
 - **The right passphrase is refused, with "Not enough available memory to open a keyslot" (S-01):** the computer has less memory than the one the
   disk was set up on. A disk set up with 4 GB did not open with 1 GB. Use a computer with as much memory as before.
 - **Network lost during the download:** after 60 seconds without data the installer offers to try again, open the network settings or stop.
