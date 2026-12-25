@@ -1,4 +1,5 @@
 #!/bin/bash
+# ci: yes
 # VM-free test: the package set holds a CJK font for Japanese, Korean and Chinese installations, and only for those.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
