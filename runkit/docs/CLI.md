@@ -59,8 +59,11 @@ The command is stored with its full path and exactly the arguments you gave; not
 }
 ```
 
+- `scope`: `system` or `user`.
 - `state`: `running`, `paused`, `finishing`, `stopped`, `unsupervised`, `no-access` (only root can read it and `/proc` does not tell) or `unknown`.
 - `problems`: `crash-loop`, `finish-stuck`, `term-ignored`, `run-missing`, `log-down`, `no-supervisor`, `orphaned`, `dangling-link`, `invalid-name`, `untrusted`.
 - `version` changes when a field is removed or changes meaning; new fields can appear at any time.
+
+- `pid` and `seconds` are `null` when there is no process or the time is not known.
 
 Example: `runkit doctor --json | jq -r '.services[] | select(.restart_needed) | .name'`
