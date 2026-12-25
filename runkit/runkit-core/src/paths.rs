@@ -249,12 +249,19 @@ pub struct Config {
 pub enum ConfigError {
     #[error("cannot read config: {0}")]
     Io(#[from] io::Error),
+    /// The parser's message, which quotes the file: already safe to print.
     #[error("invalid config: {0}")]
-    Toml(#[from] toml::de::Error),
+    Toml(String),
     #[error("unknown escalator {0:?} (expected sudo, doas or pkexec)")]
     BadEscalator(String),
     #[error("path {0:?} is not absolute (use an absolute path or a leading ~/)")]
     NotAbsolute(String),
+}
+
+impl From<toml::de::Error> for ConfigError {
+    fn from(e: toml::de::Error) -> Self {
+        ConfigError::Toml(crate::model::display_safe_text(&e.to_string()).into_owned())
+    }
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Default)]
@@ -678,6 +685,22 @@ mod tests {
         assert_eq!(p.resolve(&p.at("/etc/sv/dangling")), Err(Dangling::Missing));
         std::fs::write(p.at("/etc/file"), "").unwrap();
         assert_eq!(p.resolve(&p.at("/etc/file/below")), Err(Dangling::Missing));
+    }
+
+    #[test]
+    fn a_config_error_quotes_the_file_without_control_characters() {
+        let e = Config::parse("poll_ms = \u{1b}]0;x\u{7}\r", Path::new("/h")).unwrap_err();
+        let shown = e.to_string();
+        assert!(
+            !shown
+                .chars()
+                .any(|c| c.is_control() && c != '\n' && c != '\t'),
+            "{shown:?}"
+        );
+        assert!(
+            std::error::Error::source(&e).is_none(),
+            "no raw text behind it"
+        );
     }
 
     #[test]

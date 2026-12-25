@@ -9,7 +9,7 @@ repository.workspace = true
 
 [features]
 # Test builders (FixtureRoot, FakeRunner).
-testkit = ["dep:tempfile"]
+testkit = ["dep:tempfile", "dep:proptest"]
 
 [dependencies]
 rustix.workspace = true
@@ -18,7 +18,10 @@ toml.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tempfile = { workspace = true, optional = true }
+# random data for the parsers (src/random.rs)
+proptest = { workspace = true, optional = true }
 
 [dev-dependencies]
+proptest.workspace = true
 tempfile.workspace = true
 insta.workspace = true
