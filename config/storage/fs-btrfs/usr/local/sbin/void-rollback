@@ -11,7 +11,7 @@ mount -o subvolid=5 "$src" "$top"
 [ -d "$top/@snapshots/$N/snapshot" ] || { echo "snapshot $N not found in @snapshots" >&2; exit 1; }
 ts=$(date +%Y%m%d-%H%M%S)
 echo "Rollback plan: @ -> @broken-$ts ; snapshot #$N -> new @ ; ESP boot entries rebuilt ; then reboot."
-echo "(/home, /nix, /var/log and the swapfile are separate subvolumes and are NOT rolled back.)"
+echo "(/home, /nix, /var/nix, /var/log and the swapfile are separate subvolumes and are NOT rolled back.)"
 if [ $YES = 0 ]; then read -r -p "Type ROLLBACK to continue: " a; [ "$a" = ROLLBACK ] || { echo aborted; exit 1; }; fi
 mv "$top/@" "$top/@broken-$ts"
 if ! btrfs subvolume snapshot "$top/@snapshots/$N/snapshot" "$top/@"; then echo "snapshot failed, restoring @" >&2; mv "$top/@broken-$ts" "$top/@"; exit 1; fi

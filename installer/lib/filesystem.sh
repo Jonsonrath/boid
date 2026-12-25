@@ -2,10 +2,11 @@
 # filesystem.sh - filesystem axis: fs_<FS>_{make,mount,fstab,swap}; ESP formatting; target mount tree under $MNT.
 
 BTRFS_OPTS="rw,noatime,compress=zstd:1,space_cache=v2,discard=async"   # identical on every subvolume mount (btrfs applies them per filesystem)
-BTRFS_SUBVOLS=(@ @home @nix @snapshots @var_log @var_cache @swap)
-declare -A BTRFS_MP=([@]=/ [@home]=/home [@nix]=/nix [@snapshots]=/.snapshots [@var_log]=/var/log [@var_cache]=/var/cache [@swap]=/swap)
+# /var/nix is Nix's database and profiles: it must not be rolled back while the store on /nix stays, or Nix forgets its packages
+BTRFS_SUBVOLS=(@ @home @nix @snapshots @var_log @var_cache @var_nix @swap)
+declare -A BTRFS_MP=([@]=/ [@home]=/home [@nix]=/nix [@snapshots]=/.snapshots [@var_log]=/var/log [@var_cache]=/var/cache [@var_nix]=/var/nix [@swap]=/swap)
 # mount order matters (parents first)
-BTRFS_MOUNT_ORDER=(@ @home @nix @snapshots @var_log @var_cache @swap)
+BTRFS_MOUNT_ORDER=(@ @home @nix @snapshots @var_log @var_cache @var_nix @swap)
 
 fs_esp_format() { [ "${MANUAL_ESP_FORMAT:-yes}" = yes ] && run mkfs.fat -F 32 -n EFI "$ESP_PART"; ESP_UUID=$(blkid -s UUID -o value "$ESP_PART"); }
 fs_esp_mount() { install -d "$MNT/boot/efi"; run mount -o umask=0077 "$ESP_PART" "$MNT/boot/efi"; }

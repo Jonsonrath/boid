@@ -134,7 +134,7 @@ plan_show() { # review screen text
       echo "  - create a new GPT: ESP ${ESP_SIZE_GIB} GiB FAT32 (unencrypted)"
       [ "$BOOTLOADER" != grub ] || echo "  - BIOS boot partition 1 MiB"
       if [ "$ENC" = luks2 ]; then echo "  - create a LUKS2 (argon2id) container on the rest ($( [ "$POOL_SIZE_GIB" = 0 ] && echo 'all remaining space' || echo "${POOL_SIZE_GIB} GiB")) with a Btrfs inside:"
-        echo "      subvolumes @ @home @nix @snapshots @var_log @var_cache @swap (zstd compression)"
+        echo "      subvolumes @ @home @nix @snapshots @var_log @var_cache @var_nix @swap (zstd compression)"
         echo "      swapfile: $(plan_swap_gib) GiB (hibernation wiring: disabled until proven on real hardware)"
         local note; note=$(plan_swap_note); [ -z "$note" ] || echo "      $note"
       else echo "  - ext4 root partition ${ROOT_SIZE_GIB} GiB, ext4 /home $( [ "$HOME_SIZE_GIB" = 0 ] && echo '(rest of the disk)' || echo "${HOME_SIZE_GIB} GiB")"; fi
