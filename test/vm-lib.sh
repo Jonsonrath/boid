@@ -15,6 +15,7 @@ vm_init() {
 vm_start() { # <name>: start the last layer; the screen can be watched at once
   local enc=(); case $(basename "$INST") in *s01*|*S-01*) enc=(--luks-secret "$SF" --layout de);; esac
   mkisofs -quiet -r -J -V VOIDSEED -o "$SEED/cd.iso" "$SEED/cd" 2>/dev/null || die "mkisofs failed"
+  : > "$SEED/out"   # before the start: the loop below must not read the run directory of the start before
   "$D/run-iso.sh" --disk "$VM_DISK" --vars "$VM_VARS" "${enc[@]}" --name "$1" --seed "$SEED/cd.iso" ${VM_STICK:+--disk2 "$VM_STICK"} --ram "${VM_RAM:-4G}" --timeout 600 --expect "${VM_EXPECT:-login:}" --hold 5000 > "$SEED/out" 2>&1 &
   VM_PID=$!; VM_RUN=
   for _ in $(seq 60); do VM_RUN=$(sed -n 's/^run dir: //p' "$SEED/out"); [ -n "$VM_RUN" ] && [ -S "$VM_RUN/serial.sock" ] && return 0
