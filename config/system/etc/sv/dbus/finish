@@ -1,0 +1,4 @@
+#!/bin/sh
+# Boid: NetworkManager does not connect to a new dbus-daemon: it keeps running, but nmcli and the panel say it is not running.
+# So when dbus ends, NetworkManager starts again too; its run script waits for dbus. At shutdown runit has told it to stay down.
+sv term NetworkManager >/dev/null 2>&1 || :
