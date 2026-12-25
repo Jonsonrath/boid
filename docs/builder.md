@@ -64,7 +64,12 @@ The packages can be built in any order; signing comes after all of them, and the
 | checksum of a source file for a template | `builder/fetch-sum.sh URL...`, then `builder/seed-source.sh <package> <version> <URL>` to put it into xbps-src's cache |
 | check that every package name in `manifests/` resolves | `builder/sync-config.sh`, then run `manifests/check.sh` in the builder |
 
-For long jobs, `builder/lib.sh` has `bjob` and `bwait`: the job runs on inside the builder, its log is in `~/jobs/`.
+For long jobs, `builder/lib.sh` has `bjob` and `bwait`: the job runs on inside the builder, its log is in `~/jobs/`. Only one
+runs at a time.
+
+A script that was stopped (Ctrl-C, full disk, suspend) can be run again; where something has to be removed first, its message says what.
+A job already started in the builder runs on: wait for it, or stop it with `builder/down.sh && builder/up.sh`. One exception: after a
+stopped `create.sh` its QEMU may still run, stop it with `kill $(cat vm/live/qemu.pid)` before the next run.
 
 `builder/stage3-tests/` installs the Full package list into an empty root inside the builder, applies `config/` to it and checks the
 configuration files:
