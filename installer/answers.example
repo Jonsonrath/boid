@@ -8,7 +8,7 @@ ESP_SIZE_GIB=4
 ROOT_SIZE_GIB=50              # S-10 root partition
 HOME_SIZE_GIB=0               # S-10 home (0 = rest)
 POOL_SIZE_GIB=0               # S-01 LUKS/Btrfs pool (0 = rest of the disk)
-SWAP_SIZE_GIB=auto            # S-01 swapfile for hibernation (auto = RAM size)
+SWAP_SIZE_GIB=auto            # S-01 swapfile for hibernation (auto = RAM size, less on a small disk: no hibernation)
 HOSTNAME=boid
 USERNAME=anna
 FULLNAME=

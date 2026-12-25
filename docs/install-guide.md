@@ -11,7 +11,7 @@ alongside this guide.
 - The computer to install on. UEFI is needed for S-01; without UEFI only S-10 can be installed.
 - A network connection. All official Void packages are downloaded during the install (about 3.4 GB for Full).
 - A target disk with room for a root partition of at least 24 GiB (Full) or 12 GiB (Minimal); about 50 GB is recommended. S-01 also sets aside
-  a swap file as large as your RAM (for hibernation) and a 4 GiB EFI partition.
+  a swap file as large as your RAM (for hibernation; smaller on a small disk, then hibernation is not possible) and a 4 GiB EFI partition.
 
 ## 1. Write the ISO to a USB stick
 
