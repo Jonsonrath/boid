@@ -1,0 +1,54 @@
+# Which program opens a file, for every user. The first installed program of a list is used (Minimal has no Loupe, Evince
+# or VSCodium). Your own choice goes to ~/.config/mimeapps.list and wins.
+[Default Applications]
+# folders
+inode/directory=dev.noctalia.luciole.desktop;
+# web and mail
+text/html=firefox.desktop;
+application/xhtml+xml=firefox.desktop;
+x-scheme-handler/http=firefox.desktop;
+x-scheme-handler/https=firefox.desktop;
+x-scheme-handler/mailto=firefox.desktop;
+# documents
+application/pdf=org.gnome.Evince.desktop;firefox.desktop;
+# pictures (Noctalia's annotator and Kitty claim them too, they are not viewers)
+image/png=org.gnome.Loupe.desktop;firefox.desktop;
+image/jpeg=org.gnome.Loupe.desktop;firefox.desktop;
+image/webp=org.gnome.Loupe.desktop;firefox.desktop;
+image/gif=org.gnome.Loupe.desktop;firefox.desktop;
+image/bmp=org.gnome.Loupe.desktop;firefox.desktop;
+image/svg+xml=org.gnome.Loupe.desktop;firefox.desktop;
+image/avif=org.gnome.Loupe.desktop;firefox.desktop;
+# video and audio
+video/mp4=mpv.desktop;
+video/x-matroska=mpv.desktop;
+video/webm=mpv.desktop;
+video/quicktime=mpv.desktop;
+video/x-msvideo=mpv.desktop;
+audio/mpeg=mpv.desktop;
+audio/mp4=mpv.desktop;
+audio/flac=mpv.desktop;
+audio/ogg=mpv.desktop;
+audio/x-wav=mpv.desktop;
+audio/x-vorbis+ogg=mpv.desktop;
+audio/x-opus+ogg=mpv.desktop;
+# text and source (never run by a double click: Kitty would run a shell script)
+text/plain=codium.desktop;boid-nvim.desktop;
+text/markdown=codium.desktop;boid-nvim.desktop;
+text/x-python=codium.desktop;boid-nvim.desktop;
+text/x-shellscript=codium.desktop;boid-nvim.desktop;
+application/x-shellscript=codium.desktop;boid-nvim.desktop;
+application/json=codium.desktop;boid-nvim.desktop;
+application/xml=codium.desktop;boid-nvim.desktop;
+text/x-csrc=codium.desktop;boid-nvim.desktop;
+text/x-chdr=codium.desktop;boid-nvim.desktop;
+# archives
+application/zip=dev.noctalia.luciole.desktop;
+application/x-tar=dev.noctalia.luciole.desktop;
+application/gzip=dev.noctalia.luciole.desktop;
+application/x-compressed-tar=dev.noctalia.luciole.desktop;
+application/x-xz-compressed-tar=dev.noctalia.luciole.desktop;
+application/x-zstd-compressed-tar=dev.noctalia.luciole.desktop;
+application/x-bzip2-compressed-tar=dev.noctalia.luciole.desktop;
+application/x-7z-compressed=dev.noctalia.luciole.desktop;
+application/vnd.rar=dev.noctalia.luciole.desktop;
