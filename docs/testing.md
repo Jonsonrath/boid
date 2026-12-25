@@ -115,6 +115,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/passphrase-test.sh <ISO> <install run> <secrets file>` | long and unusual passwords: the installer takes them as typed or says why not, and each works at disk unlock, login screen, lock screen, console and `sudo` |
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
 | `test/removed-packages-test.sh <Full install run> <secrets file>` | VSCodium, Docker, libvirt, Mullvad and Nix are removed: no service loops, no menu entry, D-Bus file, alias, shell or direnv points to nothing |
+| `test/vscodium-test.sh <Full install run> <secrets file>` | VSCodium under MangoWC: every extension of `extensions.txt` installs from Open VSX, a folder with files of several languages opens, its terminal runs a command, native Wayland window at a scale of 1.5 |
 | `test/kernel-updates-test.sh <install run> <secrets file>` | kernel series are installed and removed (S-01 and S-10): the newest starts, the previous one can be picked, nothing stale or full |
 | `test/disk-kinds-test.sh <ISO> [nvme] [sata] [usb] [sd]` | S-01 and S-10 Minimal install and start with the target disk on NVMe, SATA, USB or an SD card (`--disk-bus` of `run-iso.sh` and `live-install.sh`) |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
