@@ -2,7 +2,7 @@
 # One test cell end to end: install from the live ISO (or boot the live ISO), boot the result under UEFI, log in at the
 # greeter through QMP, run the guest-side runtime checks over the serial console, take the screenshots, power off.
 #   test/cell.sh <ISO> <cell> <test-vm|test-vm2> <ssh-port> <outdir>
-# cells: live | s01-full | s10-full | s01-min | s10-min | wiz-s01-min (interactive gum wizard, S-01) | wiz-s10-cfdisk (manual partitioning, cfdisk)
+# cells: live | s01-full | s10-full | s01-min | s10-min | wiz-s01-min | wiz-s01-full (interactive gum wizard, S-01) | wiz-s10-cfdisk (manual partitioning, cfdisk)
 # BIOS (SeaBIOS): bios-live | bios-s10-full | bios-s10-min install and boot without UEFI; suffix -uefiboot boots that disk
 # under OVMF instead; s10-min-biosboot installs under UEFI and boots under SeaBIOS.
 # Output: <outdir>/<cell>/{result.env,runtime-check.txt,install.log,efibootmgr.txt,*.png}; run directories stay in test/logs/ (gitignored).
@@ -16,7 +16,7 @@ case $BASE in *-uefiboot) BFW=(); BASE=${BASE%-uefiboot};; *-biosboot) BFW=(--bi
 case $BASE in
   live) KIND=live;; s01-full) KIND=auto; CFG=S-01; PROF=full;; s10-full) KIND=auto; CFG=S-10; PROF=full;;
   s01-min) KIND=auto; CFG=S-01; PROF=minimal;; s10-min) KIND=auto; CFG=S-10; PROF=minimal;;
-  wiz-s01-min) KIND=wizard; CFG=S-01; PROF=minimal; MODE=auto;; wiz-s10-cfdisk) KIND=wizard; CFG=S-10; PROF=minimal; MODE=manual;;
+  wiz-s01-min) KIND=wizard; CFG=S-01; PROF=minimal; MODE=auto;; wiz-s01-full) KIND=wizard; CFG=S-01; PROF=full; MODE=auto;; wiz-s10-cfdisk) KIND=wizard; CFG=S-10; PROF=minimal; MODE=manual;;
   *) die "unknown cell $CELL";; esac
 : > "$O/result.env"; rec() { echo "$1=$2" >> "$O/result.env"; echo "[$(date +%T)] $1=$2"; }
 clean() { local f; for f in "${RUNS[@]:-}"; do [ -n "$f" ] && [ -d "$f" ] && touch "$f/stop"; done; }; RUNS=(); trap clean EXIT
@@ -40,7 +40,7 @@ mkseed() { local d; d=$(mktemp -d "$VM_DIR/tmp/seed.XXXX"); cp "$D/guest/runtime
 if [ $KIND != live ]; then
   case $KIND in
     auto) NETSEED=$([ $BASE = s01-min ] && echo 1 || echo 0) "$D/live-install.sh" "$ISO" $CFG $PROF "$NAME" --lock "$LOCK" --ssh-port "$PORT" --disk-size 80G "${IFW[@]}" > "$O/install.out" 2>&1; IRC=$?;;
-    wizard) "$D/wizard.sh" "$ISO" "$NAME" --config $CFG --mode $MODE --lock "$LOCK" --ssh-port "$PORT" > "$O/install.out" 2>&1; IRC=$?;;
+    wizard) "$D/wizard.sh" "$ISO" "$NAME" --config $CFG --mode $MODE --profile $PROF --lock "$LOCK" --ssh-port "$PORT" > "$O/install.out" 2>&1; IRC=$?;;
   esac
   INSTRUN=$(sed -n 's/^run dir: //p' "$O/install.out" | head -1); RUNS+=("$INSTRUN"); rec install_rc "$IRC"; rec install_run "$(basename "${INSTRUN:-none}")"
   [ -n "$INSTRUN" ] || { rec verdict FAIL-no-vm; exit 1; }
@@ -59,7 +59,7 @@ if [ $KIND != live ]; then
   # the interactive wizard sets no serial console (the unattended answers do): its installed system is judged on the screen only
   if [ $KIND = wizard ]; then BE=(--ocr "$GREET"); else BE=(--expect 'login:'); fi
   VA=(); [ -f "$INSTRUN/OVMF_VARS.qcow2" ] && VA=(--vars "$INSTRUN/OVMF_VARS.qcow2")   # none after a SeaBIOS install
-  "$D/run-iso.sh" --disk "$INSTRUN/disk.qcow2" "${VA[@]}" "${LK[@]}" "${BFW[@]}" --name "boot-$CELL" --seed "$SEEDISO" --ram 6G --cpus 4 \
+  "$D/run-iso.sh" --disk "$INSTRUN/disk.qcow2" "${VA[@]}" "${LK[@]}" "${BFW[@]}" --name "boot-$CELL" --seed "$SEEDISO" --ram "${VMRAM:-6G}" --cpus 4 \
      --lock "$LOCK" --ssh-port "$PORT" --timeout 900 "${BE[@]}" --hold 7000 > "$SEC/run-boot-$CELL.out" 2>&1 &
   for i in $(seq 60); do RUN=$(sed -n 's/^run dir: //p' "$SEC/run-boot-$CELL.out" 2>/dev/null); [ -n "$RUN" ] && [ -S "$RUN/serial.sock" ] && break; sleep 1; done
   RUNS+=("$RUN"); rec boot_run "$(basename "$RUN")"; U=$USERN; PRE="sudo "
@@ -79,7 +79,7 @@ if [ $KIND != live ]; then
   fi
 else
   mkseed "$VM_DIR/tmp/chk-live.iso"
-  "$D/run-iso.sh" --iso "$ISO" --name "live-$CELL" "${BFW[@]}" --seed "$VM_DIR/tmp/chk-live.iso" --ram 6G --cpus 4 --lock "$LOCK" --ssh-port "$PORT" \
+  "$D/run-iso.sh" --iso "$ISO" --name "live-$CELL" "${BFW[@]}" --seed "$VM_DIR/tmp/chk-live.iso" --ram "${VMRAM:-6G}" --cpus 4 --lock "$LOCK" --ssh-port "$PORT" \
      --timeout 900 --expect 'login:' --hold 5000 > "$SEC/run-live-$CELL.out" 2>&1 &
   for i in $(seq 60); do RUN=$(sed -n 's/^run dir: //p' "$SEC/run-live-$CELL.out" 2>/dev/null); [ -n "$RUN" ] && [ -S "$RUN/serial.sock" ] && break; sleep 1; done
   RUNS+=("$RUN"); rec live_run "$(basename "$RUN")"; U=anon; PRE=""; SF=""; PROF=minimal; CFG=live

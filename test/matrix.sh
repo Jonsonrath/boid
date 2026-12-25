@@ -5,7 +5,7 @@
 # Needs: the builder VM stopped (it counts as a project VM; builder/down.sh), the package mirror (started here). BIOS cells run under SeaBIOS.
 set -uo pipefail
 D=$(dirname "$(readlink -f "$0")"); . "$D/../builder/lib.sh"
-ISO=$(realpath "$1"); shift; ALL="live s01-full s10-full s01-min s10-min wiz-s01-min wiz-s10-cfdisk bios-live bios-s10-full bios-s10-min bios-s10-min-uefiboot s10-min-biosboot"; CELLS=$ALL; OUT=$REPO/docs/evidence/stage6/$(date +%Y%m%d)
+ISO=$(realpath "$1"); shift; ALL="live s01-full s10-full s01-min s10-min wiz-s01-min wiz-s01-full wiz-s10-cfdisk bios-live bios-s10-full bios-s10-min bios-s10-min-uefiboot s10-min-biosboot"; CELLS=$ALL; OUT=$REPO/docs/evidence/stage6/$(date +%Y%m%d)
 while [ $# -gt 0 ]; do case $1 in --cells) CELLS=$2; shift 2;; --out) OUT=$(realpath -m "$2"); shift 2;; *) die "unknown arg $1";; esac; done
 lock_alive builder-vm && die "the builder VM is running: builder/down.sh first (max 2 project VMs, the matrix uses both slots)"
 mkdir -p "$OUT"; "$D/mirror.sh" start >/dev/null
