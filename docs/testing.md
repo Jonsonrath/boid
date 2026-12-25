@@ -14,6 +14,7 @@ A test that needs no virtual machine, no root and no network gets the line `# ci
 | `test/xkb-list-test.sh` | the list of desktop keyboard layouts is read from the installed system |
 | `test/netcopy-test.sh` | copying the live system's network profiles to the installed system |
 | `test/netwizard-test.sh` | the Wi-Fi step, against a stand-in `nmcli` |
+| `test/xbps-install-shim-test.sh` | S-01: when `xbps-install` takes a snapshot, what reaches the real program, exit codes |
 | `test/secrets-drop-test.sh` | `secrets-drop` with made-up data, in a Void container (needs podman) |
 | `test/ovmf-test.sh` | the UEFI firmware is found in every distribution's layout |
 | `test/mirror.py --selftest` | the package cache below |
