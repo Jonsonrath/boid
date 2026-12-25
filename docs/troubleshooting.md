@@ -23,6 +23,8 @@ are in the [install guide](install-guide.md).
 
 - The unlock screen names the keyboard layout (`Keyboard: ...`). Type as that layout expects, also if your keys are printed differently.
   `Keyboard: us` means the US layout is active.
+- "Not enough available memory to open a keyslot": the passphrase may be right, but this computer has less memory than the one the disk was set
+  up on. A disk set up with 4 GB did not open with 1 GB.
 - You get 5 tries. After that, restart the computer.
 - The snapshot entries and the rescue shell entry in the boot menu ask for the same passphrase.
 - If you changed the layout with `boid` and then went back with `void-rollback`, the old layout counts again, see
