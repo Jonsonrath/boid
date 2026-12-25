@@ -948,8 +948,7 @@ mod tests {
     /// A root with one running, supervised system service `a`.
     fn running_root() -> FixtureRoot {
         let mut fx = FixtureRoot::new();
-        // The absolute fixture links resolve against the host, so supervise/ is reached through
-        // the packaged `/run/runit/supervise.a` fallback.
+        // As packaged on Void: `supervise` is a link into `/run/runit`.
         fx.active_runlevel("default")
             .available("a")
             .link("a", "default")
@@ -1194,8 +1193,7 @@ mod tests {
 
     fn overlay_round_trip(proc_visible: bool) {
         let mut fx = FixtureRoot::new();
-        // The absolute fixture links resolve against the host, so supervise/ is reached through
-        // the packaged `/run/runit/supervise.a` fallback.
+        // As packaged on Void: `supervise` is a link into `/run/runit`.
         fx.active_runlevel("default")
             .available("a")
             .link("a", "default")

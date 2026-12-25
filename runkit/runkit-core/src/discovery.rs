@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs::{self, Metadata};
+use std::io;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -15,7 +16,7 @@ use crate::model::{
     Enabled, Files, Link, RunState, Scope, Service, ServiceId, Snapshot, Unknown, is_protected,
 };
 use crate::outdated::{Proc, own_namespace, processes, processes_hidden, status_text};
-use crate::paths::{Config, Paths};
+use crate::paths::{Config, Dangling, Paths};
 use crate::procstate::Supervisors;
 use crate::status::{Probe, probe_ok, read_state};
 
@@ -202,9 +203,25 @@ fn untrusted_of(
         .collect()
 }
 
+/// [`read_state`] of a `supervise/` directory, reached inside the root. The links of a runlevel are
+/// absolute (`/etc/sv/NAME`): opening through them under `--root` would read the host's state.
+fn state_in_root(paths: &Paths, supervise: &Path) -> RunState {
+    match paths.resolve(supervise) {
+        Ok(dir) => read_state(&dir),
+        Err(Dangling::Io(io::ErrorKind::PermissionDenied)) => {
+            RunState::Unknown(Unknown::NoPermission)
+        }
+        Err(Dangling::Io(k)) => RunState::Unknown(Unknown::Io(k)),
+        Err(_) => RunState::Unsupervised,
+    }
+}
+
 /// `access(supervise/control, W_OK)` (real uid) fails while a supervise entry exists.
-fn needs_root(sup: &Path) -> bool {
-    fs::symlink_metadata(sup).is_ok() && access(sup.join("control"), Access::WRITE_OK).is_err()
+fn needs_root(paths: &Paths, sup: &Path) -> bool {
+    paths.resolve(sup).map_or_else(
+        |_| fs::symlink_metadata(sup).is_ok(),
+        |dir| access(dir.join("control"), Access::WRITE_OK).is_err(),
+    )
 }
 
 // ---- System scope ------------------------------------------------------------------------------
@@ -314,15 +331,15 @@ fn scan_system(
         } else if let Some(cp) = &control_path {
             // Step 8: a service in no active svdir may still have `supervise.NAME` under
             // /run/runit when its unit dir lost the `supervise` link; used as a read-only hint.
-            let own = cp.join("supervise");
+            let own = paths.resolve(cp).map(|d| d.join("supervise"));
             let alt = paths.run_runit().join(format!("supervise.{name}"));
-            let sup = if fs::symlink_metadata(&own).is_err() && fs::symlink_metadata(&alt).is_ok() {
-                alt
-            } else {
-                own
+            let sup = match own {
+                Ok(own) if fs::symlink_metadata(&own).is_ok() => own,
+                _ if fs::symlink_metadata(&alt).is_ok() => alt,
+                _ => cp.join("supervise"),
             };
-            let log = has_log.then(|| read_state(&cp.join("log/supervise")));
-            (read_state(&sup), log, needs_root(&sup))
+            let log = has_log.then(|| state_in_root(paths, &cp.join("log/supervise")));
+            (state_in_root(paths, &sup), log, needs_root(paths, &sup))
         } else {
             (RunState::Unsupervised, None, false)
         };
@@ -464,7 +481,9 @@ fn scan_user(
             let dir = link_dir(paths, &svdir, &name, &link);
             let unit = dir.as_deref().map(|d| unit_facts(paths, d, false));
             let sup = control.join("supervise");
-            live |= probe_ok(&sup) == Probe::Alive;
+            live |= paths
+                .resolve(&sup)
+                .is_ok_and(|d| probe_ok(&d) == Probe::Alive);
             let id = ServiceId {
                 scope: Scope::User {
                     svdir: svdir.clone(),
@@ -488,13 +507,13 @@ fn scan_user(
                 files: unit.as_ref().map(|u| u.files).unwrap_or_default(),
                 exec_files: vec![],
                 untrusted: vec![],
-                run: read_state(&sup),
+                run: state_in_root(paths, &sup),
                 log: unit
                     .as_ref()
                     .filter(|u| u.files.log)
-                    .map(|_| read_state(&control.join("log/supervise"))),
+                    .map(|_| state_in_root(paths, &control.join("log/supervise"))),
                 problems: vec![],
-                needs_root: needs_root(&sup),
+                needs_root: needs_root(paths, &sup),
                 supervisor_hint: false,
                 from_proc: false,
                 log_from_proc: false,
@@ -545,8 +564,51 @@ mod tests {
             .unwrap_or_else(|| panic!("no user row {name}"))
     }
 
+    fn fixture(name: &str) -> Vec<u8> {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/status");
+        fs::read(dir.join(format!("{name}.bin"))).unwrap()
+    }
+
     fn is_root() -> bool {
         rustix::process::getuid().is_root()
+    }
+
+    /// The links of a runlevel are absolute, so under `--root` the OS would follow them to the
+    /// host. `host` stands for the running system: the same absolute path exists there and in the
+    /// root, with different states.
+    #[test]
+    fn states_are_read_below_the_root_behind_absolute_links() {
+        let mut host = FixtureRoot::new();
+        host.available("a")
+            .supervisor_alive("a")
+            .status("a", &fixture("running"))
+            .log_supervisor_alive("a")
+            .log_status("a", &fixture("running"));
+        let unit = host.root().join("etc/sv/a");
+        let mut fx = FixtureRoot::new();
+        fx.active_runlevel("default");
+        symlink(&unit, fx.root().join("etc/runit/runsvdir/default/a")).unwrap();
+        let copy = fx.paths().at(unit.to_str().unwrap());
+        fs::create_dir_all(copy.join("log/supervise")).unwrap();
+        for f in ["run", "log/run"] {
+            fs::write(copy.join(f), "#!/bin/sh\n").unwrap();
+        }
+
+        // nothing supervises the copy inside the root
+        let s = scan_fx(&fx);
+        let a = get(&s, "a");
+        assert_eq!(a.run, RunState::Unsupervised);
+        assert_eq!(a.log, Some(RunState::Unsupervised));
+
+        // and its own supervisor is found there
+        let _main = live_fifo(&copy.join("supervise"));
+        let _log = live_fifo(&copy.join("log/supervise"));
+        fs::write(copy.join("supervise/status"), fixture("down-cmd")).unwrap();
+        fs::write(copy.join("log/supervise/status"), fixture("down-cmd")).unwrap();
+        let s = scan_fx(&fx);
+        let a = get(&s, "a");
+        assert!(matches!(a.run, RunState::Down { .. }), "{:?}", a.run);
+        assert!(matches!(a.log, Some(RunState::Down { .. })), "{:?}", a.log);
     }
 
     fn user_unit(svdir: &Path, name: &str) {
