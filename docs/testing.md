@@ -12,6 +12,7 @@ QEMU's socket names. What has been run so far, and what has not, is in [install-
 | `test/netcopy-test.sh` | copying the live system's network profiles to the installed system |
 | `test/netwizard-test.sh` | the Wi-Fi step, against a stand-in `nmcli` |
 | `test/secrets-drop-test.sh` | `secrets-drop` with made-up data, in a Void container (needs podman) |
+| `test/secrets-badinput-test.sh` | the secrets tools with bad input (cut-off file, full disk, Ctrl-C, same moment), in a Void container (needs podman or docker) |
 | `test/ovmf-test.sh` | the UEFI firmware is found in every distribution's layout |
 | `test/mirror.py --selftest` | the package cache below |
 | `manifests/gen.sh --check` | the generated package lists are up to date |
@@ -75,4 +76,3 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
 | `test/runkit-shots.sh`, `test/boid-init-test.sh` | `runkit` and `boid` on an installed disk (need those packages) |
-| `test/secrets-badinput-test.sh` | the secrets tools with bad input (cut-off file, full disk, Ctrl-C, same moment), in a Void container (needs podman or docker) |
