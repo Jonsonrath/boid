@@ -43,7 +43,7 @@ test/run-iso.sh --iso out/iso/<iso> --name boot --timeout 300 --ocr 'Keyboard la
 test/run-iso.sh --iso out/iso/<iso> --expect 'login:'
 test/run-iso.sh --disk <installed disk> --expect 'login:' --timeout 240
 ```
-Exit code 0 means the pattern appeared in time. `test/qmp.py SOCK screendump F.png | send-key KEY... | type us|de | quit` controls a running
+Exit code 0 means the pattern appeared in time. `test/qmp.py SOCK screendump F.png | send-key KEY... | type us|de | reset | quit` controls a running
 machine, for example to drive the installer. All options are listed at the top of `test/run-iso.sh`.
 
 At most two project virtual machines run at once (lock files in `state/locks/`), each with up to 4 CPU cores and 6 GiB of RAM.
@@ -83,6 +83,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 |---|---|
 | `test/limine-update-test.sh` | an update of Limine reaches the EFI partition and the system still boots |
 | `test/rescue-test.sh <S-01 or S-10 install run> <secrets file>` | getting back in with a locked root account: rescue entry, rd.break, single-user mode, a wrong line in fstab, a forgotten password ([rescue.md](rescue.md)) |
+| `test/kernel-powercut-test.sh <S-10 install run> <secrets file> [case...]` | the machine is reset while a kernel update rebuilds the initramfs and the GRUB menu, then started twice. The `grubcfg` case fails: GRUB shows its prompt (issue 26) |
 | `test/rollback-from-snapshot-test.sh <S-01 install run> <secrets file>` | the normal system is damaged, a snapshot entry is booted, `void-rollback` there repairs it and the runtime checks pass |
 | `test/stop-restart-test.sh <ISO> [S-01] [S-10]` | Ctrl-C twice at every stage of the interactive installer: nothing stays mounted or open, and the second run finishes |
 | `test/tty1-menu-test.sh <ISO>` | the menu around the installer on tty1: every entry, the installer killed from tty2, Ctrl-C, Esc, Ctrl-D, `void-iso.shell`; the menu or a shell is always there |
