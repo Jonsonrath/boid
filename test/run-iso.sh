@@ -13,11 +13,11 @@
 #  --lock NAME  lockfile name (test-vm or test-vm2; max 2 project VMs at once, each with its own --ssh-port)
 #  --seed ISO   attach a second read-only cdrom (answers/secrets for the unattended installer; keep it in gitignored vm/secrets/)
 #  --vars FILE  start from a COPY of this OVMF VARS file (e.g. the VARS of the install run) instead of a blank one: tests the NVRAM entries
+#  --disk2 RAW  a second virtio disk (serial "other"), written to directly, so a test can compare it afterwards
+#  --disk2-first  put it before the target disk on the bus: it becomes vda, the target vdb
 #  --extra-disk RAW  attach a RAW image through a throwaway qcow2 overlay as a second virtio disk (xbps cache accelerator for the installer)
 #  serial console: unix socket $RUN/serial.sock (logged to serial.log), drive it with builder/serial_drive.py
 #  env VGA_OPTS="xres=1920,yres=1080"  sets the virtio-vga mode (hardware-agnostic monitor tests)
-#  --disk2 RAW  a second virtio disk (serial "other"), written to directly, so a test can compare it afterwards
-#  --disk2-first  put it before the target disk on the bus: it becomes vda, the target vdb
 #  --bios  no OVMF: QEMU's default firmware SeaBIOS (legacy BIOS boot); --vars is ignored
 #  --usb  present the ISO as a USB mass-storage stick (xhci) instead of a CD-ROM (the way it is used on real hardware)
 #  --ocr     success when REGEX appears in tesseract OCR of a screendump (works for the stock ISO)
