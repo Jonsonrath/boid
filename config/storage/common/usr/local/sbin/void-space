@@ -12,7 +12,9 @@ WARN_FREE_PCT=20 CLEAN_FREE_PCT=10 BLOCK_FREE_PCT=5 NIX_GC_DAYS=14 SNAPSHOT_TOTA
 RESERVE=/var/cache/void-space/reserve RESERVE_MIB=2048 GUARD_INTERVAL=300 STATE=/run/void-space
 [ -r /etc/void-iso/space.conf ] && . /etc/void-iso/space.conf
 fstype=$(findmnt -no FSTYPE /)
-say() { echo "void-space: $*"; logger -t void-space "$*" 2>/dev/null || true; }
+# with a full root the log daemon pauses, and whoever writes to the system log waits until there is space again. The guard
+# has to make that space, so it must not wait for the log (nor for runuser, which logs too)
+say() { echo "void-space: $*"; timeout 2 logger -t void-space "$*" 2>/dev/null || true; }
 
 numbers() { # -> "total free" bytes for /  (Btrfs: estimated free, which accounts for allocation, not df's guess)
   if [ "$fstype" = btrfs ]; then
@@ -30,10 +32,12 @@ hr() { numfmt --to=iec --suffix=B "$1" 2>/dev/null || echo "$1"; }
 notify() { # to every logged-in graphical user (best effort)
   command -v notify-send >/dev/null || return 0
   local b uid user; for b in /run/user/*/bus; do [ -S "$b" ] || continue; uid=$(basename "$(dirname "$b")"); user=$(id -nu "$uid" 2>/dev/null) || continue
-    runuser -u "$user" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=$b" notify-send -u critical "Root space low" "$1" 2>/dev/null || true; done
+    timeout 10 runuser -u "$user" -- env DBUS_SESSION_BUS_ADDRESS="unix:path=$b" notify-send -u critical "Root space low" "$1" 2>/dev/null || true; done
 }
-reserve_create() { [ "$RESERVE_MIB" -gt 0 ] || return 0; [ -f "$RESERVE" ] && return 0; install -d -m 700 "$(dirname "$RESERVE")"
-  : > "$RESERVE"; [ "$fstype" = btrfs ] && chattr +C "$RESERVE" 2>/dev/null; fallocate -l "${RESERVE_MIB}M" "$RESERVE" && say "reserve file ${RESERVE_MIB} MiB created"; }
+# a failed fallocate leaves an empty or partial file: it is removed, so that it neither keeps the space nor counts as the reserve
+reserve_create() { [ "$RESERVE_MIB" -gt 0 ] || return 0; [ -s "$RESERVE" ] && return 0; install -d -m 700 "$(dirname "$RESERVE")"
+  : > "$RESERVE"; [ "$fstype" = btrfs ] && chattr +C "$RESERVE" 2>/dev/null
+  fallocate -l "${RESERVE_MIB}M" "$RESERVE" || { rm -f "$RESERVE"; return 1; }; say "reserve file ${RESERVE_MIB} MiB created"; }
 reserve_release() { [ -f "$RESERVE" ] && { rm -f "$RESERVE"; sync; say "reserve file released"; }; return 0; }
 
 snap_count() { snapper --no-dbus -c root list --columns number 2>/dev/null | awk 'NR>2 && $1+0>0' | wc -l; }

@@ -166,7 +166,7 @@ More problems and their solutions: [troubleshooting.md](troubleshooting.md).
   sudo btrfs subvolume delete "$top/@broken-<timestamp>"   # the exact name from the listing
   sudo umount "$top" && sudo rmdir "$top"
   ```
-- **Disk full:** `sudo void-space clean` and delete something large. S-01 keeps a 2 GB reserve so that it still boots and lets you log in.
+- **Disk full:** `sudo void-space clean` and delete something large. Boid keeps a 2 GB reserve on `/`, freed when the disk is full, so that it still lets you log in.
 - **A Nix download hangs** (a known Nix bug that `/etc/nix/nix.conf` works around): press Ctrl-C and start it again.
 
 ## 8. Where are my logs?

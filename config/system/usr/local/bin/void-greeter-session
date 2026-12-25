@@ -26,10 +26,14 @@ done | awk '{ n = $1; split($2, r, "x"); pw = r[1] + 0; ph = r[2] + 0; mmw = $(3
   else { d = (mmw >= 100 && mmw <= 1500 && !(mmw == 160 && (mmh == 90 || mmh == 100))) ? (pw / (mmw / 25.4)) / 144 : 1; s = int(d * 4 + 0.5) / 4; if (s < 1) s = 1; if (s > 3) s = 3 }
   printf "%s%s:%s", (o++ ? ";" : ""), n, s }')
 if [ -n "$scales" ] && [ -d "$D" ]; then
+  # the new file replaces the old one only if it was written completely: on a full disk the synced settings stay
   t=$(mktemp "$D/.sync.XXXXXX" 2>/dev/null) && {
-    sed '/^# void-iso-auto-begin/,/^# void-iso-auto-end/d' "$F" 2>/dev/null > "$t"
-    if grep -q '^\[output\]' "$t"; then rm -f "$t"   # Noctalia's own synced output settings win
-    else printf '# void-iso-auto-begin\n[output]\nscales = "%s"\n# void-iso-auto-end\n' "$scales" >> "$t"; chmod 640 "$t"; mv -f "$t" "$F"; fi; }
+    if [ -f "$F" ] && ! sed '/^# void-iso-auto-begin/,/^# void-iso-auto-end/d' "$F" 2>/dev/null > "$t"; then rm -f "$t"
+    elif grep -q '^\[output\]' "$t"; then rm -f "$t"   # Noctalia's own synced output settings win
+    else
+      printf '# void-iso-auto-begin\n[output]\nscales = "%s"\n# void-iso-auto-end\n' "$scales" >> "$t" 2>/dev/null
+      if grep -q '^# void-iso-auto-end' "$t"; then chmod 640 "$t"; mv -f "$t" "$F"; else rm -f "$t"; fi
+    fi; }
 fi
 # greeter/compositor log for diagnosing the mode and scale that were chosen (cat /tmp/noctalia-greeter.log)
 export NOCTALIA_GREETER_LOG=/tmp/noctalia-greeter.log WLR_LOG=info
