@@ -87,6 +87,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `docs/gen-keys.sh --check` | the key binding page is up to date |
 | `test/full-disk-test.sh <S-10 install run> <secrets file> [root] [home]` | a completely full root or `/home`: restart, login, `void-space clean`, free space again, and which programs lose settings |
 | `test/unlock-screen-test.sh <install run> <secrets file>` | the disk unlock screen: wrong and right passphrase, snapshot and rescue entries, serial console, a broken script |
+| `test/keyboard-layouts-test.sh <install run> <secrets file>` | ten keyboard layouts: passphrase typed on the desktop layout's keys opens the disk, the unlock screen names the map, the same keys log in |
 | `test/secrets-test.sh` | the sops + age scripts on an installed system ([secrets.md](secrets.md)) |
 | `test/hibernate-toggle-test.sh <S-01 install run> <secrets file>` | `void-hibernate enable` and `disable`, twice with restarts: `/etc`, the boot menu, the command line and the initramfs are as before |
 | `test/keybinds-test.sh` | no key is bound twice, and every program a key starts is in Minimal or in `config/` |

@@ -23,6 +23,9 @@ lock_take && ! bash -c "exec 9>'$T/lock'; flock -n 9" && lock_drop && bash -c "e
 # keyboard list: whatever is typed in full is the first match in list order (what gum filter --no-fuzzy-sort shows), also with a default on top
 . "$D/console.sh"; KEYMAP_DIR=$T/km; mkdir -p "$KEYMAP_DIR/i386"
 for k in dvorak-es de de-latin1 de_CH-latin1 us uk no no-latin1 pl pl2 cz cz-qwertz ANSI-dvorak lt la-latin1 es; do : >"$KEYMAP_DIR/i386/$k.map.gz"; done
+k=$(for n in de fr de-latin1 us; do console_keymap_name "$n"; done | xargs); [ "$k" = "de-latin1 fr-pc de-latin1 us" ] && echo "PASS de and fr use the console maps that match the desktop" || { echo "FAIL console maps: $k"; fail=1; }
+k=$(loadkeys() { printf '%s' "$*" >"$T/lk"; }; console_load cz; cat "$T/lk")
+[ "$k" = "-u cz" ] && echo "PASS the installer loads a keymap as the disk unlock does" || { echo "FAIL loadkeys $k"; fail=1; }
 L=$(keymap_list); o=
 for def in us de; do for k in $L; do
   first=$({ echo "$def"; grep -vxF "$def" <<<"$L"; } | awk -v q="$k" '{ n=tolower($0); p=1; for(i=1;i<=length(q);i++){ j=index(substr(n,p),tolower(substr(q,i,1))); if(!j) next; p+=j } print; exit }')
