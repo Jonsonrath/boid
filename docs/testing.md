@@ -95,6 +95,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
 | `test/kernel-updates-test.sh <install run> <secrets file>` | kernel series are installed and removed (S-01 and S-10): the newest starts, the previous one can be picked, nothing stale or full |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
+| `test/wrong-clock-test.sh <ISO>` | a clock at 2000 or 2098: `chronyd` sets it, and the installer sets it or names it as the cause (needs the Internet) |
 | `test/net-loss-test.sh <ISO> [a] [b]` | the network goes away or the mirror is very slow during an interactive installation: it finishes or stops cleanly |
 | `test/runkit-shots.sh`, `test/boid-init-test.sh` | `runkit` and `boid` on an installed disk (need those packages) |
 | `test/iso-licences.sh <ISO>` | every package of a finished ISO with its licence, against `test/licences-allowed.txt` (needs podman or docker) |

@@ -1,6 +1,25 @@
 # shellcheck shell=bash
 # network.sh - connectivity check for the package download, and carrying live-session network profiles over.
-net_online() { curl -fsI --max-time "${1:-15}" "$REPO_OFFICIAL/x86_64-repodata" >/dev/null 2>&1; }
+net_probe() { curl -fsI --max-time "${1:-15}" "$REPO_OFFICIAL/x86_64-repodata" >/dev/null 2>&1; }
+# net_clock_sync : chronyd asks its servers now and sets the clock; false if none answers within 20 s
+net_clock_sync() {
+  command -v chronyc >/dev/null 2>&1 || return 1
+  chronyc -a online >/dev/null 2>&1   # look the server names up now: after a late network chronyd's own next try is minutes away
+  chronyc -a burst 4/4 >/dev/null 2>&1
+  chronyc waitsync 20 0 0 1 >/dev/null 2>&1 && chronyc -a makestep >/dev/null 2>&1
+}
+# net_online [TIMEOUT] : the official repository answers. curl status 60 (certificate refused) is what a wrong clock looks like (empty
+# CMOS battery: 2000, 2098), so the time is fetched from the network first. If no time server answers, NET_WHY names the clock.
+net_online() {
+  local rc=0 now; NET_WHY=
+  net_probe "$@" || rc=$?
+  [ $rc = 60 ] || return $rc
+  now=$(date '+%Y-%m-%d %H:%M')
+  if net_clock_sync; then log "clock synchronised (it said $now)"; net_probe "$@"; return; fi
+  NET_WHY="The clock of this computer says $now and no time server answered, so the certificate of the repository is refused. Set the time on the second console (Alt+F2): date -s 'YYYY-MM-DD HH:MM'"
+  ui_warn "$NET_WHY"
+  return $rc
+}
 net_ensure() {
   net_online && { log "official repo reachable"; return 0; }
   if [ "$UNATTENDED" != 1 ] && command -v nmtui >/dev/null; then
@@ -133,7 +152,7 @@ net_wizard() {
     choice=$(ui_choose "No network. Wi-Fi networks (needed to download packages)" "${items[@]}" "Rescan" "Hidden network..." "Advanced (nmtui)" "Skip (offline)")
     unset NET_HIDDEN
     case $choice in
-      Rescan) continue;;
+      Rescan) net_online 5 && { ui_ok "Online"; sleep 1; return 0; }; continue;;   # a cable plugged in meanwhile, or the clock set by hand
       "Advanced"*) nmtui </dev/tty >/dev/tty 2>&1 || true; net_online 5 && { ui_ok "Online"; return 0; }; continue;;
       "Skip"*) ui_warn "Offline: the installer cannot download packages until a network is up."; return 0;;
       "Hidden"*) ssid=$(ui_input "Hidden network name (SSID)" ""); [ -n "$ssid" ] || continue; sec=WPA2; NET_HIDDEN=1;;

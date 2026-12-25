@@ -84,7 +84,7 @@ execute() {
   ui_header Install; UI_WARNED=0
   step "Preflight (network, repositories)"
   medium_check   # before anything is erased
-  net_ensure || die "package repository $REPO_OFFICIAL is not reachable; connect to the network (nmtui) and retry"
+  net_ensure || die "package repository $REPO_OFFICIAL is not reachable; ${NET_WHY:-connect to the network (nmtui) and retry}"
   # only here: the installer on tty1 may well sit at its first question while another one runs unattended from the rescue shell
   lock_take || die "another installation is running right now (see the other consoles, Alt+F1 and Alt+F2)"
   preflight_leftovers
