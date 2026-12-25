@@ -19,6 +19,7 @@
 #  serial console: unix socket $RUN/serial.sock (logged to serial.log), drive it with builder/serial_drive.py
 #  env VGA_OPTS="xres=1920,yres=1080"  sets the virtio-vga mode (hardware-agnostic monitor tests)
 #  env DISK_OPTS="logical_block_size=4096,physical_block_size=4096"  properties of the target disk: a drive with 4096-byte sectors
+#  env DISK_BASE=<qcow2>  (with --iso) the target disk starts with these contents, in a throwaway layer, instead of blank
 #  --bios  no OVMF: QEMU's default firmware SeaBIOS (legacy BIOS boot); --vars is ignored
 #  --usb  present the ISO as a USB mass-storage stick (xhci) instead of a CD-ROM (the way it is used on real hardware)
 #  --ocr     success when REGEX appears in tesseract OCR of a screendump (works for the stock ISO)
@@ -55,7 +56,8 @@ Q=(qemu-system-x86_64 -enable-kvm -cpu host -smp "$CPUS" -m "$RAM" -machine q35
 D2=(); [ -z "$DISK2" ] || D2=(-drive file="$DISK2",if=none,id=d2,format=raw -device virtio-blk-pci,drive=d2,serial=other)
 [ "$FIRST" = 0 ] || Q+=("${D2[@]}")
 if [ -n "$ISO" ]; then
-  qemu-img create -q -f qcow2 "$RUN/disk.qcow2" "$DSIZE"
+  if [ -n "${DISK_BASE:-}" ]; then qemu-img create -q -f qcow2 -b "$(realpath "$DISK_BASE")" -F qcow2 "$RUN/disk.qcow2"
+  else qemu-img create -q -f qcow2 "$RUN/disk.qcow2" "$DSIZE"; fi
   if [ "$USB" = 1 ]; then Q+=(-device qemu-xhci -drive file="$ISO",format=raw,readonly=on,if=none,id=cd0 -device usb-storage,drive=cd0,bootindex=1)
   else Q+=(-drive file="$ISO",media=cdrom,readonly=on,if=none,id=cd0 -device ide-cd,drive=cd0,bootindex=1); fi
   Q+=(-drive file="$RUN/disk.qcow2",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=target"${DISK_OPTS:+,$DISK_OPTS}")
