@@ -16,18 +16,20 @@
 #  --extra-disk RAW  attach a RAW image through a throwaway qcow2 overlay as a second virtio disk (xbps cache accelerator for the installer)
 #  serial console: unix socket $RUN/serial.sock (logged to serial.log), drive it with builder/serial_drive.py
 #  env VGA_OPTS="xres=1920,yres=1080"  sets the virtio-vga mode (hardware-agnostic monitor tests)
+#  --disk2 RAW  a second virtio disk (serial "other"), written to directly, so a test can compare it afterwards
+#  --disk2-first  put it before the target disk on the bus: it becomes vda, the target vdb
 #  --bios  no OVMF: QEMU's default firmware SeaBIOS (legacy BIOS boot); --vars is ignored
 #  --usb  present the ISO as a USB mass-storage stick (xhci) instead of a CD-ROM (the way it is used on real hardware)
 #  --ocr     success when REGEX appears in tesseract OCR of a screendump (works for the stock ISO)
 # Exit 0 = success pattern seen before timeout.
 set -euo pipefail
 . "$(dirname "$0")/../builder/lib.sh"
-ISO= ; DISKIMG= ; NAME=run; TIMEOUT=300; EXPECT= ; OCR= ; HOLD=0; LASTTYPED=0; LUKS= ; LAYOUT=us ; LUKSRE='passphrase' ; TYPED=0; RAM=4G ; CPUS=4 ; DSIZE=20G; SSHP=2223; LOCKN=test-vm; SEED=; VARS=; CACHEIMG=; GPU=virtio-vga; USB=0; BIOS=0
+ISO= ; DISKIMG= ; NAME=run; TIMEOUT=300; EXPECT= ; OCR= ; HOLD=0; LASTTYPED=0; LUKS= ; LAYOUT=us ; LUKSRE='passphrase' ; TYPED=0; RAM=4G ; CPUS=4 ; DSIZE=20G; SSHP=2223; LOCKN=test-vm; SEED=; VARS=; CACHEIMG=; DISK2=; FIRST=0; GPU=virtio-vga; USB=0; BIOS=0
 while [ $# -gt 0 ]; do case $1 in
   --iso) ISO=$(realpath "$2"); shift 2;; --disk) DISKIMG=$(realpath "$2"); shift 2;;
   --name) NAME=$2; shift 2;; --timeout) TIMEOUT=$2; shift 2;; --expect) EXPECT=$2; shift 2;; --ocr) OCR=$2; shift 2;;
   --luks-secret) LUKS=$2; shift 2;; --layout) LAYOUT=$2; shift 2;; --luks-wait) LUKSRE=$2; shift 2;; --hold) HOLD=$2; shift 2;;
-  --ram) RAM=$2; shift 2;; --cpus) CPUS=$2; shift 2;; --disk-size) DSIZE=$2; shift 2;; --ssh-port) SSHP=$2; shift 2;; --lock) LOCKN=$2; shift 2;; --seed) SEED=$(realpath "$2"); shift 2;; --vars) VARS=$(realpath "$2"); shift 2;; --extra-disk) CACHEIMG=$(realpath "$2"); shift 2;; --usb) USB=1; shift;; --bios) BIOS=1; shift;;
+  --ram) RAM=$2; shift 2;; --cpus) CPUS=$2; shift 2;; --disk-size) DSIZE=$2; shift 2;; --ssh-port) SSHP=$2; shift 2;; --lock) LOCKN=$2; shift 2;; --seed) SEED=$(realpath "$2"); shift 2;; --vars) VARS=$(realpath "$2"); shift 2;; --extra-disk) CACHEIMG=$(realpath "$2"); shift 2;; --usb) USB=1; shift;; --disk2) DISK2=$(realpath "$2"); shift 2;; --disk2-first) FIRST=1; shift;; --bios) BIOS=1; shift;;
   *) die "unknown arg $1";; esac; done
 { [ -n "$ISO" ] || [ -n "$DISKIMG" ]; } || die "need --iso or --disk"
 REQ=(qemu-system-x86_64 qemu-img python3 virtio-vga)
@@ -49,6 +51,8 @@ Q=(qemu-system-x86_64 -enable-kvm -cpu host -smp "$CPUS" -m "$RAM" -machine q35
   -chardev socket,id=ser0,path="$RUN/serial.sock",server=on,wait=off,logfile="$RUN/serial.log" -serial chardev:ser0
   -qmp unix:"$RUN/qmp.sock",server=on,wait=off
   -daemonize -pidfile "$RUN/qemu.pid")
+D2=(); [ -z "$DISK2" ] || D2=(-drive file="$DISK2",if=none,id=d2,format=raw -device virtio-blk-pci,drive=d2,serial=other)
+[ "$FIRST" = 0 ] || Q+=("${D2[@]}")
 if [ -n "$ISO" ]; then
   qemu-img create -q -f qcow2 "$RUN/disk.qcow2" "$DSIZE"
   if [ "$USB" = 1 ]; then Q+=(-device qemu-xhci -drive file="$ISO",format=raw,readonly=on,if=none,id=cd0 -device usb-storage,drive=cd0,bootindex=1)
@@ -58,6 +62,7 @@ else
   qemu-img create -q -f qcow2 -b "$DISKIMG" -F qcow2 "$RUN/overlay.qcow2"
   Q+=(-drive file="$RUN/overlay.qcow2",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=target"$BI")
 fi
+[ "$FIRST" = 1 ] || Q+=("${D2[@]}")
 [ -n "$SEED" ] && Q+=(-drive file="$SEED",media=cdrom,readonly=on,if=none,id=cd1 -device ide-cd,drive=cd1,bus=ide.1)
 [ -n "$CACHEIMG" ] && { qemu-img create -q -f qcow2 -b "$CACHEIMG" -F raw "$RUN/xcache-overlay.qcow2"; Q+=(-drive file="$RUN/xcache-overlay.qcow2",format=qcow2,if=none,id=xc0 -device virtio-blk-pci,drive=xc0,serial=xcache); }
 printf '%q ' "${Q[@]}" > "$RUN/cmdline.txt"
