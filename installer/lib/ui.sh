@@ -66,7 +66,9 @@ ui_warn()  { local m="$*"; UI_WARNED=1; ui_gum || m=${m//Esc stops/Ctrl-C stops}
 ui_error() { printf '%s[error]%s %s\n' "$C_R" "$C_0" "$*" >&2; }
 ui_step()  { printf '%s[%s/%s]%s %s\n' "$C_C" "$1" "$2" "$C_0" "$3" >&2; }
 ui_error_box() {
-  if ui_gum; then gum style --border "$UI_THICK" --border-foreground "$UI_ERR" --foreground "$UI_ERR" --padding "1 2" --bold "$1" "" "$2" "" "$3" >&2
+  local w; w=$(stty size 2>/dev/null </dev/tty | cut -d' ' -f2) || true; [ "${w:-0}" -gt 20 ] || w=80
+  # --width wraps: without it the box is as wide as its longest sentence, wider than the console, and its borders fall apart
+  if ui_gum; then gum style --width "$((w - 4))" --border "$UI_THICK" --border-foreground "$UI_ERR" --foreground "$UI_ERR" --padding "1 2" --bold "$1" "" "$2" "" "$3" >&2
   else printf '\n%s!!! %s !!!%s\n%s\n%s\n\n' "$C_R" "$1" "$C_0" "$2" "$3" >&2; fi
 }
 ui_box() { if ui_gum; then gum style --border "$UI_BORDER" --border-foreground "$UI_DIM" --padding "0 2" "$@" >&2; else printf -- '----\n%s\n----\n' "$*" >&2; fi; }
