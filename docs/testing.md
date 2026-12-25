@@ -89,10 +89,10 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/secrets-test.sh` | the sops + age scripts on an installed system ([secrets.md](secrets.md)) |
 | `test/hibernate-toggle-test.sh <S-01 install run> <secrets file>` | `void-hibernate enable` and `disable`, twice with restarts: `/etc`, the boot menu, the command line and the initramfs are as before |
 | `test/keybinds-test.sh` | no key is bound twice, and every program a key starts is in Minimal or in `config/` |
+| `test/docker-firewall-test.sh <Full install run> <secrets file>` | Docker switched on: containers online, from where a published port is reached, restarts of the firewall, Docker and the computer, libvirt and Podman next to it |
 | `test/stick-pull-test.sh <ISO> [case...]` | the installer's USB stick is pulled out at four moments, also with the "(RAM)" entry: the screen names the stick |
 | `test/monitor-check.sh <ISO> <width>x<height> <folder>` | monitor setup at a given screen size |
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
-| `test/docker-firewall-test.sh <Full install run> <secrets file>` | Docker switched on: containers online, from where a published port is reached, restarts of the firewall, Docker and the computer, libvirt and Podman next to it |
 | `test/kernel-updates-test.sh <install run> <secrets file>` | kernel series are installed and removed (S-01 and S-10): the newest starts, the previous one can be picked, nothing stale or full |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
 | `test/net-loss-test.sh <ISO> [a] [b]` | the network goes away or the mirror is very slow during an interactive installation: it finishes or stops cleanly |
