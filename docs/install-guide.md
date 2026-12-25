@@ -138,6 +138,8 @@ Encrypted secrets with sops and age: [secrets.md](secrets.md).
 [hardware-test-checklist.md](hardware-test-checklist.md).
 
 ## 7. If something goes wrong
+More problems and their solutions: [troubleshooting.md](troubleshooting.md).
+
 - **Network lost during the download:** after 60 seconds without data the installer offers to try again, open the network settings or stop.
 - **Power cut during a package installation:** run the same `xbps-install` command again. `xbps-query -l | grep -v ^ii` lists half-installed
   packages, `sudo xbps-install -f <package>` repairs one. On S-01 you can also roll back.

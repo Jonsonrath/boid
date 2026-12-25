@@ -1,0 +1,101 @@
+# Troubleshooting
+
+Ten common problems. S-01 is the encrypted setup (Btrfs, Limine), S-10 the unencrypted one (ext4, GRUB). The steps of the installation itself
+are in the [install guide](install-guide.md).
+
+## 1. The stick does not start
+
+- Check the file: `sha256sum -c boid-live-x86_64-<date>.iso.sha256` must say `OK`.
+- Write it with `dd` to the whole disk (`/dev/sdX`, not `/dev/sdX1`), see [install guide](install-guide.md) section 1. With Ventoy, only
+  booting on one laptop has been tried.
+- In the firmware setup: **Secure Boot off**, UEFI mode without CSM/legacy. Pick the stick in the one-time boot menu (often F12 or Esc).
+- A computer without UEFI can start the stick, but only S-10 can be installed on it.
+
+## 2. No Wi-Fi in the installer
+
+- Pick **Rescan** in the network list. A network that hides its name: **Hidden network...**. Enterprise Wi-Fi: **Advanced (nmtui)**.
+- "Could not connect" means a wrong password, or no internet behind that network. The password prompt shows which keyboard layout you type on.
+- A cable works without any question.
+- For a closer look, `Ctrl+Alt+F2` gives a rescue shell (root password `voidlinux`). `nmcli device` must list a `wifi` device. If there is none,
+  `lspci -nn` and `lsusb` show which Wi-Fi chip you have; put that in your bug report.
+
+## 3. The disk passphrase is refused (S-01)
+
+- The unlock screen names the keyboard layout (`Keyboard: ...`). Type as that layout expects, also if your keys are printed differently.
+  `Keyboard: us` means the US layout is active.
+- You get 5 tries. After that, restart the computer.
+- The snapshot entries and the rescue shell entry in the boot menu ask for the same passphrase.
+- If you changed the layout with `boid` and then went back with `void-rollback`, the old layout counts again, see
+  [boid-files.md](boid-files.md).
+- There is no way to recover a forgotten passphrase. The data is lost.
+
+## 4. Black screen after the login
+
+- Text logins are on `tty2` to `tty6`: try `Ctrl+Alt+F2` and log in there.
+- If your own screen settings are the cause, move them away and log in again:
+  `mv ~/.config/mango/monitors.conf ~/monitors.conf.old` and `rm -f ~/.config/mango/monitors.auto.conf`.
+- A full disk can stop the desktop at the login, see [8](#8-the-disk-is-full).
+- Did it start after an upgrade (S-01)? Pick a snapshot entry in the boot menu, or go back with `sudo void-rollback <N>` (list:
+  `sudo snapper --no-dbus -c root list`) and restart.
+- If the login screen itself has a problem, its logs are `/tmp/void-greeter-session.log` and `/tmp/noctalia-greeter.log` (gone after a restart).
+
+## 5. No sound
+
+- `wpctl status` lists the outputs. No answer means PipeWire is not running: it is started by the desktop session,
+  so log out and in again.
+- Press `Mute` again, and choose the output and volume in `pavucontrol`.
+- `speaker-test -c 2 -t wav -l 1` plays a test on both speakers.
+- `sudo dmesg | grep -i firmware` shows firmware the sound chip did not find.
+
+## 6. Wrong keyboard layout
+
+The layout is set in three places. Replace `de` with yours.
+
+| Where | What to change | Takes effect |
+|---|---|---|
+| Desktop | `xkb_rules_layout=de` in `~/.config/mango/config.conf` | `Super+Shift+Ctrl+R` |
+| Login screen | `layout = "de"` under `[keyboard]`: `sudoedit /var/lib/noctalia-greeter/greeter.toml` | after a restart |
+| Text console | `KEYMAP=` in `/etc/rc.conf` | after a restart |
+
+The desktop and login screen use names such as `de` or `gb`; the console uses names such as `de-latin1` or `uk`. With a layout without Latin
+letters, `Alt+Shift` switches to English and back.
+
+The disk passphrase prompt (S-01) has its own setting, which these three lines do not change. `boid` can change it, see
+[boid-files.md](boid-files.md).
+
+## 7. Programs look blurry
+
+The session picks a scale for each screen from its pixel density, which can be a fraction such as 1.25 or 1.666667. You can set your own:
+
+1. `wlr-randr` shows the screen names and the current scale.
+2. Put a line for your screen into `~/.config/mango/monitors.conf`, for example `monitor_rule=name:^eDP-1$,scale:1` (or `scale:2`).
+3. `rm -f ~/.config/mango/monitors.auto.conf`, then log out and in again.
+
+Windows without focus are slightly see-through with a blur behind them. That is the design, not a fault: it goes away when the window has focus.
+
+## 8. The disk is full
+
+- `void-space status` shows the free space, `sudo void-space clean` removes the package cache, old kernels and old snapshots and Nix files.
+  `sudo void-space clean --emergency` removes more, including **all** old system roots kept by `void-rollback`.
+- Then delete large files of your own: `sudo du -sh /home /var /usr` shows where to look.
+- With less than 5 % free, `xbps-install` on S-01 refuses to run until you have made room.
+
+## 9. No network after an update
+
+- `nmcli device` shows whether there is a connection. `nmtui` sets one up again.
+- `sudo sv status /var/service/dbus /var/service/NetworkManager /var/service/iwd` must show `run` for all three.
+- `sudo sv restart /var/service/NetworkManager` restarts the network manager.
+- S-01: go back to the snapshot taken before the upgrade: `sudo snapper --no-dbus -c root list`, then `sudo void-rollback <N>` and restart.
+
+## 10. Collect logs for a bug report
+
+- Failed installation: the installer shows the path of its log. After a finished installation it is `/var/log/void-iso-install.log`
+  (read it with `sudo`).
+- Installed system: `svlogtail` shows new messages; the files are in `/var/log/socklog`, see [install guide](install-guide.md) section 8.
+- Kernel messages: `sudo dmesg`. Hardware: `lspci -k` and `lsusb`. Kernel version: `uname -r`.
+
+```sh
+{ uname -r; lspci -k; lsusb; sudo dmesg; cat /var/log/socklog/everything/current; } > ~/boid-report.txt
+```
+
+**Read the file before you post it** and remove Wi-Fi names, host and user names, addresses and anything else that is personal.
