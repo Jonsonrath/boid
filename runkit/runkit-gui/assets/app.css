@@ -834,3 +834,5 @@ textarea.input { width: 100%; min-height: 12em; padding: var(--s-2) var(--s-3); 
 /* ---------- small windows and large scales ---------- */
 /* the buttons of a one-line action bar sit inside .op-group, so they must not shrink there either: the bar scrolls instead */
 @media (max-height: 560px) { .row-flex[role="group"] .btn, .row-flex[role="group"] > .op-group { flex: none; } }
+/* Config in one column: a long line of a file scrolls inside its box, not the whole page (1fr alone is as wide as that line) */
+@media (max-width: 859px) { .cfg { grid-template-columns: minmax(0, 1fr); } }
