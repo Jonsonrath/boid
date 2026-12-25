@@ -84,6 +84,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/stop-restart-test.sh <ISO> [S-01] [S-10]` | Ctrl-C twice at every stage of the interactive installer: nothing stays mounted or open, and the second run finishes |
 | `docs/gen-keys.sh --check` | the key binding page is up to date |
 | `test/unlock-screen-test.sh <install run> <secrets file>` | the disk unlock screen: wrong and right passphrase, snapshot and rescue entries, serial console, a broken script |
+| `test/keyboard-layouts-test.sh <install run> <secrets file>` | ten keyboard layouts: passphrase typed on the desktop layout's keys opens the disk, the unlock screen names the map, the same keys log in |
 | `test/secrets-test.sh` | the sops + age scripts on an installed system ([secrets.md](secrets.md)) |
 | `test/keybinds-test.sh` | no key is bound twice, and every program a key starts is in Minimal or in `config/` |
 | `test/stick-pull-test.sh <ISO> [case...]` | the installer's USB stick is pulled out at four moments, also with the "(RAM)" entry: the screen names the stick |

@@ -37,11 +37,18 @@ keymap_list() {
   { for k in us de de-latin1 uk fr es it pt-latin1 se-lat6 no-latin1 dk-latin1 'fi' nl pl2 cz-qwertz ru; do grep -qx "$k" <<<"$all" && echo "$k"; done; echo "$all"; } \
     | awk '!s[$0]++ {print length, NR, $0}' | sort -k1,1n -k2,2n | cut -d' ' -f3
 }
+# console_keymap_name NAME : the console keymap that goes with the desktop layout of that name. kbd's "de" has no key for the umlauts
+# and ß, and its "fr" none for `: a password typed with them would be another one at the login screen than at the disk unlock.
+console_keymap_name() { case $1 in de) echo de-latin1;; fr) echo fr-pc;; *) echo "$1";; esac; }
+# console_load NAME : -u as the disk unlock and the installed console load it. Without it a latin2 map (cz, pl, hu, sk) gives other
+# characters here (ì where the disk unlock gives ě), and a passphrase typed with them never opens the disk.
+console_load() { loadkeys -u "$1" >/dev/null 2>&1; }
 # console_keymap_step : first question of the live installer, so that every later password is typed on the right layout.
 # The filter text itself is typed on the CURRENT layout (US at first): filter on "de" or "latin1", not on "-". Result: /run/void-iso/keymap
 # (main.sh pre-fills the installed system's keyboard layout from it).
 console_keymap_step() {
   local k; k=$(keymap_list | GUM_FILTER_FUZZY_SORT=false ui_filter "Keyboard layout (e.g. de, latin1, uk)" us)
-  loadkeys "$k" >/dev/null 2>&1 || { ui_warn "could not load keymap '$k'; using us"; k=us; loadkeys us >/dev/null 2>&1 || true; }
+  k=$(console_keymap_name "$k")
+  console_load "$k" || { ui_warn "could not load keymap '$k'; using us"; k=us; console_load us || true; }
   install -d -m 755 /run/void-iso; printf '%s\n' "$k" > /run/void-iso/keymap
 }

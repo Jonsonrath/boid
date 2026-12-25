@@ -151,6 +151,7 @@ else
   [ -t 0 ] && [ -t 1 ] || die "no terminal: use --answers FILE for unattended installs"
   collect_interactive
 fi
+KEYMAP=$(console_keymap_name "$KEYMAP")   # also for an answers file that says "de"
 ui_header Review   # (no-op unattended)
 validate_plan || { validate_report; die "the plan is invalid; nothing was changed"; }
 validate_report
