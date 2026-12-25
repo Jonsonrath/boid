@@ -92,6 +92,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/keybinds-test.sh` | no key is bound twice, and every program a key starts is in Minimal or in `config/` |
 | `test/stick-pull-test.sh <ISO> [case...]` | the installer's USB stick is pulled out at four moments, also with the "(RAM)" entry: the screen names the stick |
 | `test/monitor-check.sh <ISO> <width>x<height> <folder>` | monitor setup at a given screen size |
+| `test/passphrase-test.sh <ISO> <install run> <secrets file>` | long and unusual passwords: the installer takes them as typed or says why not, and each works at disk unlock, login screen, lock screen, console and `sudo` |
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
 | `test/kernel-updates-test.sh <install run> <secrets file>` | kernel series are installed and removed (S-01 and S-10): the newest starts, the previous one can be picked, nothing stale or full |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |

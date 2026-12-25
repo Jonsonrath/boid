@@ -20,6 +20,15 @@ check_username() {
   case " $RESERVED_NAMES " in *" $1 "*) echo "username '$1' is used by the system"; return;; esac
   if getent passwd "$1" >/dev/null || getent group "$1" >/dev/null; then echo "username '$1' is used by the system"; fi
 }
+# check_secret VALUE : a password or passphrase has to work at every place that asks for it. chpasswd and PAM end at 511 bytes, and
+# the screens for the disk, the login and the lock take what a keyboard gives: nothing above Latin-1 (an emoji or € has no key in the
+# console keymaps, and letters such as ě or ж were not tried at every place). The reason it prints never holds the value.
+check_secret() {
+  local LC_ALL=C re=$'^([ -~]|\xc2[\xa0-\xbf]|\xc3[\x80-\xbf])*$'
+  [ "${#1}" -le 511 ] || { echo "too long: at most 511 characters (an umlaut counts twice)"; return; }
+  case $1 in *$'\n'*) echo "it contains a newline"; return;; esac
+  [[ $1 =~ $re ]] || echo "it has a character that cannot be typed everywhere (such as an emoji, € or ě): use plain letters, digits, punctuation and spaces"
+}
 check_fullname() { [[ $1 != *[:,]* ]] || echo "full name must not contain ':' or ','"; }
 check_mountpoint() {
   [[ $1 =~ ^(/[A-Za-z0-9_][A-Za-z0-9._-]*)+$ ]] || { echo "mount point '$1' is invalid (like /data)"; return; }
@@ -128,7 +137,7 @@ validate_plan() {
     secret_has LUKS_PASSPHRASE || verr "no LUKS passphrase supplied"
     [ "${#SECRET[LUKS_PASSPHRASE]}" -ge 8 ] || verr "LUKS passphrase must be at least 8 characters"
   fi
-  local k; for k in "${!SECRET[@]}"; do case ${SECRET[$k]} in *$'\n'*) verr "secret $k contains a newline";; esac; done
+  local k m; for k in "${!SECRET[@]}"; do m=$(check_secret "${SECRET[$k]}"); [ -z "$m" ] || verr "secret $k: $m"; done
   # --- destructive-operation confirmation (unattended: typed in the answers; interactive: asked later)
   [ "$UNATTENDED" = 1 ] && [ "$CONFIRM_WIPE" != "$DISK" ] && verr "unattended mode needs CONFIRM_WIPE=$DISK in the answers (explicit confirmation of the destructive operation)"
   # --- tools and sources
