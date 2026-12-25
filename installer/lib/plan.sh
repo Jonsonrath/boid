@@ -101,7 +101,7 @@ plan_overview() {
   [ "$BOOTLOADER" != grub ] || bios=1
   [ "$ENC" != luks2 ] || note=$(plan_swap_note)
   used=$bios; [ -z "$note" ] || used=$((used + 1))   # rows the list of partitions cannot have
-  echo "ERASED - $(disk_describe "$DISK") - everything on it now:"
+  echo "ERASED: $(disk_describe "$DISK")"   # short: a long model name must fit 80 columns
   disk_show_partitions "$DISK" | awk -v max=$(($2 - ($2 >= 33 ? 25 : 18) - used)) '/^  note:/ { note[++n]=$0; next } { l[++c]=$0 }
     END { max -= n; if (max < 3) max = 3; for (i=1; i<=c && (i<max || c==max); i++) print "  " l[i]
       if (c>max) print "  ... " c-max+1 " more lines"; for (i=1; i<=n; i++) print note[i] }'

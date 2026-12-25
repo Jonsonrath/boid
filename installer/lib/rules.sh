@@ -33,5 +33,5 @@ rule_options() { # axis(fs|enc|bl) -> values compatible with the already chosen 
   done; printf '%s\n' $out | sort -u
 }
 rule_describe() { case $1 in
-  S-01) echo "S-01  Btrfs on LUKS2 + Limine   (encrypted, snapshots + rollback, hibernation-ready)";;
-  S-10) echo "S-10  ext4 + GRUB                (no encryption, separate root and home partitions)";; esac; }
+  S-01) echo "S-01  Btrfs on LUKS2 + Limine  (encrypted, snapshots)";;
+  S-10) echo "S-10  ext4 + GRUB              (not encrypted, own /home)";; esac; }
