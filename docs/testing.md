@@ -54,6 +54,7 @@ At most two project virtual machines run at once (lock files in `state/locks/`),
 | `test/live-install.sh <ISO> S-01\|S-10 full\|minimal <name>` | unattended install from the live ISO; random test passwords are passed on a read-only CD and never over the serial console |
 | `test/secrets-badinput-test.sh` | the secrets tools with bad input (cut-off file, full disk, Ctrl-C, same moment), in a Void container (needs podman or docker) |
 | `test/wizard.sh <ISO> <name> --config S-10\|S-01 --mode auto\|manual` | the interactive installer, driven by keystrokes (`manual` partitions with cfdisk) |
+| `test/two-disks-test.sh <ISO> [S-01] [S-10]` | install onto one of two disks: the other one (another Boid S-01) keeps its checksum, and the new system runs from the right disk in both disk orders |
 | `test/install-in-builder.sh S-01\|S-10 full\|minimal <name>` | run the installer inside the builder against a throwaway disk |
 | `test/target-shell.sh`, `test/prep-ssh.sh`, `test/vmssh.sh`, `test/vmroot.sh` | open an installed test disk, enable ssh on it (test disks only), run commands in it |
 
