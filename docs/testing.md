@@ -75,3 +75,4 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
 | `test/runkit-shots.sh`, `test/boid-init-test.sh` | `runkit` and `boid` on an installed disk (need those packages) |
+| `test/secrets-badinput-test.sh` | the secrets tools with bad input (cut-off file, full disk, Ctrl-C, same moment), in a Void container (needs podman or docker) |
