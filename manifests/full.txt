@@ -79,6 +79,7 @@ luarocks
 podman
 podman-compose
 crun
+catatonit
 passt
 slirp4netns
 fuse-overlayfs
