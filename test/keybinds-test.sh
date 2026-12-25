@@ -33,6 +33,7 @@ ok "$dup" "no combination is bound twice in a key mode"
 PROGRAMS='
 kitty kitty kitty
 noctalia noctalia noctalia
+playerctl playerctl playerctl
 qs quickshell quickshell
 pkill procps-ng base-system
 flock util-linux base-system

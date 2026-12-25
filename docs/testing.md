@@ -109,6 +109,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/hibernate-toggle-test.sh <S-01 install run> <secrets file>` | `void-hibernate enable` and `disable`, twice with restarts: `/etc`, the boot menu, the command line and the initramfs are as before |
 | `test/hibernate-test.sh <S-01 install run> <secrets file>` | a real hibernation and resume; fails today: reset after the resume (with `NO_TCO_WATCHDOG=1`: no picture, no power-off) |
 | `test/keybinds-test.sh` | no key is bound twice, and every program a key starts is in Minimal or in `config/` |
+| `test/clipboard-keys-test.sh <Full install run> <secrets file> [binds]` | clipboard (text, large, picture, X11 program, closed program, password hint, the panel), screenshot, volume, microphone and media keys, each by its effect; `binds` tries this tree's `binds.conf` on the installation |
 | `test/locale-fonts-test.sh` | a Japanese, Korean or Chinese installation gets a CJK font |
 | `test/docker-firewall-test.sh <Full install run> <secrets file>` | Docker switched on: containers online, from where a published port is reached, restarts of the firewall, Docker and the computer, libvirt and Podman next to it |
 | `test/stick-pull-test.sh <ISO> [case...]` | the installer's USB stick is pulled out at four moments, also with the "(RAM)" entry: the screen names the stick |
