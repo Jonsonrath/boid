@@ -327,6 +327,7 @@ fn hints_for(app: &App) -> Vec<(&'static str, &'static str)> {
             ("/", "search"),
             ("n/N", "match"),
             ("Space", "pause"),
+            ("[ ]", "older/newer"),
             ("Up/Down", "scroll"),
             ("End", "follow"),
             ("Esc", "back"),

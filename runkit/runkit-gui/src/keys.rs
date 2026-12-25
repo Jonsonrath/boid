@@ -37,6 +37,8 @@ impl KeyIn {
 pub enum Action {
     Goto(Screen),
     FocusSearch,
+    OlderLogs,
+    NewerLogs,
     Move(i32),
     /// First (false) or last (true) visible row.
     Edge(bool),
@@ -186,6 +188,8 @@ pub fn key_action(s: &GuiState, k: &KeyIn) -> Option<Action> {
                 '/' => Some(Action::FocusSearch),
                 '?' => Some(Action::Help),
                 'r' => Some(Action::Refresh),
+                '[' if s.screen == Screen::Logs => Some(Action::OlderLogs),
+                ']' if s.screen == Screen::Logs => Some(Action::NewerLogs),
                 'j' => Some(Action::Move(1)),
                 'k' => Some(Action::Move(-1)),
                 'g' => Some(Action::Edge(false)),

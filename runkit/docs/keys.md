@@ -77,13 +77,14 @@ The operation keys above, plus:
 
 ## Logs (4)
 
-Shows the `current` file of the first log directory of the service. Rotated files are not shown. Long lines are wrapped, with the following rows indented; scrolling moves by screen row. A service without a log of its own (no `log/`, or a logger that writes to syslog) shows its lines of the system log instead, under a heading that says what they were filtered by; see [permissions](permissions.md#logs).
+Follows the `current` file of the first log directory of the service. `[` goes back one page at a time, through the rotated `@*` files too, and `]` comes forward again; a compressed file is named, not shown. Older lines are not available for lines from the system log. Long lines are wrapped, with the following rows indented; scrolling moves by screen row. A service without a log of its own (no `log/`, or a logger that writes to syslog) shows its lines of the system log instead, under a heading that says what they were filtered by; see [permissions](permissions.md#logs).
 
 | Key | Action |
 |---|---|
 | `/` | Search (type, `Enter` keeps it, `Esc` clears it) |
 | `n` / `N` | Next / previous match |
 | `Space` or `p` | Pause / resume following |
+| `[` / `]` | Older / newer page (`]` on the newest page follows the log again) |
 | `Up` / `Down`, `j` / `k` | Scroll by one row into older lines; `End` returns to the newest |
 | `PgUp` / `PgDn` | Scroll 10 rows |
 | `Home` or `g` | Oldest line in the buffer |
@@ -212,7 +213,7 @@ The desktop GUI uses the same keys with these differences:
 | `r` | Refresh (on Logs it re-reads the file once, on Config it reloads the file list) |
 | `?` or `F1` | Help overlay (also the `?` button) |
 | `u d R H O p c K e D` | The operation keys of the TUI, on Services and Details (also buttons) |
-| `l`, `C` | Logs, Config of the selected service. Logs has a Follow toggle and a Reload button; Config lists the files and shows the chosen one |
+| `l`, `C` | Logs, Config of the selected service. Logs has Older and Newer buttons (`[`, `]`), a Follow toggle and a Reload button; Config lists the files and shows the chosen one |
 | Appearance (`8`): `j` / `k`, `Up` / `Down` | Preview the previous or next theme (the whole app re-themes; not saved yet) |
 | Appearance: `m` / `M`, `a` / `A` | Cycle the light/dark mode forward or back, and the accent colour (only when the shown theme offers them: Lumen). Previewed, not saved until `Enter` |
 | Appearance: `Left` / `Right` (or `Up` / `Down`) on the Auto/Light/Dark control or an accent dot | Select the previous or next option (roving focus; these do not change the theme) |

@@ -38,7 +38,7 @@ pub use exec::{
     run_privileged,
 };
 pub use files::{FileEntry, FileKind, FileView};
-pub use logs::{Cursor, LogOrigin, LogSource, empty_note};
+pub use logs::{Cursor, LogOrigin, LogPage, LogPager, LogPos, LogSource, empty_note, older_page};
 pub use model::*;
 pub use ops::{
     DirectStep, Operation, Plan, PlanError, Script, Target, describe_step, op_name, plan,

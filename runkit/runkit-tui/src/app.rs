@@ -38,8 +38,8 @@ use std::time::{Duration, Instant, SystemTime};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use runkit_core::{
     Config, Engine, EscKind, Escalator, Event, FileEntry, FileView, Filter, Inspect, LogOrigin,
-    Operation, PLAN_TTL, Paths, Plan, Request, RunState, Scope, Service, ServiceId, Snapshot,
-    display_safe, search,
+    LogPager, Operation, PLAN_TTL, Paths, Plan, Request, RunState, Scope, Service, ServiceId,
+    Snapshot, display_safe, search,
 };
 
 use crate::ui;
@@ -192,6 +192,8 @@ pub struct LogsState {
     pub lines: Vec<String>,
     /// Set for a service without a log of its own.
     pub origin: Option<LogOrigin>,
+    /// Which page of older lines is shown, if any.
+    pub pager: LogPager,
     pub paused: bool,
     /// While paused, only `lines[..frozen]` is shown.
     pub frozen: usize,
@@ -509,6 +511,7 @@ impl App {
             Event::LogLines { id, lines, reset } => {
                 if self.logs.target.as_ref() == Some(&id) {
                     if reset {
+                        self.logs.pager = LogPager::default();
                         self.logs.lines.clear();
                         self.logs.frozen = 0;
                         self.logs.last_hit = None;
@@ -524,6 +527,14 @@ impl App {
                         self.logs.frozen = self.logs.frozen.saturating_sub(over);
                         self.logs.last_hit = self.logs.last_hit.and_then(|h| h.checked_sub(over));
                     }
+                }
+            }
+            Event::LogPage { id, page } => {
+                if self.logs.target.as_ref() == Some(&id) && self.logs.pager.accept(&page) {
+                    let logs = &mut self.logs;
+                    logs.lines = page.lines;
+                    (logs.scroll, logs.sub, logs.frozen) = (0, 0, 0);
+                    (logs.paused, logs.last_hit) = (false, None);
                 }
             }
             Event::LogOrigin { id, origin } => {

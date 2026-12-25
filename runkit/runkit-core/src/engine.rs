@@ -17,7 +17,7 @@ use crate::describe;
 use crate::discovery;
 use crate::exec::{self, Cmd, CommandRunner, Escalator};
 use crate::files::{self, FileEntry, FileView};
-use crate::logs::{self, Cursor, LogOrigin, LogSource};
+use crate::logs::{self, Cursor, LogOrigin, LogPage, LogPos, LogSource};
 use crate::model::{
     Link, RunState, Scope, Service, ServiceId, Snapshot, Unknown, display_safe, display_safe_text,
 };
@@ -77,6 +77,12 @@ pub enum Request {
         follow: bool,
     },
     StopLogs,
+    /// Stops following and answers with `Event::LogPage`; `before` comes from a
+    /// [`logs::LogPager`].
+    LogPage {
+        id: ServiceId,
+        before: Option<LogPos>,
+    },
     Shutdown,
 }
 
@@ -101,6 +107,10 @@ pub enum Event {
         id: ServiceId,
         lines: Vec<String>,
         reset: bool,
+    },
+    LogPage {
+        id: ServiceId,
+        page: LogPage,
     },
     /// Sent before the `LogLines` of a service without a log of its own.
     LogOrigin {
@@ -387,6 +397,7 @@ impl Worker {
             Request::Reconfigure(cfg) => self.reconfigure(cfg),
             Request::Logs { id, follow } => self.start_logs(&id, follow),
             Request::StopLogs => self.tail = None,
+            Request::LogPage { id, before } => self.log_page(&id, before),
             Request::Shutdown => {}
         }
     }
@@ -664,7 +675,7 @@ impl Worker {
             .dir
             .as_ref()
             .map_or(LogSource::None, |d| logs::locate(d, &self.paths));
-        // Limitation: only the first log dir's `current` is shown, rotated `@*.s` files are not.
+        // Limitation: only the first log dir is shown; its rotated files through `log_page`.
         let dir = match &source {
             LogSource::Dirs(d) => d.first().cloned(),
             LogSource::None => return self.system_log(&service, None, follow),
@@ -696,6 +707,34 @@ impl Worker {
                 "cannot read log of {}: {e}",
                 display_safe(&id.name)
             ))),
+        }
+    }
+
+    fn log_page(&mut self, id: &ServiceId, before: Option<LogPos>) {
+        self.tail = None;
+        let Some(service) = self.find(id) else { return };
+        let source = service
+            .dir
+            .as_ref()
+            .map_or(LogSource::None, |d| logs::locate(d, &self.paths));
+        let name = display_safe(&id.name);
+        let LogSource::Dirs(dirs) = source else {
+            return self.emit(Event::Error(format!(
+                "{name} has no log directory: older lines are not available"
+            )));
+        };
+        let Some(dir) = dirs.first() else { return };
+        match logs::older_page(dir, before) {
+            Ok(page) => {
+                if page.lines.is_empty() {
+                    self.emit(Event::Warning(format!("no older lines of {name}")));
+                }
+                self.emit(Event::LogPage {
+                    id: id.clone(),
+                    page,
+                });
+            }
+            Err(e) => self.emit(Event::Error(format!("cannot read log of {name}: {e}"))),
         }
     }
 

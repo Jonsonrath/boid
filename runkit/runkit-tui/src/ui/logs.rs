@@ -8,7 +8,7 @@ use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::Modifier;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph, Wrap};
-use runkit_core::display_safe;
+use runkit_core::{Request, display_safe};
 
 use crate::app::App;
 use crate::ui::{ACCENT, BOLD, CURSOR, DIM, WARN, wrap};
@@ -87,7 +87,12 @@ fn view(app: &App) -> (usize, usize) {
 
 fn status_line(app: &App, shown: usize) -> Line<'static> {
     let l = &app.logs;
-    let mode = if l.origin.as_ref().is_some_and(|o| o.heading.is_none()) {
+    let mode = if let Some(p) = l.pager.page() {
+        Span::styled(
+            format!("<< OLDER {} ", p.file),
+            WARN.add_modifier(Modifier::BOLD),
+        )
+    } else if l.origin.as_ref().is_some_and(|o| o.heading.is_none()) {
         Span::styled("- NOTHING TO FOLLOW ", DIM)
     } else if l.paused {
         Span::styled("|| PAUSED ", WARN.add_modifier(Modifier::BOLD))
@@ -267,6 +272,28 @@ fn top(app: &mut App) {
     (app.logs.scroll, app.logs.sub) = (lines.len() - 1, sub);
 }
 
+fn older(app: &mut App) {
+    let (Some(id), Some(before)) = (app.logs.target.clone(), app.logs.pager.older()) else {
+        return;
+    };
+    app.send(Request::LogPage { id, before });
+}
+
+/// One page forward; from the newest page back to following the log.
+fn newer(app: &mut App) {
+    let Some(id) = app.logs.target.clone() else {
+        return;
+    };
+    if app.logs.pager.page().is_none() {
+        return;
+    }
+    let request = match app.logs.pager.newer() {
+        Some(before) => Request::LogPage { id, before },
+        None => Request::Logs { id, follow: true },
+    };
+    app.send(request);
+}
+
 pub fn handle_key(app: &mut App, key: KeyEvent) -> bool {
     if app.logs.editing {
         match key.code {
@@ -300,6 +327,8 @@ pub fn handle_key(app: &mut App, key: KeyEvent) -> bool {
         KeyCode::Char('n') => jump(app, true),
         KeyCode::Char('N') => jump(app, false),
         KeyCode::Char(' ') | KeyCode::Char('p') => app.logs.toggle_pause(),
+        KeyCode::Char('[') => older(app),
+        KeyCode::Char(']') => newer(app),
         KeyCode::Up | KeyCode::Char('k') => scroll_by(app, true, 1),
         KeyCode::Down | KeyCode::Char('j') => scroll_by(app, false, 1),
         KeyCode::PageUp => scroll_by(app, true, PAGE),
@@ -654,5 +683,37 @@ mod tests {
             },
         });
         insta::assert_snapshot!("logs_no_logger_80x24", shot(&app, 80, 24));
+    }
+
+    #[test]
+    fn brackets_page_through_older_lines_and_back_to_following() {
+        let (mut app, rx) = app();
+        app.handle_key(KeyCode::Char('l').into());
+        let id = app.logs.target.clone().unwrap();
+        let _ = rx.try_iter().count();
+
+        app.handle_key(KeyCode::Char(']').into());
+        assert_eq!(rx.try_iter().count(), 0, "nothing newer than the live log");
+        app.handle_key(KeyCode::Char('[').into());
+        assert!(matches!(
+            rx.try_recv(),
+            Ok(Request::LogPage { before: None, .. })
+        ));
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("@4000000000000001.s"), "long ago\n").unwrap();
+        std::fs::write(dir.path().join("current"), "now\n").unwrap();
+        let page = runkit_core::older_page(dir.path(), None).unwrap();
+        app.on_event(Event::LogPage {
+            id: id.clone(),
+            page,
+        });
+        assert_eq!(app.logs.lines, ["long ago"]);
+        assert!(shot(&app, 100, 24).contains("<< OLDER @4000000000000001.s"));
+
+        app.handle_key(KeyCode::Char(']').into());
+        assert!(matches!(
+            rx.try_recv(),
+            Ok(Request::Logs { follow: true, .. })
+        ));
     }
 }
