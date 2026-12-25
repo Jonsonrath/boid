@@ -838,3 +838,13 @@ button.stat:active { transform: scale(0.97); }
 
 /* ---------- xbps-src: multi-line template editor ---------- */
 textarea.input { width: 100%; min-height: 12em; padding: var(--s-2) var(--s-3); resize: vertical; font-family: var(--font-mono); font-size: var(--t-sm); line-height: 1.55; }
+
+/* ---------- small windows and large scales ---------- */
+/* the buttons of a one-line action bar sit inside .op-group, so they must not shrink there either: the bar scrolls instead */
+@media (max-height: 560px) { .row-flex[role="group"] .btn, .row-flex[role="group"] > .op-group { flex: none; } }
+/* Config in one column: a long line of a file scrolls inside its box, not the whole page (1fr alone is as wide as that line) */
+@media (max-width: 859px) { .cfg { grid-template-columns: minmax(0, 1fr); } }
+/* Lumen and Material show the service name in the toolbar, which narrow windows hide: show it on Details again */
+@media (max-width: 700px) { .app[data-layout="inset"] .dup-title, .app[data-layout="rail"] .dup-title { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; } }
+/* a low window: the side bar scrolls, so that the last pages and Help stay reachable with the mouse */
+.app:not([data-layout="topbar"]) .sidebar { overflow: hidden auto; }
