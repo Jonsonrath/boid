@@ -135,6 +135,22 @@ Older snapshots keep their old initramfs, so their boot entries show the plain p
 ## 6. After the installation
 Nothing below is done for you, because it needs your own accounts.
 
+### From Minimal to Full
+Needs the network, a copy of this repository and a Boid USB stick: Boid's own packages are only on the stick. In the folder of the copy:
+
+```sh
+sudo mount -o ro /dev/sdX1 /mnt          # the stick: find it with lsblk -f
+sudo xbps-install -Su xbps               # first the package manager, then the whole system
+sudo xbps-install -Su
+sudo xbps-install -S -R /mnt/void-iso-repo $(sed 's/#.*//' manifests/full.txt)
+for s in $(sed 's/#.*//' config/system/services/full.enable); do sudo ln -s "/etc/sv/$s" /etc/runit/runsvdir/default/; done
+sudo bash config/system/user-setup.sh / "$USER"      # adds you to the groups libvirt and kvm
+sudo install -m755 config/apps/claude-code/void-iso-claude-code secrets/bin/secrets-* /usr/local/bin/
+sudo umount /mnt
+sudo reboot
+```
+`/etc/void-iso/install-complete` keeps saying `minimal`: it records what was installed.
+
 **Mullvad (Full)**
 ```
 mullvad account login          # type your account number when asked; never store it in a file
@@ -152,6 +168,18 @@ Encrypted secrets with sops and age: [secrets.md](secrets.md).
 
 **Secure Boot (S-01):** [secure-boot.md](secure-boot.md), untested. **Hibernation:** off until you have tested it on your computer,
 [hardware-test-checklist.md](hardware-test-checklist.md).
+
+## A second user
+The installer makes one user. For another one, run in a copy of this repository (`anna` is the new name):
+
+```sh
+sudo useradd -m -s /usr/bin/zsh anna
+sudo passwd anna
+sudo bash config/system/user-setup.sh / anna    # groups and subordinate IDs (Podman)
+```
+The new home directory has the desktop settings the installer made (from `/etc/skel`), including your keyboard layout.
+**The script gives the new user the groups of the first one, `wheel` among them: `sudo` with their own password.** For an account without
+administrator rights run `sudo gpasswd -d anna wheel` afterwards. Log out, and choose the other user on the login screen.
 
 ## 7. If something goes wrong
 More problems and their solutions: [troubleshooting.md](troubleshooting.md). Locked out, or a start that stops in a shell: [rescue.md](rescue.md).
@@ -213,7 +241,7 @@ installed system, unlocking the disk, logging in and checking the services. On r
 
 | Subject | State |
 |---|---|
-| Hibernation (S-01) | switched off: the wiring is checked, a real resume has never been run |
+| Hibernation (S-01) | switched off: no resume on real hardware yet. In QEMU the session comes back, with faults (`test/hibernate-test.sh`) |
 | Secure Boot | never run |
 | Graphics, Wi-Fi, Bluetooth, audio, brightness, battery, suspend, fingerprint reader, HiDPI and external monitors | need real hardware; only the presence of the services was checked |
 | Booting from a real USB stick | tested in a virtual machine as a USB stick; see 1b for Ventoy |
