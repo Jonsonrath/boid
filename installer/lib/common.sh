@@ -8,6 +8,7 @@ LOG_DIR=${INSTALLER_LOGDIR:-/var/log/void-installer}
 PLAN_FILE=$STATE_DIR/plan.env
 TOTAL_STEPS=12; STEP_N=0
 MNT_USED=0              # set when the installer mounts anything at $MNT (cleanup never unmounts a foreign /mnt)
+LUKS_OPENED=0           # set before the installer opens its LUKS mapping (cleanup never closes a foreign one)
 INSTALL_DONE=0           # set to 1 only after every check passed
 LUKS_NAME=cryptroot
 declare -A SECRET=()     # in-memory only; never exported, never written to the plan or the log
@@ -19,9 +20,17 @@ log_init() {
   log "void-iso installer start, root=$INSTALLER_ROOT mnt=$MNT"
 }
 die() { ERR_MSG="$*"; log "FATAL: $*"; ui_error "$*"; exit 1; }
-step() { STEP_N=$((STEP_N+1)); log "=== STEP $STEP_N/$TOTAL_STEPS: $*"; ui_step "$STEP_N" "$TOTAL_STEPS" "$*"; }
+step() { STEP_N=$((STEP_N+1)); log "=== STEP $STEP_N/$TOTAL_STEPS: $*"; ui_step "$STEP_N" "$TOTAL_STEPS" "$*"; debug_fail "$STEP_N"; }
+# debug_fail POINT : test aid for the clean-up (test/guest/cleanup-loop.sh), off by default. With INSTALLER_DEBUG=1 and
+# INSTALLER_FAIL_AT=<step number | command given to run> the installer fails there, once per boot.
+debug_fail() {
+  [ "${INSTALLER_DEBUG:-0}" = 1 ] && [ "${INSTALLER_FAIL_AT:-}" = "$1" ] || return 0
+  local mark=$STATE_DIR/debug-failed.${1//\//_}
+  [ ! -e "$mark" ] || return 0
+  : >"$mark"; die "simulated failure at '$1' (INSTALLER_FAIL_AT)"
+}
 # run CMD...: output goes to the log only; abort with a clear message on failure.
-run() { log "+ $*"; local rc=0; "$@" >>"$LOG" 2>&1 || rc=$?; [ $rc -eq 0 ] || { log "rc=$rc: $*"; die "command failed (rc=$rc): $1 ${2:-} ... (log: $LOG)"; }; }
+run() { log "+ $*"; debug_fail "$1"; local rc=0; "$@" >>"$LOG" 2>&1 || rc=$?; [ $rc -eq 0 ] || { log "rc=$rc: $*"; die "command failed (rc=$rc): $1 ${2:-} ... (log: $LOG)"; }; }
 # run_quiet: same but returns the rc instead of aborting
 run_try() { log "+ $*"; "$@" >>"$LOG" 2>&1; }
 # crun CMD...: run inside the target root
@@ -97,6 +106,16 @@ ACTIVE=$STATE_DIR/active   # exists while this boot's installer holds mounts or 
 # one installation at a time; the lock ends with the process that holds it
 lock_take() { exec 9>"$STATE_DIR/lock"; flock -n 9; }
 lock_drop() { exec 9>&-; }
+# luks_release : the mapping alone, when nothing was mounted yet. 0 = closed.
+luks_release() {
+  local n
+  for n in $(seq 10); do
+    [ -e "/dev/mapper/$LUKS_NAME" ] && cryptsetup close "$LUKS_NAME" 2>/dev/null
+    [ -e "/dev/mapper/$LUKS_NAME" ] || { rm -f "$ACTIVE"; return 0; }
+    sleep 0.5
+  done
+  return 1
+}
 # preflight_leftovers : an earlier run of THIS boot was killed (kill -9) and could not clean up
 preflight_leftovers() {
   [ -e "$ACTIVE" ] || return 0
@@ -120,7 +139,8 @@ cleanup() {
     fi
   fi
   secret_wipe
-  if [ "$MNT_USED" = 1 ]; then ui_info "Cleaning up..."; unwind || left=1; fi
+  if [ "$MNT_USED" = 1 ]; then ui_info "Cleaning up..."; unwind || left=1
+  elif [ "$LUKS_OPENED" = 1 ]; then ui_info "Cleaning up..."; luks_release || left=1; fi
   ui_tty_restore
   if [ "$INSTALL_DONE" != 1 ]; then
     if [ "${DESTRUCTIVE_STARTED:-0}" = 1 ]; then
