@@ -1,0 +1,24 @@
+# Void's rules for package templates, on the templates a change touches
+name: xlint
+on:
+  push:
+    paths: ['pkgs/srcpkgs/**', 'test/xlint.sh', '.github/workflows/xlint.yml']
+  pull_request:
+    paths: ['pkgs/srcpkgs/**', 'test/xlint.sh', '.github/workflows/xlint.yml']
+permissions:
+  contents: read
+jobs:
+  xlint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # image pinned by digest; xtools itself comes from Void's repository
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: >-
+          docker run --rm -e BASE -v "$PWD:/mnt:ro" -w /mnt
+          ghcr.io/void-linux/void-glibc-full@sha256:7e81d4d41eb8c5e98faf52cc600f4ccebb51681562898809d8ced34ec572fd5d
+          sh -c 'xbps-install -Syu xbps && xbps-install -y xtools git && git config --global --add safe.directory /mnt && test/xlint.sh "$BASE"'
