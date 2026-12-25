@@ -82,6 +82,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | Command | What it checks |
 |---|---|
 | `test/limine-update-test.sh` | an update of Limine reaches the EFI partition and the system still boots |
+| `test/secureboot-test.sh <S-01 install run> <secrets file>` | Secure Boot with the own keys: setup, a start with it on, a new initramfs, and a changed `limine.conf` that must not start. Fails at present, see [secure-boot.md](secure-boot.md) |
 | `test/rescue-test.sh <S-01 or S-10 install run> <secrets file>` | getting back in with a locked root account: rescue entry, rd.break, single-user mode, a wrong line in fstab, a forgotten password ([rescue.md](rescue.md)) |
 | `test/kernel-powercut-test.sh <S-10 install run> <secrets file> [case...]` | the machine is reset while a kernel update rebuilds the initramfs and the GRUB menu, then started twice. The `grubcfg` case fails: GRUB shows its prompt (issue 26) |
 | `test/rollback-from-snapshot-test.sh <S-01 install run> <secrets file>` | the normal system is damaged, a snapshot entry is booted, `void-rollback` there repairs it and the runtime checks pass |
