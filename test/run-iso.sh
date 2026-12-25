@@ -20,6 +20,8 @@
 #  env VGA_OPTS="xres=1920,yres=1080"  sets the virtio-vga mode (hardware-agnostic monitor tests)
 #  env DISK_OPTS="logical_block_size=4096,physical_block_size=4096"  properties of the target disk: a drive with 4096-byte sectors
 #  env DISK_BASE=<qcow2>  (with --iso) the target disk starts with these contents, in a throwaway layer, instead of blank
+#  --disk-bus KIND  how the target disk is attached: virtio (default, /dev/vda), nvme (nvme0n1), sata (ide-hd on AHCI, sda), usb (a USB
+#         mass-storage disk, sdX), sd (an SD card on an SD host controller, mmcblk0; QEMU wants a size that is a power of two)
 #  --rtc DATE  the machine's clock starts at DATE (2000-01-01), as after an empty CMOS battery
 #  --bios  no OVMF: QEMU's default firmware SeaBIOS (legacy BIOS boot); --vars is ignored
 #  --usb  present the ISO as a USB mass-storage stick (xhci) instead of a CD-ROM (the way it is used on real hardware); its QMP id
@@ -28,14 +30,16 @@
 # Exit 0 = success pattern seen before timeout.
 set -euo pipefail
 . "$(dirname "$0")/../builder/lib.sh"
-ISO= ; DISKIMG= ; NAME=run; TIMEOUT=300; EXPECT= ; OCR= ; HOLD=0; LASTTYPED=0; LUKS= ; LAYOUT=us ; LUKSRE='passphrase' ; TYPED=0; RAM=4G ; CPUS=4 ; DSIZE=20G; SSHP=2223; LOCKN=test-vm; SEED=; VARS=; CACHEIMG=; DISK2=; RTC=; FIRST=0; GPU=virtio-vga; USB=0; BIOS=0
+ISO= ; DISKIMG= ; NAME=run; TIMEOUT=300; EXPECT= ; OCR= ; HOLD=0; LASTTYPED=0; LUKS= ; LAYOUT=us ; LUKSRE='passphrase' ; TYPED=0; RAM=4G ; CPUS=4 ; DSIZE=20G; SSHP=2223; LOCKN=test-vm; SEED=; VARS=; CACHEIMG=; DISK2=; RTC=; FIRST=0; GPU=virtio-vga; USB=0; BIOS=0; BUS=virtio
 while [ $# -gt 0 ]; do case $1 in
   --iso) ISO=$(realpath "$2"); shift 2;; --disk) DISKIMG=$(realpath "$2"); shift 2;;
   --name) NAME=$2; shift 2;; --timeout) TIMEOUT=$2; shift 2;; --expect) EXPECT=$2; shift 2;; --ocr) OCR=$2; shift 2;;
   --luks-secret) LUKS=$2; shift 2;; --layout) LAYOUT=$2; shift 2;; --luks-wait) LUKSRE=$2; shift 2;; --hold) HOLD=$2; shift 2;;
-  --ram) RAM=$2; shift 2;; --cpus) CPUS=$2; shift 2;; --disk-size) DSIZE=$2; shift 2;; --ssh-port) SSHP=$2; shift 2;; --lock) LOCKN=$2; shift 2;; --seed) SEED=$(realpath "$2"); shift 2;; --vars) VARS=$(realpath "$2"); shift 2;; --extra-disk) CACHEIMG=$(realpath "$2"); shift 2;; --usb) USB=1; shift;; --disk2) DISK2=$(realpath "$2"); shift 2;; --disk2-first) FIRST=1; shift;; --bios) BIOS=1; shift;; --rtc) RTC=$2; shift 2;;
+  --ram) RAM=$2; shift 2;; --cpus) CPUS=$2; shift 2;; --disk-size) DSIZE=$2; shift 2;; --ssh-port) SSHP=$2; shift 2;; --lock) LOCKN=$2; shift 2;; --seed) SEED=$(realpath "$2"); shift 2;; --vars) VARS=$(realpath "$2"); shift 2;; --extra-disk) CACHEIMG=$(realpath "$2"); shift 2;; --usb) USB=1; shift;; --disk2) DISK2=$(realpath "$2"); shift 2;; --disk2-first) FIRST=1; shift;; --bios) BIOS=1; shift;; --disk-bus) BUS=$2; shift 2;; --rtc) RTC=$2; shift 2;;
   *) die "unknown arg $1";; esac; done
 { [ -n "$ISO" ] || [ -n "$DISKIMG" ]; } || die "need --iso or --disk"
+case $BUS in virtio) TDEV=virtio-blk-pci,serial=target;; nvme) TDEV=nvme,serial=target;; sata) TDEV=ide-hd,serial=target,bus=ide.2;;
+  usb) TDEV=usb-storage,serial=target,bus=tusb.0;; sd) TDEV=sd-card;; *) die "unknown --disk-bus $BUS (virtio, nvme, sata, usb, sd)";; esac
 REQ=(qemu-system-x86_64 qemu-img python3 virtio-vga)
 [ "$BIOS" = 1 ] || REQ+=(ovmf)
 [ -z "$OCR$LUKS" ] || REQ+=(tesseract convert)
@@ -55,6 +59,8 @@ Q=(qemu-system-x86_64 -enable-kvm -cpu host -smp "$CPUS" -m "$RAM" -machine q35
   -chardev socket,id=ser0,path="$RUN/serial.sock",server=on,wait=off,logfile="$RUN/serial.log" -serial chardev:ser0
   -qmp unix:"$RUN/qmp.sock",server=on,wait=off
   -daemonize -pidfile "$RUN/qemu.pid")
+[ "$BUS" != usb ] || Q+=(-device qemu-xhci,id=tusb)
+[ "$BUS" != sd ] || Q+=(-device sdhci-pci)
 D2=(); [ -z "$DISK2" ] || D2=(-drive file="$DISK2",if=none,id=d2,format=raw -device virtio-blk-pci,drive=d2,serial=other)
 [ "$FIRST" = 0 ] || Q+=("${D2[@]}")
 if [ -n "$ISO" ]; then
@@ -62,10 +68,10 @@ if [ -n "$ISO" ]; then
   else qemu-img create -q -f qcow2 "$RUN/disk.qcow2" "$DSIZE"; fi
   if [ "$USB" = 1 ]; then Q+=(-device qemu-xhci -drive file="$ISO",format=raw,readonly=on,if=none,id=cd0 -device usb-storage,drive=cd0,bootindex=1,id=stick)
   else Q+=(-drive file="$ISO",media=cdrom,readonly=on,if=none,id=cd0 -device ide-cd,drive=cd0,bootindex=1); fi
-  Q+=(-drive file="$RUN/disk.qcow2",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=target"${DISK_OPTS:+,$DISK_OPTS}")
+  Q+=(-drive file="$RUN/disk.qcow2",if=none,id=td0,format=qcow2 -device "$TDEV,drive=td0${DISK_OPTS:+,$DISK_OPTS}")
 else
   qemu-img create -q -f qcow2 -b "$DISKIMG" -F qcow2 "$RUN/overlay.qcow2"
-  Q+=(-drive file="$RUN/overlay.qcow2",if=none,id=td0,format=qcow2 -device virtio-blk-pci,drive=td0,serial=target"${DISK_OPTS:+,$DISK_OPTS}$BI")
+  Q+=(-drive file="$RUN/overlay.qcow2",if=none,id=td0,format=qcow2 -device "$TDEV,drive=td0${DISK_OPTS:+,$DISK_OPTS}$BI")
 fi
 [ "$FIRST" = 1 ] || Q+=("${D2[@]}")
 [ -z "$RTC" ] || Q+=(-rtc base="$RTC")

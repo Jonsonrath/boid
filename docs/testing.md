@@ -96,6 +96,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/passphrase-test.sh <ISO> <install run> <secrets file>` | long and unusual passwords: the installer takes them as typed or says why not, and each works at disk unlock, login screen, lock screen, console and `sudo` |
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
 | `test/kernel-updates-test.sh <install run> <secrets file>` | kernel series are installed and removed (S-01 and S-10): the newest starts, the previous one can be picked, nothing stale or full |
+| `test/disk-kinds-test.sh <ISO> [nvme] [sata] [usb] [sd]` | S-01 and S-10 Minimal install and start with the target disk on NVMe, SATA, USB or an SD card (`--disk-bus` of `run-iso.sh` and `live-install.sh`) |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
 | `test/wrong-clock-test.sh <ISO>` | a clock at 2000 or 2098: `chronyd` sets it, and the installer sets it or names it as the cause (needs the Internet) |
 | `test/net-loss-test.sh <ISO> [a] [b]` | the network goes away or the mirror is very slow during an interactive installation: it finishes or stops cleanly |
