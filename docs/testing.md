@@ -80,6 +80,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | Command | What it checks |
 |---|---|
 | `test/limine-update-test.sh` | an update of Limine reaches the EFI partition and the system still boots |
+| `test/stop-restart-test.sh <ISO> [S-01] [S-10]` | Ctrl-C twice at every stage of the interactive installer: nothing stays mounted or open, and the second run finishes |
 | `docs/gen-keys.sh --check` | the key binding page is up to date |
 | `test/unlock-screen-test.sh <install run> <secrets file>` | the disk unlock screen: wrong and right passphrase, snapshot and rescue entries, serial console, a broken script |
 | `test/secrets-test.sh` | the sops + age scripts on an installed system ([secrets.md](secrets.md)) |
