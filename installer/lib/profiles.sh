@@ -9,9 +9,11 @@ profile_manifest_files() {
     full)    echo "$INSTALLER_ROOT/manifests/installed-packages.txt";;     # generated: minimal + full
   esac
 }
-profile_packages() { # all package names for the plan: manifest + the rule row's extras
+# Chinese, Japanese and Korean letters are in none of the fonts of the manifests: without this the desktop shows empty boxes
+locale_packages() { case $LOCALE in ja_*|ko_*|zh_*) echo noto-fonts-cjk-sans;; esac; }
+profile_packages() { # all package names for the plan: manifest + the rule row's extras + fonts of the language
   # shellcheck disable=SC2046
-  { manifest_names $(profile_manifest_files); rule_field "$CONFIG" 5 | tr ' ' '\n'; } | grep . | sort -u
+  { manifest_names $(profile_manifest_files); rule_field "$CONFIG" 5 | tr ' ' '\n'; locale_packages; } | grep . | sort -u
 }
 xbps_cache_dir() { echo "${XBPS_CACHE:-$MNT/var/cache/xbps}"; }
 xbps_do() { # xbps_do pkg... : install into $MNT from the signed local repo + the official repo
