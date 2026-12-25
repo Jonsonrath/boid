@@ -2,7 +2,7 @@
 # The INTERACTIVE gum wizard of the installer, driven through QMP keystrokes on the console live ISO (tty1), onto a blank disk,
 # including the keyboard step, the (skipped) network step and the typed ERASE and device-name confirmations. Minimal profile (the wizard path is the same for Full; Full is covered unattended).
 #   test/wizard.sh <ISO> <name> [--config S-10|S-01] [--mode auto|manual] [--lock test-vm|test-vm2] [--ssh-port N]
-#   auto:   automatic GPT layout.   manual: "manual" partitioning -> cfdisk (GPT label, ESP 4G typed EFI System, root, home = rest) -> role assignment (S-10 only)
+#   auto:   automatic GPT layout.   manual: "manual" partitioning -> cfdisk (GPT label, ESP 4G typed EFI System, root, home = rest; S-01: one partition for LUKS) -> role assignment
 # Secrets: random test values in gitignored vm/secrets/<name>.env typed through QMP (never argv/log). The LUKS passphrase (S-01) contains y/z:
 # typed on the German layout chosen in the first wizard step. Screenshots w*.png go to the run dir. Official package mirror (the wizard has no mirror knob).
 set -euo pipefail
@@ -41,7 +41,7 @@ else
   k down; k ret; shot cfdisk-confirm; k ret; sleep 3; shot cfdisk-label   # manual; "open cfdisk?" yes; GPT label (first)
   . "$D/cfdisk-keys.sh"                              # sourced: drives cfdisk to ESP 4G (EFI System) + root 16G + home rest, writes, quits
   shot assign; k ret; shot assign-root               # ESP = first partition (new, not FAT32 yet: formatted without a question)
-  k ret; k ret                                       # ROOT, HOME: a partition that has a role is not offered again; none left = no "extra" question
+  k ret; [ "$CFG" = S-01 ] || k ret                 # ROOT, HOME (S-10): a partition that has a role is not offered again; none left = no "extra" question
 fi
 k ctrl u; t "wiz-${CFG,,}"; k ret; t tester; k ret; k ret      # hostname, username, full name (default)
 shot password; tsec USER_PASSWORD; k ret; tsec USER_PASSWORD; k ret   # password twice
