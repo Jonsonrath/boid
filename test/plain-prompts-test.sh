@@ -74,7 +74,9 @@ WALKS = {
     "s10": START + [("Profile.*choice", "2"), ("Storage.*choice", "2"), ("Target disk.*choice", ""), ("Partitioning.*choice", "1"),
         ("y / n / c, then Enter", "y")] + SYSTEM + [("Root account.*choice", "2"), ("Root password: ", PW),
         ("Repeat root password: ", PW)] + PLACE + END,
-    "manual": START + [("Profile.*choice", ""), ("Storage.*choice", "2"), ("Target disk.*choice", ""), ("Partitioning.*choice", "2"),
+    # the last walk types the name of a hidden network instead of picking from the list
+    "manual": START[:-2] + [("choice .1-5", "3"), ("Hidden network name .SSID.: ", "Home"), ("Password for Home .8-63 characters, empty = open.", PW),
+        ("Profile.*choice", ""), ("Storage.*choice", "2"), ("Target disk.*choice", ""), ("Partitioning.*choice", "2"),
         ("Open cfdisk.*y/N", "n"), ("EFI System Partition.*choice", "1"), ("Format the ESP.*y/N", "n"), ("ROOT partition.*choice", "1"),
         ("HOME partition.*choice .1., Enter = 1", "1")] + SYSTEM + [("Root account.*choice", "")] + PLACE
         + END,
@@ -127,6 +129,9 @@ def main(name, script, verbose):
     status = os.waitpid(pid, 0)[1]
     if verbose:
         print(seen)
+    if PW in seen:
+        print(f"FAIL {name}: a password was shown on the screen")
+        return 1
     if status == 0 and RESULT[name] in seen:
         print(f"PASS {name}: every question came once and the answers arrived")
         return 0

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Unit test of the live network wizard (installer/lib/network.sh net_wizard / net_wifi_connect / net_wifi_list) with a stubbed nmcli
 # and scripted prompts. No network, no NetworkManager, no root needed; a FAKE password is used. Mirrors test/netcopy-test.sh.
+# ci: yes
 set -u; D=$(dirname "$(readlink -f "$0")"); fail=0
 log() { :; }; ui_warn() { echo "WARN: $*" >>"$T/ui.out"; }; ui_ok() { echo "OK: $*" >>"$T/ui.out"; }; ui_error() { :; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -71,4 +72,23 @@ f="$NM_CONN_DIR/void-iso-%20x%5Cy%3B%3Az%20.nmconnection"
 net_online() { [ -f "$f" ]; }; ui_choose() { printf '%s' "$2"; }; ui_password() { printf '%s' ' fake\pass;1 '; }
 : > "$T/nmcli.log"; net_wizard; ok "$(sed -n 's/^ssid=//p' "$f")" '32;120;92;121;59;58;122;32;' "wizard: special name unchanged"
 ok "$(sed -n 's/^psk=//p' "$f")" '\sfake\\pass;1\s' "wizard: special password escaped"; ok "$(grep -c fake "$T/nmcli.log")" 0 "special password never in an nmcli argument"
+
+# 8. hidden network: name and password are typed, the profile says hidden=true, and nothing shows the password
+nmcli() { printf '%s\n' "$*" >> "$T/nmcli.log"; case $* in "-t -f RUNNING general") echo running;; "-t -f SSID,SIGNAL,SECURITY device wifi list") echo 'HomeNet:80:WPA2';; esac; return 0; }
+log() { echo "$*" >>"$T/ui.out"; }
+# once the entry, then Skip: a wizard that refuses the input ends instead of looping (the choice runs in a subshell, so a file)
+ui_choose() { if [ -e "$T/chosen" ]; then printf 'Skip (offline)'; else : >"$T/chosen"; printf 'Hidden network...'; fi; }
+ui_input() { printf '%s' Attic; }; ui_password() { printf '%s' "$1" >"$T/label"; printf '%s' fakehidden99; }
+f=$NM_CONN_DIR/void-iso-Attic.nmconnection; net_online() { [ -f "$f" ]; }
+: > "$T/nmcli.log"; : > "$T/ui.out"; net_wizard; ok "$?" 0 "hidden: connected"
+ok "$(sed -n '/^\[wifi\]/,/^$/p' "$f" | grep -c '^hidden=true$')" 1 "hidden: hidden=true in [wifi]"
+ok "$(grep -c '^psk=fakehidden99$' "$f")" 1 "hidden: psk in keyfile"
+ok "$(cat "$T/label")" "Password for Attic (8-63 characters, empty = open)" "hidden: prompt says how to say open"
+ok "$(cat "$T/nmcli.log" "$T/ui.out" | grep -c fakehidden99)" 0 "hidden: password in no argument and no message"
+rm "$f" "$T/chosen"; ui_password() { :; }; net_wizard; ok "$?" 0 "hidden open: connected"
+ok "$(grep -c '^hidden=true$' "$f") $(grep -c wifi-security "$f")" "1 0" "hidden open: hidden, no security section"
+# a network picked from the list is not hidden afterwards
+ui_choose() { printf '%s\n' "${@:2}" | grep '^HomeNet ' | head -1; }; ui_password() { printf '%s' fakepass1234; }
+f=$NM_CONN_DIR/void-iso-HomeNet.nmconnection; rm -f "$f"; NET_HIDDEN=1; net_wizard
+ok "$(grep -c '^hidden=' "$f")" 0 "listed network: no hidden="
 exit $fail

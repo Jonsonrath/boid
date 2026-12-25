@@ -65,6 +65,7 @@ read from it). Without a key press the default entry starts.
   English; Alt+Shift switches. Type to filter the list (what you type is read as a US layout), then Enter. The layout is active at once, so your
   passwords and disk passphrase are typed with it.
 - **Network:** skipped when the computer is already online (for example by cable). Otherwise pick your Wi-Fi network and type its password.
+  For a network that hides its name, pick "Hidden network..." and type name and password (no password for an open network).
   "Advanced" opens `nmtui` for enterprise Wi-Fi. If you skip this step, the install stops before touching the disk until there is a network.
 - **Esc or Ctrl-C at a question** asks whether to stop. During the installation, press Ctrl-C twice within 5 seconds to stop it; the installer
   unmounts everything, and you can start again without a restart.

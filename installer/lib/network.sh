@@ -113,8 +113,8 @@ net_wifi_list() {
 }
 # the password prompt names the layout the keys are read with (chosen in the step before; no file = not said)
 NET_KEYMAP_FILE=${NET_KEYMAP_FILE:-/run/void-iso/keymap}
-net_pass_label() {
-  local k l="Password for $1 (8-63 characters)" sep=' '; k=$(cat "$NET_KEYMAP_FILE" 2>/dev/null) || true
+net_pass_label() {   # SSID [HINT]
+  local k l="Password for $1 (8-63 characters${2:-})" sep=' '; k=$(cat "$NET_KEYMAP_FILE" 2>/dev/null) || true
   [ $(( ${#l} + ${#k} + 13 )) -le 78 ] || sep=$'\n'   # gum cuts a header off at the screen edge (80 columns)
   printf '%s%s' "$l" "${k:+$sep(keyboard: $k)}"
 }
@@ -142,8 +142,9 @@ net_wizard() {
     case $sec in *802.1X*) ui_warn "Enterprise Wi-Fi: use \"Advanced (nmtui)\"."; continue;; esac
     pass=
     if [ -n "$sec" ] && [ "$sec" != -- ]; then
-      pass=$(ui_password "$(net_pass_label "$ssid")")
-      [ "${#pass}" -ge 8 ] && [ "${#pass}" -le 63 ] || { ui_warn "WPA passwords have 8-63 characters"; continue; }
+      # no scan result says whether a hidden network is open: there, no password means open
+      pass=$(ui_password "$(net_pass_label "$ssid" "${NET_HIDDEN:+, empty = open}")")
+      { [ -n "${NET_HIDDEN:-}" ] && [ -z "$pass" ]; } || { [ "${#pass}" -ge 8 ] && [ "${#pass}" -le 63 ]; } || { ui_warn "WPA passwords have 8-63 characters"; continue; }
     fi
     if net_wifi_connect "$ssid" "$sec" "$pass" && net_online 8; then ui_ok "Online ($ssid)"; unset NET_HIDDEN; sleep 1; return 0; fi
     ui_warn "Could not connect to '$ssid' (wrong password, or no internet behind it). Try again."
