@@ -5,7 +5,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 lock_alive builder-vm || die "builder not running"
 bash "$REPO/manifests/gen.sh" --check || die "manifests stale: run manifests/gen.sh"
-if lock_alive iso-build; then die "another ISO build is running"; fi
+if lock_alive iso-build; then die "another ISO build is running (if not: delete $LOCK_DIR/iso-build.lock)"; fi
 lock_write iso-build $$; trap 'rm -f "$LOCK_DIR/iso-build.lock"' EXIT
 "$REPO/builder/sync-config.sh"
 # ISO_REV=name gives the file a revision suffix (two builds on one day must not overwrite each other): boid-live-x86_64-<date>-<rev>.iso

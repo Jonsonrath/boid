@@ -6,7 +6,8 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 lock_alive builder-vm || die "builder not running"
 PEM=$REPO/keys/void-iso-repo.pem
-[ -f "$PEM" ] || { openssl genrsa -out "$PEM" 4096 2>/dev/null; chmod 600 "$PEM"; echo "generated $PEM"; }
+# .part: an interrupted run must not leave a half key that the next one takes
+[ -f "$PEM" ] || { openssl genrsa -out "$PEM.part" 4096 2>/dev/null; chmod 600 "$PEM.part"; mv "$PEM.part" "$PEM"; echo "generated $PEM"; }
 brsync -a --chmod=F600 "$PEM" builder@127.0.0.1:/dev/shm/void-iso-repo.pem
 bssh 'set -e; cd ~/void-packages/hostdir/binpkgs
   # sub-repos (nonfree/, multilib/) are signed too if present

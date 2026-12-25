@@ -3,6 +3,10 @@
 # Expects env: VOID_PACKAGES_URL/REF, VOID_MKLIVE_URL/REF, XBPS_MIRROR.
 set -euo pipefail
 
+# the same lock as bjob (lib.sh): a provision.sh that was interrupted keeps running in here
+mkdir -p "$HOME/jobs"; exec 9>"$HOME/jobs/lock"
+flock -n 9 || { echo "a job is still running in the builder: wait for it, or stop it with builder/down.sh && builder/up.sh" >&2; exit 1; }
+
 echo "== system packages"
 sudo xbps-install -Syu -y xbps || true
 sudo xbps-install -Syu -y
@@ -29,5 +33,9 @@ echo "== xbps-src binary-bootstrap"
 cd "$HOME/void-packages"
 # our custom templates: pin() has removed them if the commit changed
 [ -d "$HOME/overlay-srcpkgs" ] && rsync -a "$HOME/overlay-srcpkgs/" srcpkgs/ || true
-if [ ! -d masterdir-x86_64 ] && [ ! -d masterdir ]; then ./xbps-src -m "$HOME/void-packages/masterdir" binary-bootstrap; else echo "masterdir exists"; fi
+# xbps-src writes .xbps_chroot_init last: a masterdir without it is what an interrupted bootstrap left
+if [ -f masterdir-x86_64/.xbps_chroot_init ] || [ -f masterdir/.xbps_chroot_init ]; then echo "masterdir exists"
+elif [ -d masterdir-x86_64 ] || [ -d masterdir ]; then
+  echo "the build root in ~/void-packages is unfinished (interrupted bootstrap): delete the folder masterdir or masterdir-x86_64 there (builder/ssh.sh), then run builder/provision.sh again" >&2; exit 1
+else ./xbps-src -m "$HOME/void-packages/masterdir" binary-bootstrap; fi
 echo PROVISION-OK
