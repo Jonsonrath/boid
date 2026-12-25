@@ -26,6 +26,7 @@ check_username() {
 check_secret() {
   local LC_ALL=C re=$'^([ -~]|\xc2[\xa0-\xbf]|\xc3[\x80-\xbf])*$'
   [ "${#1}" -le 511 ] || { echo "too long: at most 511 characters (an umlaut counts twice)"; return; }
+  case $1 in *$'\n'*) echo "it contains a newline"; return;; esac
   [[ $1 =~ $re ]] || echo "it has a character that cannot be typed everywhere (such as an emoji, € or ě): use plain letters, digits, punctuation and spaces"
 }
 check_fullname() { [[ $1 != *[:,]* ]] || echo "full name must not contain ':' or ','"; }
