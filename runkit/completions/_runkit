@@ -1,0 +1,64 @@
+#compdef runkit
+# No command takes the name of an existing service, so no service names are offered:
+# `new` refuses a name that exists.
+
+local curcontext="$curcontext" state line ret=1 start
+local -a opts cmds  # not "commands": that is zsh's own table of programs
+typeset -A opt_args
+
+opts=(
+    '--root=[use a directory as the filesystem root (testing)]:root:_files -/'
+    '--config=[read this config file]:config file:_files'
+    '--escalate=[privilege escalator]:tool:(sudo doas pkexec)'
+    '--void-packages=[void-packages checkout for the xbps-src screen]:checkout:_files -/'
+    '(- *)'{-h,--help}'[show the help]'
+    '(- *)'{-V,--version}'[show the version]'
+)
+
+_arguments -C $opts '(-)1:command:->command' '(-)*::argument:->argument' && ret=0
+
+case $state in
+    command)
+        cmds=(
+            'list:print every service and its state'
+            'doctor:print the services that need attention'
+            'boot:draw when each service started after boot'
+            'new:create a user service'
+        )
+        _describe -t commands 'runkit command' cmds && ret=0
+        ;;
+    argument)
+        case $words[1] in
+            list | doctor)
+                _arguments '--json[print JSON]' $opts && ret=0
+                ;;
+            boot)
+                _arguments $opts && ret=0
+                ;;
+            new)
+                # words: new NAME [--no-log] [--] COMMAND [ARG...]
+                if (( CURRENT == 2 )); then
+                    _message 'name of the new service'
+                    return 0
+                fi
+                start=3
+                [[ $words[start] == --no-log ]] && (( CURRENT > start )) && (( start++ ))
+                [[ $words[start] == -- ]] && (( CURRENT > start )) && (( start++ ))
+                if (( CURRENT == start )); then
+                    if [[ $PREFIX == -* ]]; then
+                        compadd -- --no-log && ret=0
+                    else
+                        _command_names -e && ret=0
+                    fi
+                else
+                    # the rest is the command's own command line
+                    words=("${(@)words[start,-1]}")
+                    (( CURRENT -= start - 1 ))
+                    _normal && ret=0
+                fi
+                ;;
+        esac
+        ;;
+esac
+
+return ret

@@ -1,0 +1,105 @@
+.TH RUNKIT 1 "2026-12-24" "runkit" "User Commands"
+.SH NAME
+runkit \- manage runit services from the terminal
+.SH SYNOPSIS
+.B runkit
+.RI [ OPTIONS ]
+.RI [ COMMAND ]
+.SH DESCRIPTION
+Without a command
+.B runkit
+starts the terminal UI; press
+.B ?
+inside it for the key map.
+The commands print once and exit.
+All but
+.B new
+only read and never ask for a password.
+.PP
+.B runkit
+refuses to run as root: the terminal UI asks for privileges only for the steps you confirm.
+.SH COMMANDS
+.TP
+\fBlist\fR [\fB\-\-json\fR]
+Print every service: scope, enabled, state, pid and the time in that state.
+.TP
+\fBdoctor\fR [\fB\-\-json\fR]
+Print the services that need attention, and why: problems, or a program that an upgrade replaced
+while it was running.
+.TP
+\fBboot\fR
+Draw a timeline of when each service started after boot.
+.TP
+\fBnew\fR \fINAME\fR [\fB\-\-no\-log\fR] \fICOMMAND\fR [\fIARG\fR...]
+Create a user service in your service directory that runs
+.IR COMMAND .
+With
+.B \-\-no\-log
+it gets no logger.
+An existing service is never replaced.
+.SH OPTIONS
+Options of
+.B new
+go after the name; all others must stand before
+.BR new .
+.TP
+\fB\-\-root\fR \fIPATH\fR
+Use
+.I PATH
+as the filesystem root (testing). Disables privileged actions.
+.TP
+\fB\-\-config\fR \fIPATH\fR
+Read this config file instead of
+.IR ~/.config/runkit/config.toml .
+.TP
+\fB\-\-escalate\fR \fITOOL\fR
+Privilege escalator:
+.BR sudo ,
+.B doas
+or
+.BR pkexec .
+.TP
+\fB\-\-void\-packages\fR \fIPATH\fR
+The void\-packages checkout for the xbps\-src screen.
+.TP
+.BR \-h ", " \-\-help
+Show the help.
+.TP
+.BR \-V ", " \-\-version
+Show the version.
+.SH EXIT STATUS
+.TP
+.B 0
+Success;
+.B doctor
+found nothing.
+.TP
+.B 1
+.B doctor
+found something, or an error; the message is on standard error.
+.TP
+.B 2
+Wrong arguments.
+.SH ENVIRONMENT
+.TP
+.B RUNKIT_ESCALATE
+The privilege escalator; wins over the config file.
+.TP
+.B RUNKIT_VOID_PACKAGES
+The void\-packages checkout.
+.TP
+.B RUNKIT_LOG
+What the terminal UI writes into its own log.
+.TP
+.B SVDIR
+The user service directory that
+.B new
+uses first.
+.SH FILES
+.TP
+.I ~/.config/runkit/config.toml
+The config file.
+.SH SEE ALSO
+.BR sv (8),
+.BR runsvdir (8),
+.BR runsv (8)
