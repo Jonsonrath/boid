@@ -40,6 +40,7 @@ jobs:
       - run: bash test/netcopy-test.sh
       - run: bash test/void-space-test.sh
       - run: bash test/netwizard-test.sh
+      - run: docs/gen-keys.sh --check
       - run: bash test/ovmf-test.sh
       - run: bash test/disk-layout-test.sh
       - run: bash test/xkb-list-test.sh
