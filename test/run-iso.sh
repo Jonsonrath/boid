@@ -19,6 +19,7 @@
 #  serial console: unix socket $RUN/serial.sock (logged to serial.log), drive it with builder/serial_drive.py
 #  env VGA_OPTS="xres=1920,yres=1080"  sets the virtio-vga mode (hardware-agnostic monitor tests)
 #  env DISK_OPTS="logical_block_size=4096,physical_block_size=4096"  properties of the target disk: a drive with 4096-byte sectors
+#  env NET_OPTS="restrict=on" | "ipv4=off,ipv6=on"  properties of the user-mode network
 #  env DISK_BASE=<qcow2>  (with --iso) the target disk starts with these contents, in a throwaway layer, instead of blank
 #  --disk-bus KIND  how the target disk is attached: virtio (default, /dev/vda), nvme (nvme0n1), sata (ide-hd on AHCI, sda), usb (a USB
 #         mass-storage disk, sdX), sd (an SD card on an SD host controller, mmcblk0; QEMU wants a size that is a power of two)
@@ -54,9 +55,10 @@ else V=${VARS:-$OVMF_VARS}   # the per-run copy is always qcow2, whatever the so
   FW=(-drive if=pflash,format="$(qemu_fmt "$OVMF_CODE")",unit=0,readonly=on,file="$OVMF_CODE" -drive if=pflash,format=qcow2,unit=1,file="$RUN/OVMF_VARS.qcow2"); fi
 # a Secure Boot build of OVMF (OVMF_CODE=...secboot...) needs SMM, and variables that only the firmware can write
 MACHINE=q35; SB=(); case $BIOS:${OVMF_CODE:-} in 0:*secboot*) MACHINE=q35,smm=on; SB=(-global driver=cfi.pflash01,property=secure,value=on);; esac
+FWD=,hostfwd=tcp:127.0.0.1:$SSHP-:22; case ${NET_OPTS:-} in *ipv4=off*) FWD=;; esac   # QEMU forwards a port over IPv4 only
 Q=(qemu-system-x86_64 -enable-kvm -cpu host -smp "$CPUS" -m "$RAM" -machine "$MACHINE" "${SB[@]}"
   "${FW[@]}"
-  -netdev user,id=n0,hostfwd=tcp:127.0.0.1:"$SSHP"-:22 -device virtio-net-pci,netdev=n0 -device virtio-rng-pci
+  -netdev user,id=n0${NET_OPTS:+,$NET_OPTS}"$FWD" -device virtio-net-pci,netdev=n0 -device virtio-rng-pci
   -device virtio-vga${VGA_OPTS:+,$VGA_OPTS} -display none
   -chardev socket,id=ser0,path="$RUN/serial.sock",server=on,wait=off,logfile="$RUN/serial.log" -serial chardev:ser0
   -qmp unix:"$RUN/qmp.sock",server=on,wait=off
