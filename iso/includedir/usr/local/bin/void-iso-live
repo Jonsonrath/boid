@@ -11,11 +11,15 @@ while :; do
   command -v console_init >/dev/null && console_init
   stty sane 2>/dev/null   # an installer killed with -9 leaves its tty settings behind
   /opt/void-iso/installer/main.sh; rc=$?
+  # an installer killed from another console leaves its question (gum) behind, and it would take half of the keys meant for the menu
+  t=$(tty); pkill -KILL -x -t "${t#/dev/}" gum; stty sane 2>/dev/null
   def=$([ $rc = 0 ] && echo Reboot || echo "Restart installer")
   while :; do
     if choice=$(gum choose --header "Installer finished (exit status $rc). What now?" --selected "$def" "Restart installer" "Shell" "Reboot" "Power off"); then fails=0
-    else   # Ctrl-C = ask again; gum itself broken (no tty / binary missing) = plain shell instead of a busy loop
-      fails=$((fails+1)); [ "$fails" -ge 3 ] && { echo "menu unavailable; shell (type 'exit' to retry)"; choice=Shell; fails=0; } || continue
+    else
+      [ $? = 130 ] && continue   # Ctrl-C: ask again, as often as the user presses it
+      # Esc ends gum with 1, like a broken gum (no tty, binary missing): only 50 of those in a row mean a plain shell, not a busy loop
+      fails=$((fails+1)); [ "$fails" -ge 50 ] && { echo "menu unavailable; shell (type 'exit' to retry)"; choice=Shell; fails=0; } || continue
     fi
     case $choice in
       Shell) echo "Type 'exit' to return to this menu."; bash -l;;
