@@ -103,6 +103,11 @@ else if(!e.shiftKey&&c===z){e.preventDefault();a.focus();}},true);</script>";
 const KEEP_FOCUS_JS: &str = "<script>new MutationObserver(function(){var a=document.querySelector('.app');\
 if(a&&document.activeElement===document.body)a.focus({preventScroll:true});})\
 .observe(document.documentElement,{childList:true,subtree:true});</script>";
+/// The keys of the list (Enter: details) must not take Enter or Space away from a button that has
+/// the focus: on the Services page such a key stays with the button and is not passed on to the app.
+const BUTTON_KEYS_JS: &str = "<script>window.addEventListener('keydown',function(e){\
+if((e.key===' '||e.key==='Enter')&&document.querySelector('.svc-table')&&e.target.closest\
+&&e.target.closest('button,input[type=checkbox]'))e.stopPropagation();},true);</script>";
 const SHUTDOWN_WAIT: Duration = Duration::from_secs(2);
 
 const HELP: &str = "\
@@ -231,7 +236,7 @@ fn run(args: Args) -> Result<(), String> {
         .with_disable_context_menu(true)
         .with_background_color((r, g, b, 0xff))
         .with_custom_head(format!(
-            "<style>{CSS}</style>{POINTER_JS}{FX_JS}{GLIDE_JS}{TRAP_JS}{KEEP_FOCUS_JS}"
+            "<style>{CSS}</style>{POINTER_JS}{FX_JS}{GLIDE_JS}{TRAP_JS}{KEEP_FOCUS_JS}{BUTTON_KEYS_JS}"
         ))
         .with_custom_event_handler(move |ev, _| {
             if matches!(ev, TaoEvent::LoopDestroyed) {

@@ -202,6 +202,9 @@ The desktop GUI uses the same keys with these differences:
 | Key | GUI behaviour |
 |---|---|
 | `Tab` / `Shift-Tab` | Native focus order (buttons, inputs, rows); they do not switch screens. Click a navigation entry or press `1` to `9` |
+| `s` / `S` | On Services: next sort column / reverse, as in the TUI. A click on a column title sorts by it, a second click reverses. There is no PID column |
+| `Space`, `*` | On Services: tick the selected service, or all listed ones (or use the check boxes). The action keys and buttons then act on the ticked services that are listed; `Esc` clears the search, then the ticks. Protected services cannot be ticked. At most 16 steps that need administrator rights go in one request |
+| `Enter`, `Space` on a focused button or check box | On Services they press that button or box |
 | `Ctrl-Q` | Quit (also closing the window). A bare `q` and `Ctrl-C` do nothing, so copying text is safe |
 | `1` to `9`, `0` | Same screens (`0` Snapshots, `7` Settings, `8` Appearance, `9` xbps-src); 3, 4 and 5 need a selected service |
 | `9` xbps-src | Packaging group. Buttons and fields, no keys of its own besides `r` (reload the repository) and the arrows, `PgUp` / `PgDn`, `Home` / `End`, which scroll lists and output. `j`, `k`, `g` and `G` are not used there. See [XBPS_SRC.md](XBPS_SRC.md) |
@@ -220,6 +223,6 @@ The desktop GUI uses the same keys with these differences:
 | Appearance: `Enter` | Apply the previewed theme and save it |
 | Appearance: `Esc` | Revert an unapplied preview |
 
-Not in the GUI: sort keys (`s`/`S`), bulk selection (`Space`, `*`), `P`, and `U` (the status snapshot needs root; the state shown comes from the process list). Every key is swallowed while a text box has focus or a dialog is open (only `Esc` and `Ctrl-Q` still work).
+Not in the GUI: `P`, and `U` (the status snapshot needs root; the state shown comes from the process list). Every key is swallowed while a text box has focus or a dialog is open (only `Esc` and `Ctrl-Q` still work).
 
 Every operation is planned and confirmed in a dialog, as in the TUI. Steps that need administrator rights are listed in that dialog; after confirming, polkit asks for authorisation and `runkit-helper` runs them ([SECURITY.md §7](SECURITY.md#7-gui-privileged-operations)). A progress dialog stays up until it finishes, then a report lists each step. If pkexec, the helper or its policy is missing (or `--root` is used), the GUI shows a notice and runs nothing, not even the steps that would not need root; do those in the terminal UI (`runkit`, same key).
