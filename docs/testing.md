@@ -75,3 +75,4 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
 | `test/wifi-list-test.sh <ISO> <folder>` | the installer's Wi-Fi list, with a stand-in `nmcli` |
 | `test/runkit-shots.sh`, `test/boid-init-test.sh` | `runkit` and `boid` on an installed disk (need those packages) |
+| `test/iso-licences.sh <ISO>` | every package of a finished ISO with its licence, against `test/licences-allowed.txt` (needs podman or docker) |
