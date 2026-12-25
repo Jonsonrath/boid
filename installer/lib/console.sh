@@ -41,7 +41,7 @@ keymap_list() {
 # The filter text itself is typed on the CURRENT layout (US at first): filter on "de" or "latin1", not on "-". Result: /run/void-iso/keymap
 # (main.sh pre-fills the installed system's keyboard layout from it).
 console_keymap_step() {
-  local k; k=$(keymap_list | GUM_FILTER_FUZZY_SORT=false ui_filter "Keyboard layout (type to filter, e.g. de, latin1, uk)" us)
+  local k; k=$(keymap_list | GUM_FILTER_FUZZY_SORT=false ui_filter "Keyboard layout (e.g. de, latin1, uk)" us)
   loadkeys "$k" >/dev/null 2>&1 || { ui_warn "could not load keymap '$k'; using us"; k=us; loadkeys us >/dev/null 2>&1 || true; }
   install -d -m 755 /run/void-iso; printf '%s\n' "$k" > /run/void-iso/keymap
 }
