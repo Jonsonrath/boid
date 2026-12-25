@@ -53,7 +53,7 @@ At most two project virtual machines run at once (lock files in `state/locks/`),
 |---|---|
 | `test/live-install.sh <ISO> S-01\|S-10 full\|minimal <name>` | unattended install from the live ISO; random test passwords are passed on a read-only CD and never over the serial console |
 | `test/secrets-badinput-test.sh` | the secrets tools with bad input (cut-off file, full disk, Ctrl-C, same moment), in a Void container (needs podman or docker) |
-| `test/wizard.sh <ISO> <name> --config S-10\|S-01 --mode auto\|manual` | the interactive installer, driven by keystrokes (`manual` partitions with cfdisk) |
+| `test/wizard.sh <ISO> <name> --config S-10\|S-01 --mode auto\|manual [--profile full]` | the interactive installer, driven by keystrokes (`manual` partitions with cfdisk) |
 | `test/two-disks-test.sh <ISO> [S-01] [S-10]` | install onto one of two disks: the other one (another Boid S-01) keeps its checksum, and the new system runs from the right disk in both disk orders |
 | `test/manual-s01-test.sh <ISO> [S-01 install run]` | S-01 with manual partitioning through the screens: an EFI partition that is too small is refused, the ESP at the end of the disk, an ESP with another system's files reused; the installed disk starts |
 | `test/used-disks-test.sh <ISO> [case...]` | S-01 and S-10 install over disks that held LVM, software RAID, LUKS, a Windows partition layout, a ZFS member, a hybrid MBR or a damaged GPT; no old signature is left |
