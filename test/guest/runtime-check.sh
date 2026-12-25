@@ -12,7 +12,9 @@ ENVF=/tmp/session.env
 AU=/tmp/as_user   # a script (not a function) so that `timeout` can run it
 printf '#!/bin/bash\nexec runuser -u %s -- env $(cat %s 2>/dev/null) HOME=/home/%s "$@"\n' "$U" "$ENVF" "$U" > $AU; chmod 755 $AU
 sv_up() { sv status "/etc/runit/runsvdir/default/$1" 2>&1 | grep -q '^run:'; }
-svchk() { local o i; for i in 1 2 3 4; do o=$(sv status "/etc/runit/runsvdir/default/$1" 2>&1); case $o in run:*) break;; esac; sleep 3; done; case $o in run:*) res "svc-$1" PASS "$o";; *) res "svc-$1" FAIL "$o"; grep -ah "$1" /var/log/socklog/*/current 2>/dev/null | tail -n 4 | cut -c1-200 | sed "s/^/CHK_RAW|svc-$1-log|/";; esac; }
+# a service that crashes and is started again also says "run:": one that is up for a few seconds only must still have that pid later
+steady() { local o p; o=$2; if [[ $o =~ ^run:[^\;]*\(pid\ ([0-9]+)\)\ [0-4]s ]]; then p=${BASH_REMATCH[1]}; sleep 6; o=$(sv status "$1" 2>&1); [[ $o == "run: "*"(pid $p) "* ]] || o="restarts in a loop: $o"; fi; echo "$o"; }
+svchk() { local o i; for i in 1 2 3 4; do o=$(sv status "/etc/runit/runsvdir/default/$1" 2>&1); case $o in run:*) break;; esac; sleep 3; done; o=$(steady "/etc/runit/runsvdir/default/$1" "$o"); case $o in run:*) res "svc-$1" PASS "$o";; *) res "svc-$1" FAIL "$o"; grep -ah "$1" /var/log/socklog/*/current 2>/dev/null | tail -n 4 | cut -c1-200 | sed "s/^/CHK_RAW|svc-$1-log|/";; esac; }
 polkit_sup() { # exactly one polkitd, child of the runit service (a D-Bus-activated orphan makes the service loop)
   local n pp p; n=$(pgrep -cx polkitd); pp=$(awk '/^PPid:/{print $2}' "/proc/$(pgrep -ox polkitd)/status" 2>/dev/null); p=$(cat "/proc/${pp:-0}/comm" 2>/dev/null)
   grep -q '^Exec=/usr/bin/false' /usr/local/share/dbus-1/system-services/org.freedesktop.PolicyKit1.service 2>/dev/null && [ "$n" = 1 ] && [ "$p" = runsv ] \
@@ -33,6 +35,8 @@ if [ "$PH" = sys ]; then
   chk user-reads-syslog runuser -u "$U" -- sh -c 'logger boid-check-$$; sleep 2; grep -h boid-check-$$ /var/log/socklog/everything/current'
   # firewall: default-deny inbound, sshd installed but off
   chk firewall-input-policy-drop sh -c "nft list chain inet filter input | grep -q 'policy drop' && nft list chain inet filter input | grep -c accept"
+  # "policy drop" says nothing about a rule that lets everything, or a TCP port, in
+  chk firewall-no-open-accept sh -c 'c=$(nft list chain inet filter input) && ! echo "$c" | grep -E "^[[:space:]]*(counter( packets [0-9]+ bytes [0-9]+)? )?accept|tcp dport.*accept"'
   # restarting or stopping the firewall service must not delete other programs' tables (Mullvad's lockdown, libvirt, podman)
   cat > /tmp/fw.sh <<'EOS'
 set -e; grep -q ^preserve=/etc/sv/nftables/finish /etc/xbps.d/21-boid-nftables.conf
@@ -45,20 +49,35 @@ EOS
   # network stack
   chk networkmanager-iwd-backend sh -c "grep -rhE 'wifi.backend *= *iwd' /etc/NetworkManager/ && nmcli -t -f RUNNING general"
   chk iwd-ctl iwctl device list
-  chk chrony-tracking chronyc -n sources
-  chk bluetooth-ctl sh -c "timeout 10 bluetoothctl list; true"
+  # "chronyc sources" also succeeds with an empty server list: at least one server must have answered
+  T=90 chk chrony-tracking sh -c 'for i in $(seq 12); do chronyc -n sources | grep -E "^\^[*+-]" && exit 0; sleep 5; done; echo "no usable time server:"; chronyc -n sources; exit 1'
+  chk dns-resolves sh -c 'for i in 1 2 3; do getent ahosts repo-default.voidlinux.org | grep -m1 . && exit 0; sleep 5; done; echo "no answer;" $(grep nameserver /etc/resolv.conf) "route:" $(ip route | head -1); exit 1'
+  o=$(sudo -l -U "$U" 2>&1) && ! grep -q NOPASSWD <<<"$o" && res sudo-asks-password PASS "no NOPASSWD rule for $U" || res sudo-asks-password FAIL "$(grep -E 'NOPASSWD|rror' <<<"$o")"
+  # the console keymap decides the layout of the desktop and the login screen (xkb_layout in installer/lib/system.sh, on the CD if given)
+  k=$(sed -n 's/^KEYMAP=//p' /etc/rc.conf | tail -1 | tr -d "\"'"); m=$(sed -n 's/^xkb_rules_layout=//p' "/home/$U/.config/mango/config.conf" | tail -1)
+  g=$(sed -n 's/^layout = "\(.*\)"/\1/p' /var/lib/noctalia-greeter/greeter.toml 2>/dev/null); c=$(grep -o 'rd\.vconsole\.keymap=[^ ]*' /proc/cmdline | cut -d= -f2)
+  lib=$(dirname "$0")/system.sh; w=$m; [ ! -f "$lib" ] || w=$(. "$lib"; ui_warn() { :; }; KEYMAP=$k MNT=; xkb_layout; echo "$XKB_LAYOUT")
+  [ -n "$k" ] && [ "$m" = "$w" ] && [ "${g:-$m}" = "$w" ] && [ "${c:-$k}" = "$k" ] && res keyboard-layouts PASS "console $k, desktop $m, login screen ${g:-none}" \
+    || res keyboard-layouts FAIL "console $k (kernel line ${c:-none}) wants '$w'; desktop '$m', login screen '${g:-none}'"
+  # every package of the profile, so that a removed one is noticed even without a check of its own (the lists are on the CD if given)
+  list=$(dirname "$0")/minimal.txt; [ $FULLONLY = 0 ] || list=$(dirname "$0")/installed-packages.txt
+  if [ -f "$list" ]; then
+    o=$(grep -v '^[[:space:]]*#' "$list" | sed 's/[[:space:]]*#.*//; s/[[:space:]]*$//' | grep . | while read -r x; do xbps-query -p pkgver "$x" >/dev/null 2>&1 || printf '%s ' "$x"; done)
+    [ -z "$o" ] && res profile-packages PASS "all of $(basename "$list")" || res profile-packages FAIL "missing: $o"
+  else res profile-packages SKIP "no package list on the CD"; fi
+  chk bluetooth-ctl sh -c "command -v bluetoothctl && { timeout 10 bluetoothctl list; true; }"
   if [ $FULLONLY = 1 ]; then
   # Mullvad: daemon answers without login
   chk mullvad-status mullvad status
   chk mullvad-account-not-logged-in sh -c "mullvad account get 2>&1 | grep -qiE 'not logged in|no account' && echo 'not logged in (expected)'"
   # containers / VMs as configured
   chk podman-present podman --version
-  [ -n "$($AU podman info --format '{{.Host.Security.Rootless}}' 2>/dev/null | grep true)" ] && res podman-rootless PASS "rootless=true" || res podman-rootless FAIL "$($AU podman info 2>&1 | head -c 200)"
+  [ -n "$($AU podman info --format '{{.Host.Security.Rootless}}' 2>/dev/null | grep true)" ] && grep -q "^$U:" /etc/subuid && grep -q "^$U:" /etc/subgid && res podman-rootless PASS "rootless=true" || res podman-rootless FAIL "subuid=$(grep -c "^$U:" /etc/subuid) subgid=$(grep -c "^$U:" /etc/subgid) $($AU podman info 2>&1 | head -c 200)"
   chk distrobox-present distrobox version
   chk claude-code-helper sh -c "test -x /usr/local/bin/void-iso-claude-code && void-iso-claude-code </dev/null | head -3"
   chk docker-installed-not-enabled sh -c "command -v docker && docker --version && [ ! -e /etc/runit/runsvdir/default/docker ] && echo 'daemon not enabled (by design)'"
   chk libvirt-virsh virsh -c qemu:///system list --all
-  chk qemu-present sh -c "qemu-system-x86_64 --version | head -1"
+  chk qemu-present sh -c 'o=$(qemu-system-x86_64 --version) && echo "$o" | head -1'
   # nix
   chk nix-version nix --version
   T=240 chk nix-daemon-ping $AU nix store ping
@@ -104,31 +123,31 @@ EOS
   W=400 T=300 chk nvim-headless $AU sh -c '</dev/null nvim --headless "+lua io.write(vim.version().major..\".\"..vim.version().minor)" +qa 2>&1; echo'
   chk kitty-version kitty --version
   chk firefox-version firefox --version
-  chk luciole-present sh -c 'xbps-query -f luciole | grep bin/ | head -2'
+  chk luciole-present sh -c 'xbps-query -f luciole | grep -m2 bin/'
   chk noctalia-seen-flag sh -c "grep -q '^setup_wizard_enabled = false' /home/$U/.config/noctalia/config.toml && echo 'config: setup_wizard_enabled=false'"
   # root-space / snapshots
-  chk space-guard-tools sh -c "ls -l /usr/local/sbin/void-space /etc/void-iso/space.conf && void-space status 2>&1 | head -3"
+  chk space-guard-tools sh -c "ls -l /usr/local/sbin/void-space /etc/void-iso/space.conf && o=\$(void-space status 2>&1) && echo \"\$o\" | head -3"
   if [ "$CFG" = S-01 ]; then
     [ "$(command -v xbps-install)" = /usr/local/sbin/xbps-install ] && res shim-first-in-path PASS "xbps-install -> /usr/local/sbin (sudo secure_path)" || res shim-first-in-path FAIL "$(command -v xbps-install)"
-    chk rollback-tool sh -c "ls -l /usr/local/sbin/void-rollback /usr/local/sbin/void-boot-sync && void-rollback 2>&1 | head -3; true"
+    chk rollback-tool sh -c "ls -l /usr/local/sbin/void-rollback /usr/local/sbin/void-boot-sync && { void-rollback 2>&1 | head -3; }"
     chk snapper-baseline sh -c "snapper -c root list | grep -c 'installer baseline'"
     # a no-op update must not take a snapshot (through the shim, with the real repository)
     pend=$(/usr/bin/xbps-install -n -Su 2>/dev/null | awk '$2 ~ /^(install|update|remove|reinstall|configure|download|hold)$/' | wc -l)
     if [ "$pend" = 0 ]; then n1=$(snapper --no-dbus -c root list | wc -l); so=$(T=300 timeout 300 /usr/local/sbin/xbps-install -Su -y 2>&1); n2=$(snapper --no-dbus -c root list | wc -l)
       case $so in *"no snapshot taken"*) [ "$n1" = "$n2" ] && res shim-no-snapshot-on-noop PASS "'nothing to update, no snapshot taken'; snapshots $n1 -> $n2" || res shim-no-snapshot-on-noop FAIL "message but snapshots $n1 -> $n2";; *) res shim-no-snapshot-on-noop FAIL "no 'no snapshot taken' message: $so";; esac
     else res shim-no-snapshot-on-noop SKIP "$pend transactions pending in the repository (a real update would run); nothing to test"; fi
-    chk btrfs-subvolumes sh -c "btrfs subvolume list / | awk '{print \$NF}' | sort | tr '\n' ' '"
+    chk btrfs-subvolumes sh -c 'l=$(btrfs subvolume list / | awk "{print \$NF}" | sort) && for v in @ @home @snapshots @var_log; do echo "$l" | grep -qx "$v" || { echo "no $v"; exit 1; }; done; echo "$l" | tr "\n" " "'
     chk unlock-screen-in-initramfs sh -c "lsinitrd /boot/initramfs-$(uname -r).img | awk '/boid-unlock/{print \$NF}' | tr '\n' ' ' | grep 'boid-unlock'"
     chk limine-efi-matches-package sh -c "cmp /usr/share/limine/BOOTX64.EFI /boot/efi/EFI/BOOT/BOOTX64.EFI && b2sum /boot/efi/EFI/BOOT/BOOTX64.EFI | cut -c1-16 && cat /var/lib/void-iso/limine-efi.b2 | cut -c1-16"
     chk limine-conf-entries sh -c "grep -q '^/Boid ' /boot/efi/EFI/BOOT/limine.conf && grep -qx 'interface_branding: Boid' /boot/efi/EFI/BOOT/limine.conf && grep -c '^/' /boot/efi/EFI/BOOT/limine.conf && ls /boot/efi/void"
-    chk hibernate-disabled-wired sh -c "ls -l /usr/local/sbin/void-hibernate && swapon --show | tail -n +2 | head -2; grep -c resume /proc/cmdline; true"
+    chk hibernate-disabled-wired sh -c "ls -l /usr/local/sbin/void-hibernate && ! grep -q 'resume=' /proc/cmdline && echo 'no resume= on the kernel line'"
   else
     [ -e /usr/local/sbin/xbps-install ] && res no-shim-on-ext4 FAIL "shim present on ext4" || res no-shim-on-ext4 PASS "no snapshot shim (expected on S-10)"
     { [ ! -e /usr/lib/dracut/modules.d/90boid-unlock ] && ! lsinitrd "/boot/initramfs-$(uname -r).img" | grep -q boid-unlock; } && res no-unlock-screen PASS "no dracut module, nothing in the initramfs" || res no-unlock-screen FAIL "boid-unlock present on S-10"
     chk grub-cfg sh -c "grep -q \"menuentry 'Boid GNU/Linux'\" /boot/grub/grub.cfg && [ -f /boot/efi/EFI/BOOT/BOOTX64.EFI ] && grep -c menuentry /boot/grub/grub.cfg"
     chk grub-bios sh -c "[ -f /boot/grub/i386-pc/normal.mod ] && lsblk -lno PARTTYPE | grep -i 21686148-6449-6e6f-744e-656564454649"
   fi
-  if [ -d /sys/firmware/efi ]; then chk efi-boot-entry sh -c "efibootmgr | head -4"; else res efi-boot-entry SKIP "booted in BIOS mode"; fi
+  if [ -d /sys/firmware/efi ]; then chk efi-boot-entry sh -c 'o=$(efibootmgr) && echo "$o" | grep "^Boot" && echo "$o" | head -4'; else res efi-boot-entry SKIP "booted in BIOS mode"; fi
   chk session-elogind-seat loginctl list-sessions
   # the programs of docs/network-listeners.md and no other: protocol, address:port, program
   known='udp (127\.0\.0\.1|\[::1\]):323 chronyd'; [ $FULLONLY = 0 ] || known+='|(udp|tcp) 192\.168\.122\.1:53 dnsmasq|udp 0\.0\.0\.0%virbr0:67 dnsmasq|tcp 127\.0\.0\.1:[0-9]+ runkit-gui'

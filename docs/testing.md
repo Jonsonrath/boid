@@ -91,6 +91,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/minimal-to-full-test.sh <minimal run> <secrets> <full run> <secrets> <ISO>` | a Minimal installation turned into Full with the commands of the install guide, compared with a real Full one |
 | `docs/gen-keys.sh --check` | the key binding page is up to date |
 | `test/full-disk-test.sh <S-10 install run> <secrets file> [root] [home]` | a completely full root or `/home`: restart, login, `void-space clean`, free space again, and which programs lose settings |
+| `test/runtime-check-test.sh <install run> <secrets file>` | do the runtime checks notice a broken system: one thing at a time is broken (service, firewall, time server, layout, DNS, removed packages ...) and the check for it must fail; known gaps are listed as GAP |
 | `test/podman-test.sh <Full install run> <secrets file>` | rootless Podman as a normal user: Alpine, Debian, build, ports, volumes, a pod, and whether a container survives logout |
 | `test/manual-bios-test.sh <ISO>` | manual partitioning without UEFI: an MBR disk and a GPT without "BIOS boot" partition are refused with nothing written; with that partition first or last on the disk the installed system starts |
 | `test/update-test.sh <install run> <secrets file>` | a full system update weeks after the installation: no file of Boid replaced, no `.new-*` file, and after a restart the runtime checks pass. Keep one installed disk per setup and run it every week |

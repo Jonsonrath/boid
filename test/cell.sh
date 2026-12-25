@@ -34,7 +34,7 @@ poweroff_vm() { # <run> <user> : clean poweroff over serial, then wait for QEMU
   if [ "$2" = root ]; then env SD_USER=root $SD "$1/serial.sock" "$1/poweroff.log" 180 "PO_2DONE" -- "$C" >/dev/null 2>&1
   else env SD_USER="$2" SD_PASS_FILE="$SF" SD_SUDO=1 $SD "$1/serial.sock" "$1/poweroff.log" 180 "PO_2DONE" -- "sudo $C" >/dev/null 2>&1; fi
   stop_vm "$1"; }
-mkseed() { local d; d=$(mktemp -d "$VM_DIR/tmp/seed.XXXX"); cp "$D/guest/runtime-check.sh" "$D/guest/runkit-state.py" "$d/"; mkisofs -quiet -r -J -V VOIDSEED -o "$1" "$d" 2>/dev/null; rm -rf "$d"; }
+mkseed() { local d; d=$(mktemp -d "$VM_DIR/tmp/seed.XXXX"); cp "$D/guest/runtime-check.sh" "$D/guest/runkit-state.py" "$REPO/installer/lib/system.sh" "$REPO/manifests/minimal.txt" "$REPO/manifests/installed-packages.txt" "$d/"; mkisofs -quiet -r -J -V VOIDSEED -o "$1" "$d" 2>/dev/null; rm -rf "$d"; }
 
 # ---------------------------------------------------------------- 1. install (installed cells)
 if [ $KIND != live ]; then
