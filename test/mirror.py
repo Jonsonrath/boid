@@ -10,8 +10,14 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--port", type=int, default=8099); ap.add_argument("--dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vm", "mirror"))
 ap.add_argument("--upstream", default="https://repo-default.voidlinux.org"); ap.add_argument("--ttl", type=int, default=900)
 ap.add_argument("--selftest", action="store_true")
+ap.add_argument("--control", help="file with 'BYTES_PER_SECOND DELAY_SECONDS', read for every piece sent: a slow mirror for tests")
 A = ap.parse_args(); ROOT = os.path.realpath(A.dir); os.makedirs(ROOT, exist_ok=True)
 LOCKS = {}; LG = threading.Lock()
+
+def control():   # (rate, delay); 0 = none
+    if not A.control: return 0, 0
+    try: rate, delay = open(A.control).read().split(); return int(rate), float(delay)
+    except (OSError, ValueError): return 0, 0   # being written
 
 def fetch(rel, path):
     with LG: lk = LOCKS.setdefault(rel, threading.Lock())
@@ -48,6 +54,7 @@ class H(http.server.BaseHTTPRequestHandler):
         path = os.path.realpath(os.path.join(ROOT, rel))
         if rel.startswith("..") or not path.startswith(ROOT + os.sep) or not rel.startswith("current/") or not fetch(rel, path):
             self.send_response(404); self.send_header("Content-Length", "0"); self.end_headers(); return
+        time.sleep(control()[1])
         size = os.path.getsize(path); start, end, code = 0, size - 1, 200
         rg = self.headers.get("Range", "")
         if rg.startswith("bytes=") and body:
@@ -59,7 +66,11 @@ class H(http.server.BaseHTTPRequestHandler):
         if body:
             with open(path, "rb") as f:
                 f.seek(start); left = end - start + 1
-                while left > 0 and (d := f.read(min(1 << 20, left))): self.wfile.write(d); left -= len(d)
+                while left > 0:
+                    rate = control()[0]; d = f.read(min(rate // 2 or 1 << 20, 1 << 20, left))   # limited: two pieces a second
+                    if not d: break
+                    self.wfile.write(d); left -= len(d)
+                    if rate: self.wfile.flush(); time.sleep(len(d) / rate)
 
 class S(socketserver.ThreadingMixIn, http.server.HTTPServer): daemon_threads = True; allow_reuse_address = True
 

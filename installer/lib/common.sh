@@ -37,6 +37,26 @@ run_try() { log "+ $*"; "$@" >>"$LOG" 2>&1; }
 crun() { run chroot "$MNT" "$@"; }
 need_cmd() { command -v "$1" >/dev/null 2>&1 || die "required tool missing: $1"; }
 
+# ---- the installer medium ------------------------------------------------------------------------------------
+# The stick holds Boid's packages and, without the "(RAM)" entry, the live system itself. Once it is pulled out every program that is
+# not in memory yet answers "Input/output error", so these use bash builtins only.
+medium_dev() { local d m _; while read -r d m _; do [ "$m" != /run/initramfs/live ] || { printf '%s' "$d"; return 0; }; done < "${MOUNTS_FILE:-/proc/mounts}"; return 0; }
+MEDIUM_DEV=$(medium_dev)   # empty outside the live system
+medium_gone() { [ -n "$MEDIUM_DEV" ] && [ ! -b "$MEDIUM_DEV" ]; }
+medium_message() { printf 'The Boid USB stick was pulled out (%s is gone).\nPlug it in again, restart the computer and start the installation again.' "$MEDIUM_DEV"; }
+medium_check() { ! medium_gone || die "$(medium_message)"; }
+# medium_reboot : restart after a finished installation. Without the stick the restart program itself may be unreadable: then say what
+# to do instead of leaving a screen full of read errors.
+medium_reboot() {
+  reboot 2>/dev/null
+  medium_gone || return 0
+  local _; read -r -t 30 _ </dev/tty   # a restart that works ends the machine here
+  { echo 1 > /proc/sys/kernel/printk; } 2>/dev/null
+  printf '\e[H\e[2J%s\n%s\n' 'The installation is complete. The Boid USB stick is out, so this live system cannot restart the computer:' \
+    'hold the power button until it turns off, then start it again.' >&2
+  read -r _ </dev/tty
+}
+
 # ---- secrets: values live only in this shell's memory --------------------------------------------------------
 # secret_load FILE|-fdN : lines KEY=value (KEY in the whitelist); a FILE is shredded right after reading.
 SECRET_KEYS="LUKS_PASSPHRASE USER_PASSWORD ROOT_PASSWORD"
@@ -128,6 +148,12 @@ preflight_leftovers() {
 cleanup() {
   local rc=$? left=; set +e; trap - EXIT ERR; trap '' INT TERM HUP   # impatient Ctrl-C must not stop the clean-up
   job_kill
+  if [ "$INSTALL_DONE" != 1 ] && medium_gone; then   # whatever failed, this is why
+    ERR_MSG=$(medium_message)
+    UI_GUM=0   # gum may not be readable any more
+    { echo 1 > /proc/sys/kernel/printk; } 2>/dev/null   # the kernel's read errors would push the message off the screen
+    [ "${UI_FULL:-0}" != 1 ] || printf '\e[H\e[2J' >&2
+  fi
   if [ "$INSTALL_DONE" != 1 ]; then
     [ "$rc" != 0 ] || rc=1
     [ -n "${ERR_MSG:-}" ] || ERR_MSG="unexpected failure (rc=$rc)"
