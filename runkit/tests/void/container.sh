@@ -18,6 +18,8 @@ xbps-install -Sy xbps >/dev/null 2>&1 || true
 xbps-install -Sy rust cargo gcc sudo busybox-static procps-ng >/dev/null
 # Packaged services with a log/, for real `run` and `log/run` files.
 xbps-install -Sy openssh dbus cronie >/dev/null
+# For the password prompts: the second escalator, the driver of the terminal and chpasswd.
+xbps-install -Sy opendoas python3 shadow >/dev/null
 
 echo "--- build the test binary ($RUNKIT_VOID_LIBC)"
 rm -rf /work
@@ -27,7 +29,8 @@ export CARGO_HOME="$cache/cargo" CARGO_TARGET_DIR="$cache/target"
 (cd /work && cargo test -p runkit-core --test void_it --no-run 2>&1 | tail -n 3)
 bin=$(ls -t "$CARGO_TARGET_DIR"/debug/deps/void_it-* | grep -v '\.d$' | head -n 1)
 install -m 0755 "$bin" /usr/local/bin/void_it
-(cd /work && cargo build -p runkit-helper 2>&1 | tail -n 3)
+(cd /work && cargo build -p runkit-helper -p runkit-tui 2>&1 | tail -n 3)
+install -m 0755 "$CARGO_TARGET_DIR/debug/runkit" /usr/local/bin/runkit
 install -D -m 0755 "$CARGO_TARGET_DIR/debug/runkit-helper" /usr/libexec/runkit-helper
 
 useradd -m -s /bin/sh tester
@@ -236,6 +239,9 @@ syslog_pass() {
 
 system_pass || rc=1
 syslog_pass || rc=1
+
+echo "--- Ctrl-C, Ctrl-Z and Ctrl-\\ at real password prompts"
+python3 -B "$src/tests/void/prompt_keys.py" || rc=1
 
 echo "--- system scope again under busybox sh"
 ln -sfn /usr/bin/busybox.static /usr/bin/sh # /bin is /usr/bin on Void; this container is disposable

@@ -294,7 +294,7 @@ What was tried on installed systems is in [TESTING.md](TESTING.md). The gaps:
 - CI uses NOPASSWD sudo, so no password prompt, doas or pkexec path runs in CI; the container tests drive only `sudo` through `run_privileged`.
 - The privileged log-read script has not run through a real escalator.
 - The PwnKit fix is documented, not detected.
-- Ctrl-C/Ctrl-Z/Ctrl-\ handling: unit tests with `raise()` only, no end-to-end test against a real prompt.
+- Ctrl-C/Ctrl-Z/Ctrl-\ handling: tried against real `sudo` and `doas` prompts (`tests/void/prompt_keys.py`), not against `pkexec`. Ctrl-C and Ctrl-\ cancel the prompt and nothing runs; Ctrl-Z does nothing and becomes part of the typed password until it is deleted (Ctrl-U).
 - Unit tests use a fake runner, so they prove runkit's construction of commands, not sudo/doas/pkexec behaviour.
 - No time limit applies after confirmation (`timeout: None`); correctness rests on the in-script rechecks, not on snapshot freshness. The status snapshot (`U`) runs without `tdir`/`trusted` checks (read-only, a file named `status`).
 - Root ownership of the escalator binary is assumed, not checked: `exec::detect` accepts a regular file with an exec bit in `/usr/bin` or `/bin` (`exec.rs`), without checking owner or mode.
