@@ -838,3 +838,5 @@ textarea.input { width: 100%; min-height: 12em; padding: var(--s-2) var(--s-3); 
 @media (max-width: 859px) { .cfg { grid-template-columns: minmax(0, 1fr); } }
 /* Lumen and Material show the service name in the toolbar, which narrow windows hide: show it on Details again */
 @media (max-width: 700px) { .app[data-layout="inset"] .dup-title, .app[data-layout="rail"] .dup-title { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; } }
+/* a low window: the side bar scrolls, so that the last pages and Help stay reachable with the mouse */
+.app:not([data-layout="topbar"]) .sidebar { overflow: hidden auto; }

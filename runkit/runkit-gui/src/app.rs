@@ -22,7 +22,7 @@ use crate::xbps::{self, XMsg};
 
 /// Focus the safe button of the open dialog, remembering where focus was.
 const FOCUS_IN: &str = "window.__rkTrigger=window.__rkTrigger||document.activeElement;\
-var b=document.querySelector('.dialog [data-autofocus]');if(b)b.focus();";
+var b=document.querySelector('.dialog [data-autofocus]');if(b)b.focus({preventScroll:true});";
 /// Give focus back to what opened the dialog (or the window root when that is gone).
 const FOCUS_BACK: &str = "var t=window.__rkTrigger;window.__rkTrigger=null;\
 if(t){(t.isConnected?t:document.querySelector('.app')).focus();}";
