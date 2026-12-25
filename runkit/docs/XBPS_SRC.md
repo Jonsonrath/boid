@@ -101,11 +101,11 @@ The TUI refuses to build before the masterdir is bootstrapped and says to bootst
 |---|---|
 | Preparing | Start, and fetch, extract, patch and checksum lines |
 | Resolving dependencies | "installing ... dependencies" lines |
-| Building | configure, build, check and `pre-configure`, `pre-build` and `pre-install` lines; `pre-fetch`, `pre-extract` and `pre-patch` stay Preparing |
+| Building | configure, build, check and `pre-configure`, `pre-build` and `pre-install` lines (hooks are written with `-`, template functions with `_`); `pre-fetch`, `pre-extract` and `pre-patch` stay Preparing |
 | Packaging | install, post-install and "registering " lines, and "creating " lines that name a `.xbps` file |
 | Completed / Failed / Cancelled | Process exit (Failed shows the exit code, `signal-N`, or `wait-error`) |
 
-The phrase matching is unverified against real xbps-src output (see §8).
+The phrases were checked against a real build (see §8).
 
 **Output.** The TUI keeps the last 10,000 lines and follows the end. Scrolling up pauses following; End resumes it. The GUI keeps the last 5,000 lines on screen. The log file has every line.
 
@@ -126,7 +126,7 @@ After a successful build, the binary packages matching `<pkg>-<version>_<revisio
 
 ## 8. Known limitations
 
-- The state names come from phrases in the output. The wording was not checked against a real void-packages build.
+- The state names come from phrases in the output. They were checked in December 2026 against void-packages `88d3cec` in a Void container (chroot style `ethereal`): a successful build, a failing one, a wrong checksum and a cancelled one. State, exit code, output and binary package matched what xbps-src said.
 - Masterdir and hostdir detection is heuristic (§3). `etc/conf` is read line by line: only literal values are honoured. Values with `$`, backticks or `~` are ignored, and the last assignment wins. The file is never sourced.
 - Templates are read for display by a best-effort parser that never sources them. Values that use `$var` or functions show as literal text.
 - Builds inherit the full environment of runkit (not the allowlist used for service commands), because xbps-src needs HOME, PATH, proxy settings and similar variables.
@@ -136,7 +136,8 @@ After a successful build, the binary packages matching `<pkg>-<version>_<revisio
 - The TUI's checkout path (`p`) is not saved. The GUI's is saved in `gui.toml` (§2).
 - The GUI's default build style is gnu-configure and the TUI's is none.
 - Closing the GUI window sends SIGINT to a running build and does not wait for it to end. The SIGKILL fallback runs in a thread that dies with the window.
-- Not checked against a real xbps-src install: the root refusal text, the bootstrap output, the masterdir layout and the phase wording. Test against a real checkout before you rely on them.
+- Not checked against a real xbps-src install: the root refusal text, the bootstrap output, the masterdir layout of the default chroot style (`uunshare`) and the desktop GUI.
+- If the terminal of the TUI is closed (not quit with `q`), the process stays and uses one CPU core: the terminal library loops on the dead terminal. A running build then goes on.
 - Not in scope: installing built packages, uploading them, and running `xbps-src clean` or `zap` from runkit.
 
 ## 9. Security

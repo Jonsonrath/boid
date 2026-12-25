@@ -690,10 +690,10 @@ pub enum BuildEvent {
     },
 }
 
-/// Maps an xbps-src output line to the phase it announces (the wording is not checked against real
-/// xbps-src output, so matching is loose and order-independent).
+/// Maps an xbps-src output line to the phase it announces (loose and order-independent).
 pub fn classify(line: &str) -> Option<BuildState> {
-    let l = line.to_ascii_lowercase();
+    // xbps-src writes "running do-fetch hook" for hooks and "running do_build" for functions.
+    let l = line.to_ascii_lowercase().replace('_', "-");
     let has = |ps: &[&str]| ps.iter().any(|p| l.contains(p));
     if has(&["running do-install", "running post-install", "registering "])
         || (l.contains("creating ") && l.contains(".xbps"))
@@ -1222,6 +1222,47 @@ mod tests {
         assert_eq!(c("=> foo-1.0_1: registering package"), Some(Packaging));
         assert_eq!(c("creating directory /x"), None);
         assert_eq!(c("checking for gcc... yes"), None);
+    }
+
+    /// Lines as xbps-src writes them (void-packages 88d3cec, 2026-12): the functions of a
+    /// template or build style are named with underscores, only the hooks with dashes.
+    #[test]
+    fn classify_real_output() {
+        use BuildState::*;
+        let states: Vec<_> = [
+            "=> boidok-2.3.2_1: installing target dependencies: zlib-devel-1.4_1 ...",
+            "=> boidok-2.3.2_1: running do-fetch hook: 00-distfiles ...",
+            "=> tree-2.3.2_1: verifying checksum for distfile 'tree-2.3.2.tgz'... OK.",
+            "=> boidfail-2.3.2_1: running do_configure ...",
+            "=> boidsleep-2.3.2_1: running pre_build ...",
+            "=> tree-2.3.2_1: running do_build ...",
+            "=> tree-2.3.2_1: running pre-install hook: 98-fixup-gir-path ...",
+            "=> tree-2.3.2_1: running do_install ...",
+            "=> tree-2.3.2_1: running post-install hook: 99-pkglint-warn-cross-cruft ...",
+            "=> Creating tree-2.3.2_1.x86_64.xbps for repository /host/binpkgs ...",
+            "=> Registering new packages to /host/binpkgs",
+        ]
+        .into_iter()
+        .map(classify)
+        .collect();
+        let want = [
+            ResolvingDependencies,
+            Preparing,
+            Preparing,
+            Building,
+            Building,
+            Building,
+            Building,
+            Packaging,
+            Packaging,
+            Packaging,
+            Packaging,
+        ];
+        assert_eq!(states, want.map(Some));
+        assert_eq!(
+            classify("=> ERROR: boidfail-2.3.2_1: do_build: 'false' exited with 1"),
+            None
+        );
     }
 
     fn collect(rx: Receiver<BuildEvent>) -> Vec<BuildEvent> {
