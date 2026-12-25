@@ -1,4 +1,5 @@
 #!/bin/bash
+# ci: yes
 # VM-free test of efi_forget_entries (installer/lib/bootloader.sh): which old firmware entries an installation removes, with a stand-in
 # efibootmgr and lsblk.
 set -uo pipefail
