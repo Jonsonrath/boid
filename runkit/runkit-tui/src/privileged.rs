@@ -274,10 +274,11 @@ pub fn summarize(r: &ScriptReport) -> (String, bool) {
             false,
         ),
         Outcome::NotRun => {
+            // sudo warns about an unknown host name before it says why it failed
             let why = r
                 .stderr
                 .lines()
-                .next()
+                .find(|l| !l.starts_with("sudo: unable to resolve host"))
                 .unwrap_or("authentication failed or cancelled");
             (format!("nothing was run: {why}"), false)
         }
@@ -334,6 +335,11 @@ mod tests {
         assert!(!ok && s.contains("step 2"));
         let (s, ok) = summarize(&report(Outcome::NotRun));
         assert!(!ok && s.contains("a password is required") && !s.contains("more"));
+        let mut warned = report(Outcome::NotRun);
+        warned.stderr =
+            "sudo: unable to resolve host box: Name or service not known\nsudo: a password is required"
+                .into();
+        assert!(summarize(&warned).0.ends_with("a password is required"));
         assert!(describe(&report(Outcome::NotRun)).contains("--- stderr ---"));
     }
 
