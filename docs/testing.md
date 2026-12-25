@@ -84,6 +84,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/rollback-from-snapshot-test.sh <S-01 install run> <secrets file>` | the normal system is damaged, a snapshot entry is booted, `void-rollback` there repairs it and the runtime checks pass |
 | `test/stop-restart-test.sh <ISO> [S-01] [S-10]` | Ctrl-C twice at every stage of the interactive installer: nothing stays mounted or open, and the second run finishes |
 | `test/tty1-menu-test.sh <ISO>` | the menu around the installer on tty1: every entry, the installer killed from tty2, Ctrl-C, Esc, Ctrl-D, `void-iso.shell`; the menu or a shell is always there |
+| `test/minimal-to-full-test.sh <minimal run> <secrets> <full run> <secrets> <ISO>` | a Minimal installation turned into Full with the commands of the install guide, compared with a real Full one |
 | `docs/gen-keys.sh --check` | the key binding page is up to date |
 | `test/full-disk-test.sh <S-10 install run> <secrets file> [root] [home]` | a completely full root or `/home`: restart, login, `void-space clean`, free space again, and which programs lose settings |
 | `test/unlock-screen-test.sh <install run> <secrets file>` | the disk unlock screen: wrong and right passphrase, snapshot and rescue entries, serial console, a broken script |
