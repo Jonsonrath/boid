@@ -636,6 +636,7 @@ mod tests {
             escalator: None,
             generation: 0,
             taken_at: UNIX_EPOCH,
+            procs_hidden: false,
         }
     }
 

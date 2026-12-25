@@ -90,6 +90,12 @@ pub fn checks(snap: &Snapshot, root_mode: bool) -> Vec<Check> {
             ),
         )
     });
+    if snap.procs_hidden {
+        out.push((
+            Level::Warn,
+            "/proc hides other users' processes (hidepid): whether a service runs although not enabled is not known".into(),
+        ));
+    }
     for (p, what) in [
         (Problem::DanglingLink, "broken or dangling links"),
         (
@@ -99,6 +105,10 @@ pub fn checks(snap: &Snapshot, root_mode: bool) -> Vec<Check> {
         (Problem::Orphaned, "orphaned supervisors"),
     ] {
         let v = names(snap, p);
+        // none found proves nothing when the processes cannot be seen
+        if p == Problem::Orphaned && v.is_empty() && snap.procs_hidden {
+            continue;
+        }
         out.push(if v.is_empty() {
             (Level::Info, format!("no {what}"))
         } else {

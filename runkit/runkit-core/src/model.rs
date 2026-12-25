@@ -177,6 +177,9 @@ pub struct Snapshot {
     pub escalator: Option<Escalator>,
     pub generation: u64,
     pub taken_at: SystemTime,
+    /// `/proc` shows only the user's own processes (`hidepid`): what is told from others
+    /// (orphaned supervisors, replaced programs) is not known.
+    pub procs_hidden: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

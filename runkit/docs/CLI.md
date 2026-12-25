@@ -18,6 +18,10 @@
 
 The Diagnostics screen shows the same restart check, taken when the screen is opened.
 
+With `/proc` mounted with `hidepid` a normal user sees only their own processes. The state of system services is then `no-access`, `doctor`
+and Diagnostics say that the restart check and the search for orphaned supervisors do not cover other users' services, and `boot` says that it cannot tell. Press `U` in runkit to
+read the states as root.
+
 ## What `boot` shows
 
 ```
@@ -44,6 +48,7 @@ The command is stored with its full path and exactly the arguments you gave; not
 ```json
 {
   "version": 1,
+  "processes_hidden": false,
   "services": [
     {
       "name": "sshd",
@@ -61,6 +66,7 @@ The command is stored with its full path and exactly the arguments you gave; not
 
 - `state`: `running`, `paused`, `finishing`, `stopped`, `unsupervised`, `no-access` (only root can read it and `/proc` does not tell) or `unknown`.
 - `problems`: `crash-loop`, `finish-stuck`, `term-ignored`, `run-missing`, `log-down`, `no-supervisor`, `orphaned`, `dangling-link`, `invalid-name`, `untrusted`.
+- `processes_hidden`: `/proc` shows only your own processes (`hidepid`). `restart_needed` is then `false` also where it is not known.
 - `version` changes when a field is removed or changes meaning; new fields can appear at any time.
 
 Example: `runkit doctor --json | jq -r '.services[] | select(.restart_needed) | .name'`

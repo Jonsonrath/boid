@@ -220,8 +220,15 @@ fn doctor(snap: &Snapshot, old: &[Outdated]) -> (String, i32) {
             "note: services with a state only root can read: {hidden} (press U in runkit to read it)\n"
         );
     }
+    if snap.procs_hidden {
+        out += "note: /proc hides other users' processes (hidepid): whether their services need a restart, or run although not enabled, is not known\n";
+    }
     if n == 0 {
-        out += "no problems found\n";
+        out += if snap.procs_hidden {
+            "no problems found in what can be seen\n"
+        } else {
+            "no problems found\n"
+        };
     }
     (out, i32::from(n > 0))
 }
@@ -229,6 +236,10 @@ fn doctor(snap: &Snapshot, old: &[Outdated]) -> (String, i32) {
 /// One line per service, a mark on a common time axis; what started long after boot is listed
 /// below, because it was restarted or started by hand.
 fn timeline(b: &Boot, columns: usize) -> String {
+    if b.hidden {
+        return "cannot tell when services started: /proc hides other users' processes (hidepid)\n"
+            .into();
+    }
     let Some(from) = b.supervision else {
         return "runit is not running here\n".into();
     };
@@ -290,7 +301,10 @@ fn to_json(
             })
         })
         .collect();
-    let mut text = escape_controls(format!("{:#}", json!({"version": 1, "services": services})));
+    let mut text = escape_controls(format!(
+        "{:#}",
+        json!({"version": 1, "processes_hidden": snap.procs_hidden, "services": services})
+    ));
     text.push('\n');
     text
 }
@@ -388,6 +402,7 @@ mod tests {
             ]
             .map(|(n, t)| (n.to_owned(), t))
             .to_vec(),
+            hidden: false,
         };
         insta::assert_snapshot!("boot", timeline(&b, 60));
         assert!(timeline(&Boot::default(), 60).contains("not running"));

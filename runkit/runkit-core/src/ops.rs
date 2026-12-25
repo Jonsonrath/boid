@@ -1034,6 +1034,7 @@ mod tests {
             }),
             generation: 7,
             taken_at: SystemTime::now(),
+            procs_hidden: false,
         }
     }
 

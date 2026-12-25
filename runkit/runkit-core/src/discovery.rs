@@ -14,7 +14,7 @@ use crate::exec::Escalator;
 use crate::model::{
     Enabled, Files, Link, RunState, Scope, Service, ServiceId, Snapshot, Unknown, is_protected,
 };
-use crate::outdated::{Proc, own_namespace, processes, status_text};
+use crate::outdated::{Proc, own_namespace, processes, processes_hidden, status_text};
 use crate::paths::{Config, Paths};
 use crate::procstate::Supervisors;
 use crate::status::{Probe, probe_ok, read_state};
@@ -62,6 +62,7 @@ fn scan_with(
         escalator,
         generation,
         taken_at: SystemTime::now(),
+        procs_hidden: processes_hidden(paths),
     }
 }
 
