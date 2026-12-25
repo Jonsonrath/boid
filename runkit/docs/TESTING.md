@@ -12,7 +12,7 @@ just ci          # format, lints, tests, musl and GUI checks
 
 The unit tests use fixture trees and a fake command runner; they never touch the system. Terminal screens are checked with insta snapshots.
 
-`tests/void/run.sh` runs throwaway containers of Void's official images: user services, system services through passwordless `sudo` under dash and busybox sh, the status reading without root, the system log, `runkit-helper` run directly as root, and Ctrl-C, Ctrl-Z and Ctrl-\ at the password prompts of `sudo` and `doas` in the terminal UI. The golden `supervise/status` files in `runkit-core/tests/fixtures/status/` were recorded with `tools/capture-fixtures.sh`.
+`tests/void/run.sh` runs throwaway containers of Void's official images: user services, system services through passwordless `sudo` under dash and busybox sh, the status reading without root, the system log, `runkit-helper` run directly as root, and Ctrl-C, Ctrl-Z and Ctrl-\ at the password prompts of `sudo` and `doas` in the terminal UI, with unusual settings and refusals. The golden `supervise/status` files in `runkit-core/tests/fixtures/status/` were recorded with `tools/capture-fixtures.sh`.
 
 ## Random input for the parsers
 
@@ -45,7 +45,7 @@ These runs are not part of the automated tests.
 - `hidepid` on a booted system (tried by hand in a container; the tests use a fixture `/proc` without process 1).
 - `pkexec` with a graphical agent from the terminal UI, and polkit agents other than Noctalia's.
 - User services under a real turnstile login.
-- `doas`, `pkexec` and `sudo` password prompts in the automated tests (only passwordless `sudo` runs there); unusual `sudo` settings such as `requiretty` or I/O logging.
+- `pkexec` password prompts in the automated tests; `sudo` with input logging.
 - Ctrl-C, Ctrl-Z and Ctrl-\ at a polkit prompt (`sudo` and `doas` prompts are covered by `tests/void/prompt_keys.py`).
 - xbps-src against a real void-packages checkout ([XBPS_SRC.md](XBPS_SRC.md#8-known-limitations)).
 - The GUI's animations and reduced-motion behaviour, which no automated test renders.

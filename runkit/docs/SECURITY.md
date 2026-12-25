@@ -38,7 +38,7 @@ User scope never escalates. A "user" svdir that is or lies under a system locati
 - None found, or `Paths.root != "/"` (`--root` test mode): privileged actions are disabled with a message; read-only use continues.
 - **xbps-src** (TUI screen 8, GUI section 9) has no escalation path. `xbps_src::Build::spawn` refuses when the effective uid is 0, then starts `<checkout>/xbps-src` directly (no shell, no `sudo`/`doas`/`pkexec`, no `run_privileged`). The GUI reaches it only through `runkit_core::xbps_src`; CI rejects `exec::`, `run_privileged` and `Escalator` in `runkit-gui/src`.
 
-**Detection:** `detect()` looks only in `/usr/bin` and `/bin` (never `$PATH`) and checks the exec bit. There is no pre-probe and no pre-auth. Caching differs per tool: sudo caches per tty, so `sudo -v` then `sudo -n` on the same tty works; doas `permit persist` does **not** apply when stdin is a pipe (it prompts again, `doas -n` fails with `Authentication required`); pkexec never caches. Pre-auth would therefore help only sudo, and runkit does not rely on it. Other `timestamp_type` values and `Defaults !authenticate` were not run (UNVERIFIED).
+**Detection:** `detect()` looks only in `/usr/bin` and `/bin` (never `$PATH`) and checks the exec bit. There is no pre-probe and no pre-auth. Caching differs per tool: sudo caches per tty, so `sudo -v` then `sudo -n` on the same tty works; doas `permit persist` is remembered between two runs of the same runkit, although stdin is a pipe (seen with Void's and Debian's doas, `tests/void/auth_settings.py`); pkexec never caches. Pre-auth would therefore help only sudo, and runkit does not rely on it. Other `timestamp_type` values and `Defaults !authenticate` were not run (UNVERIFIED).
 
 **Invocation:** argv `[escalator, "/bin/sh", "-s"]`, `env_clear()`, then an allowlist:
 - sudo, doas: `TERM`, `LANG`, `LC_ALL`, `LC_CTYPE`, `PATH=/usr/bin:/bin`.
@@ -290,8 +290,8 @@ What was tried on installed systems is in [TESTING.md](TESTING.md). The gaps:
 - Booted Void: other runlevels on `/proc/cmdline`, `hidepid`, whether a stock Void install enables `%wheel`.
 - pkexec from the terminal UI with a graphical polkit agent, and exit code 126; only the textual agent ran, in a container.
 - User services under a real turnstile PAM session (only the backend script ran).
-- sudo `log_input`/`log_output`, `requiretty`, `timestamp_type=global`, `Defaults !authenticate`; the doas Ctrl-D case.
-- CI uses NOPASSWD sudo, so no password prompt, doas or pkexec path runs in CI; the container tests drive only `sudo` through `run_privileged`.
+- sudo `log_input`, `Defaults !authenticate`; the doas Ctrl-D case. (`log_output`, `requiretty` and `timestamp_type=global` work, `tests/void/auth_settings.py`.)
+- No pkexec path runs in CI. The Rust container tests drive `run_privileged` with passwordless sudo; `sudo` and `doas` with a password run through the terminal UI (`tests/void/auth_settings.py`).
 - The privileged log-read script has not run through a real escalator.
 - The PwnKit fix is documented, not detected.
 - Ctrl-C/Ctrl-Z/Ctrl-\ handling: tried against real `sudo` and `doas` prompts (`tests/void/prompt_keys.py`), not against `pkexec`. Ctrl-C and Ctrl-\ cancel the prompt and nothing runs; Ctrl-Z does nothing and becomes part of the typed password until it is deleted (Ctrl-U).

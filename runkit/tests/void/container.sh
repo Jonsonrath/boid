@@ -246,4 +246,7 @@ python3 -B "$src/tests/void/prompt_keys.py" || rc=1
 echo "--- system scope again under busybox sh"
 ln -sfn /usr/bin/busybox.static /usr/bin/sh # /bin is /usr/bin on Void; this container is disposable
 system_pass || rc=1
+
+echo "--- doas and unusual sudo settings"
+python3 -B "$src/tests/void/auth_settings.py" || rc=1
 exit "$rc"
