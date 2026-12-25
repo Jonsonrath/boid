@@ -7,12 +7,12 @@
 //! [`Job`], or, when the helper cannot do them, the whole plan is refused with a notice.
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
-use runkit_core::helper::{Action as Step, HelperOutcome, HelperReport};
+use runkit_core::helper::{Action as Step, HelperOutcome, HelperReport, MAX_STEPS};
 use runkit_core::snapshots::Action as SnapAction;
 use runkit_core::{
     Config, Event, FileEntry, FileKind, FileView, Filter, Inspect, Link, LogOrigin, LogPager,
@@ -334,6 +334,12 @@ fn compare(key: SortKey, a: &Service, b: &Service, now: SystemTime) -> Ordering 
     }
 }
 
+/// Protected and infrastructure services are never part of a selection, as in the terminal UI
+/// (the planner refuses them in a bulk request).
+pub fn markable(s: &Service) -> bool {
+    !s.protected && !s.infra
+}
+
 /// The config the engine gets. `escalate` picks the terminal UI's tool: left in, a tool that is
 /// not installed would make the planner refuse what the helper can do.
 pub fn engine_config(cfg: &Config) -> Config {
@@ -351,6 +357,8 @@ pub struct GuiState {
     pub sort: SortKey,
     pub sort_desc: bool,
     pub selected: Option<ServiceId>,
+    /// The services ticked for one action on all of them; `selected` stays the cursor row.
+    pub marked: HashSet<ServiceId>,
     /// A text input has focus: global keys are swallowed.
     pub typing: bool,
     pub help: bool,
@@ -415,6 +423,7 @@ impl GuiState {
             sort: SortKey::Name,
             sort_desc: false,
             selected: None,
+            marked: HashSet::new(),
             typing: false,
             help: false,
             inspect: None,
@@ -808,10 +817,71 @@ impl GuiState {
         }
     }
 
+    // ---- several services ---------------------------------------------------------------------
+
+    /// Ticks or unticks one service.
+    pub fn toggle_mark(&mut self, id: &ServiceId) {
+        if self.marked.remove(id) {
+            return;
+        }
+        let ok = self
+            .snap
+            .as_ref()
+            .and_then(|sn| sn.services.iter().find(|x| &x.id == id))
+            .is_some_and(markable);
+        if ok {
+            self.marked.insert(id.clone());
+        } else {
+            self.note(
+                Level::Warn,
+                "protected and infrastructure services are acted on one at a time",
+            );
+        }
+    }
+
+    /// `*`: tick every listed service; when exactly those are ticked, untick all.
+    pub fn mark_all(&mut self) {
+        let all: Vec<ServiceId> = self
+            .visible()
+            .into_iter()
+            .filter(|s| markable(s))
+            .map(|s| s.id.clone())
+            .collect();
+        if self.marked.len() == all.len() && all.iter().all(|i| self.marked.contains(i)) {
+            self.marked.clear();
+        } else {
+            self.marked.extend(all);
+        }
+    }
+
+    /// The ticked services in list order: what an action on the Services page acts on. Ticked
+    /// services the filter or search hides are left alone.
+    pub fn marked_listed(&self) -> Vec<&Service> {
+        let mut v = self.visible();
+        v.retain(|s| self.marked.contains(&s.id));
+        v
+    }
+
     // ---- operations: plan, confirm ------------------------------------------------------------
 
-    /// Plans an operation on the selected service. Every action starts here, never anywhere else.
+    /// Plans an operation on the ticked services (Services page), else on the selected one. Every
+    /// action starts here, never anywhere else.
     pub fn request_op(&mut self, op: Operation) -> Vec<Request> {
+        if self.screen == Screen::Services && !self.marked.is_empty() {
+            let request: Vec<_> = self
+                .marked_listed()
+                .into_iter()
+                .map(|s| (s.id.clone(), op.clone()))
+                .collect();
+            if request.is_empty() {
+                self.note(
+                    Level::Warn,
+                    "no ticked service is in this list: change the filter, or Esc unticks all",
+                );
+                return vec![];
+            }
+            return self.plan(request);
+        }
         let Some(id) = self.selected.clone() else {
             self.note(Level::Warn, "no service selected");
             return vec![];
@@ -893,6 +963,9 @@ impl GuiState {
             return vec![Request::Plan(c.plan.request)];
         }
         let mut plan = c.plan;
+        for (id, _) in &plan.request {
+            self.marked.remove(id);
+        }
         if let Some(script) = plan.script.take() {
             let ids = plan.request.iter().map(|(id, _)| id.clone()).collect();
             self.running = Some(Running {
@@ -1131,6 +1204,9 @@ impl GuiState {
                 if self.screen == Screen::Services && !self.search.is_empty() {
                     self.search.clear();
                     vec![]
+                } else if self.screen == Screen::Services && !self.marked.is_empty() {
+                    self.marked.clear();
+                    vec![]
                 } else {
                     self.goto(Screen::Services)
                 }
@@ -1140,6 +1216,17 @@ impl GuiState {
             Action::NewerLogs => self.newer_logs(),
             Action::Help => {
                 self.help = true;
+                vec![]
+            }
+            Action::Mark => {
+                match self.selected.clone() {
+                    Some(id) => self.toggle_mark(&id),
+                    None => self.note(Level::Warn, "no service selected"),
+                }
+                vec![]
+            }
+            Action::MarkAll => {
+                self.mark_all();
                 vec![]
             }
             Action::CycleSort => {
@@ -1204,6 +1291,8 @@ pub fn apply(s: &mut GuiState, ev: Event) -> Vec<Request> {
     match ev {
         Event::Snapshot(snap) => {
             let before = s.selected_service().cloned();
+            s.marked
+                .retain(|id| snap.services.iter().any(|x| &x.id == id && markable(x)));
             s.snap = Some(snap);
             let after = s.selected_service().cloned();
             if s.selected.is_some() && after.is_none() {
@@ -1235,7 +1324,16 @@ pub fn apply(s: &mut GuiState, ev: Event) -> Vec<Request> {
             if s.pending.take().is_none() {
                 return vec![];
             }
-            if !s.can_run(&plan) {
+            let steps = plan.script.as_ref().map_or(0, |p| p.actions.len());
+            if steps > MAX_STEPS {
+                // The helper would refuse after the other half had already run.
+                s.note(
+                    Level::Warn,
+                    &format!(
+                        "{steps} steps need administrator rights and one request takes {MAX_STEPS}: select fewer services"
+                    ),
+                );
+            } else if !s.can_run(&plan) {
                 // Whole plan refused, including any direct half; nothing is sent.
                 s.confirm = None;
                 s.blocked = Some(GuiState::blocked_from(&plan.request));
@@ -2354,5 +2452,119 @@ mod tests {
         assert_eq!(seen.last(), Some(&SortKey::Name), "wraps around");
         assert_eq!(seen.len(), 5);
         assert_eq!(seen[0], SortKey::Scope);
+    }
+
+    fn request(out: Vec<Request>) -> Vec<String> {
+        match out.as_slice() {
+            [Request::Plan(r)] => r.iter().map(|(id, _)| id.name.clone()).collect(),
+            [] => vec![],
+            _ => panic!("expected one Plan request"),
+        }
+    }
+
+    #[test]
+    fn actions_go_to_the_ticked_services_that_are_listed() {
+        let mut s = state();
+        s.set_filter(Filter::All);
+        s.move_selection(1); // cursor on alpha
+        let gamma = id(&s, "gamma");
+        let beta = id(&s, "beta");
+        s.toggle_mark(&gamma);
+        s.toggle_mark(&beta);
+        assert_eq!(request(s.request_op(Operation::Stop)), ["beta", "gamma"]);
+        s.pending = None;
+        s.set_filter(Filter::SystemEnabled);
+        assert_eq!(request(s.request_op(Operation::Stop)), ["beta"]);
+        s.pending = None;
+        s.set_search("alpha".into());
+        assert!(
+            request(s.request_op(Operation::Stop)).is_empty(),
+            "not alpha"
+        );
+        s.set_search(String::new());
+        s.screen = Screen::Details;
+        assert_eq!(request(s.request_op(Operation::Stop)), ["alpha"]);
+    }
+
+    #[test]
+    fn protected_and_infrastructure_services_cannot_be_ticked() {
+        let mut s = state();
+        let mut snap = (**s.snap.as_ref().unwrap()).clone();
+        snap.services[0].protected = true;
+        snap.services[1].infra = true;
+        apply(&mut s, Event::Snapshot(Arc::new(snap)));
+        s.set_filter(Filter::All);
+        let (alpha, beta) = (id(&s, "alpha"), id(&s, "beta"));
+        s.toggle_mark(&alpha);
+        s.toggle_mark(&beta);
+        assert!(s.marked.is_empty());
+        s.mark_all();
+        assert_eq!(s.marked.len(), 1, "only gamma");
+        s.mark_all();
+        assert!(s.marked.is_empty(), "again: none");
+    }
+
+    #[test]
+    fn a_snapshot_unticks_what_is_gone_or_protected_now() {
+        let mut s = state();
+        s.set_filter(Filter::All);
+        s.mark_all();
+        assert_eq!(s.marked.len(), 3);
+        let mut snap = (**s.snap.as_ref().unwrap()).clone();
+        snap.services.remove(0);
+        snap.services[0].protected = true;
+        apply(&mut s, Event::Snapshot(Arc::new(snap)));
+        assert_eq!(s.marked.len(), 1);
+    }
+
+    #[test]
+    fn escape_clears_the_search_then_the_ticks() {
+        let mut s = state();
+        s.mark_all();
+        s.set_search("a".into());
+        s.perform(Action::Back);
+        assert!(s.search.is_empty() && !s.marked.is_empty());
+        s.perform(Action::Back);
+        assert!(s.marked.is_empty());
+    }
+
+    #[test]
+    fn running_a_plan_unticks_its_services_only() {
+        let mut s = state();
+        s.mark_all();
+        let alpha = id(&s, "alpha");
+        s.request_op(Operation::Stop);
+        apply(
+            &mut s,
+            Event::Planned(Ok(plan_for(&alpha, Operation::Stop))),
+        );
+        s.accept(Instant::now());
+        assert!(!s.marked.contains(&alpha));
+        assert_eq!(s.marked.len(), 1);
+    }
+
+    #[test]
+    fn more_steps_than_the_helper_takes_are_refused_before_anything_runs() {
+        let mut s = state();
+        s.helper_ok = true;
+        s.root_mode = false;
+        let alpha = id(&s, "alpha");
+        let mut p = script_plan(&alpha);
+        let one = Step::AdminDown {
+            name: "alpha".into(),
+            on: true,
+        };
+        p.script.as_mut().unwrap().actions = vec![one.clone(); MAX_STEPS];
+        s.select(Some(alpha.clone()));
+        s.request_op(Operation::Stop);
+        apply(&mut s, Event::Planned(Ok(p.clone())));
+        assert!(s.confirm.is_some(), "the limit itself is fine");
+        s.confirm = None;
+        p.script.as_mut().unwrap().actions.push(one);
+        s.select(Some(alpha.clone()));
+        s.request_op(Operation::Stop);
+        apply(&mut s, Event::Planned(Ok(p)));
+        assert!(s.confirm.is_none());
+        assert!(s.messages.last().unwrap().text.contains("fewer services"));
     }
 }

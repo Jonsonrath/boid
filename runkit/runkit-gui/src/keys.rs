@@ -46,6 +46,10 @@ pub enum Action {
     Back,
     Refresh,
     Help,
+    /// Tick or untick the selected service.
+    Mark,
+    /// Tick every listed service, or none.
+    MarkAll,
     /// Next sort column.
     CycleSort,
     ReverseSort,
@@ -197,6 +201,8 @@ pub fn key_action(s: &GuiState, k: &KeyIn) -> Option<Action> {
                 'k' => Some(Action::Move(-1)),
                 'g' => Some(Action::Edge(false)),
                 'G' => Some(Action::Edge(true)),
+                ' ' if s.screen == Screen::Services => Some(Action::Mark),
+                '*' if s.screen == Screen::Services => Some(Action::MarkAll),
                 's' if s.screen == Screen::Services => Some(Action::CycleSort),
                 'S' if s.screen == Screen::Services => Some(Action::ReverseSort),
                 'f' => Some(Action::Filter(1)),
@@ -204,7 +210,11 @@ pub fn key_action(s: &GuiState, k: &KeyIn) -> Option<Action> {
                 'i' if on_service_screen && service => Some(Action::OpenDetails),
                 'l' if on_service_screen && service => Some(Action::Goto(Screen::Logs)),
                 'C' if on_service_screen && service => Some(Action::Goto(Screen::Config)),
-                _ if on_service_screen && service => op_for_key(ch).map(Action::Op),
+                _ if on_service_screen
+                    && (service || (s.screen == Screen::Services && !s.marked.is_empty())) =>
+                {
+                    op_for_key(ch).map(Action::Op)
+                }
                 _ => None,
             }
         }
@@ -420,5 +430,20 @@ mod tests {
         assert_eq!(act(&s, 'S'), Some(Action::ReverseSort));
         s.screen = Screen::Dashboard;
         assert_eq!((act(&s, 's'), act(&s, 'S')), (None, None));
+    }
+
+    #[test]
+    fn space_and_star_tick_on_the_services_page_only() {
+        let mut s = state();
+        assert_eq!(act(&s, ' '), Some(Action::Mark));
+        assert_eq!(act(&s, '*'), Some(Action::MarkAll));
+        assert_eq!(act(&s, 'd'), None, "nothing selected, nothing ticked");
+        s.perform(Action::MarkAll);
+        assert_eq!(act(&s, 'd'), Some(Action::Op(Operation::Stop)));
+        s.screen = Screen::Dashboard;
+        assert_eq!(
+            (act(&s, ' '), act(&s, '*'), act(&s, 'd')),
+            (None, None, None)
+        );
     }
 }

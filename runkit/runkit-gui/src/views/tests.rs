@@ -756,3 +756,39 @@ fn column_titles_are_buttons_and_say_the_order() {
     let at = |n: &str| html.find(&format!("title=\"{n}\"")).expect(n);
     assert!(at("gamma") < at("beta") && at("beta") < at("alpha"));
 }
+
+#[test]
+fn rows_have_labelled_check_boxes_and_protected_ones_are_off() {
+    let mut s = state();
+    let mut snap = (**s.snap.as_ref().unwrap()).clone();
+    snap.services[0].protected = true;
+    apply(&mut s, Event::Snapshot(std::sync::Arc::new(snap)));
+    s.set_filter(Filter::All);
+    let beta = id(&s, "beta");
+    s.toggle_mark(&beta);
+    let html = render(s, full);
+    for name in ["alpha (system)", "beta (system)", "gamma (user)"] {
+        assert!(
+            html.contains(&format!("aria-label=\"Tick {name}\"")),
+            "{name}"
+        );
+    }
+    let box_of = |name: &str| {
+        let at = html.find(&format!("aria-label=\"Tick {name}")).unwrap();
+        let start = html[..at].rfind("<input").unwrap();
+        &html[start..at + html[at..].find('>').unwrap()]
+    };
+    assert!(
+        box_of("alpha").contains("disabled=true"),
+        "{}",
+        box_of("alpha")
+    );
+    assert!(!box_of("beta").contains("disabled=true"));
+    assert!(
+        box_of("beta").contains("checked=true"),
+        "{}",
+        box_of("beta")
+    );
+    assert!(html.contains("Actions for 1 ticked services"));
+    assert!(html.contains("1 ticked: the actions go to all of them."));
+}
