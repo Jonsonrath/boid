@@ -8,7 +8,7 @@ use super::{click, empty, waiting};
 use crate::app::Dispatch;
 use crate::state::GuiState;
 
-/// Lines rendered at once; the state keeps more (Limitation: older lines are not reachable here).
+/// Lines rendered at once. A page of older lines is never longer, see `runkit_core::LogPager`.
 pub const RENDER_MAX: usize = 1000;
 
 pub fn logs(s: &GuiState, d: &Dispatch) -> Element {
@@ -36,6 +36,11 @@ pub fn logs(s: &GuiState, d: &Dispatch) -> Element {
         div { class: "row-flex",
             span { class: "mono", "{name}" }
             div { class: "spacer" }
+            button { class: "btn", onclick: click(d, |s| s.older_logs()), "Older " span { class: "kbd", aria_hidden: "true", "[" } }
+            if let Some(p) = s.logs.pager.page() {
+                button { class: "btn", onclick: click(d, |s| s.newer_logs()), "Newer " span { class: "kbd", aria_hidden: "true", "]" } }
+                span { class: "dim", role: "status", "Older lines from {p.file}" }
+            }
             button {
                 class: "btn follow",
                 aria_pressed: if following { "true" } else { "false" },

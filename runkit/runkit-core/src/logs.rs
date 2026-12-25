@@ -340,6 +340,205 @@ pub fn follow(file: &Path, c: &mut Cursor) -> io::Result<Vec<String>> {
     Ok(out)
 }
 
+/// One page of older lines holds at most this much, so a log of any size costs the same memory.
+const PAGE_BYTES: u64 = 64 * 1024;
+/// And at most this many lines: the graphical UI draws all of them.
+const PAGE_LINES: usize = 1000;
+
+/// Where older lines end: a file and a byte offset in it. The inode, not the name, because a
+/// rotation renames `current`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LogPos {
+    ino: u64,
+    off: u64,
+}
+
+/// A page of older lines of one file of the log directory.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LogPage {
+    /// What was asked for, see [`older_page`].
+    pub before: Option<LogPos>,
+    pub lines: Vec<String>,
+    /// Display-safe name of the file the lines are from.
+    pub file: String,
+    /// Where the lines before these end.
+    pub from: LogPos,
+    pub more: bool,
+}
+
+/// Which page of older lines a frontend shows. Empty while it shows the live log.
+#[derive(Debug, Clone, Default)]
+pub struct LogPager {
+    /// The pages gone through, newest first: the last one is on screen.
+    pages: Vec<LogPage>,
+    waiting: bool,
+}
+
+impl LogPager {
+    /// The page on screen, `None` while the live log is shown.
+    pub fn page(&self) -> Option<&LogPage> {
+        self.pages.last()
+    }
+
+    /// The `before` to ask for to go further back; `None` when there is nothing older.
+    pub fn older(&mut self) -> Option<Option<LogPos>> {
+        let before = match self.pages.last() {
+            None => None,
+            Some(p) if p.more => Some(p.from),
+            Some(_) => return None,
+        };
+        self.waiting = true;
+        Some(before)
+    }
+
+    /// Goes one page forward: `Some(before)` is the page to ask for, `None` means the live log.
+    pub fn newer(&mut self) -> Option<Option<LogPos>> {
+        self.pages.pop();
+        let before = self.pages.last().map(|p| p.before);
+        self.waiting = before.is_some();
+        before
+    }
+
+    /// Takes an answer of the engine; false when it is not to be shown.
+    pub fn accept(&mut self, page: &LogPage) -> bool {
+        if !std::mem::take(&mut self.waiting) || page.lines.is_empty() {
+            return false;
+        }
+        if self.pages.last().is_some_and(|p| p.before == page.before) {
+            self.pages.pop();
+        }
+        // only what is needed to move between pages is kept, not their lines
+        self.pages.push(LogPage {
+            lines: Vec::new(),
+            ..page.clone()
+        });
+        true
+    }
+}
+
+/// The files of a log directory, oldest first: svlogd's `@<tai64n>` names sort by time.
+fn history(dir: &Path) -> io::Result<Vec<PathBuf>> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)?
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with('@'))
+        .map(|e| e.path())
+        .collect();
+    files.sort();
+    files.push(dir.join("current"));
+    Ok(files)
+}
+
+/// What compressed a file, told from its first bytes (an svlogd processor keeps the `.s` name).
+fn compression(f: &mut File) -> io::Result<Option<&'static str>> {
+    let mut head = Vec::new();
+    f.seek(SeekFrom::Start(0))?;
+    f.take(6).read_to_end(&mut head)?;
+    let known: [(&[u8], &str); 4] = [
+        (b"\x1f\x8b", "gzip"),
+        (b"\x28\xb5\x2f\xfd", "zstd"),
+        (b"\xfd7zXZ\x00", "xz"),
+        (b"BZh", "bzip2"),
+    ];
+    Ok(known
+        .iter()
+        .find(|(magic, _)| head.starts_with(magic))
+        .map(|k| k.1))
+}
+
+/// The lines of `f` that end at `end`, within both limits, and the offset of the first one.
+fn window(f: &mut File, end: u64) -> io::Result<(Vec<String>, u64)> {
+    let start = end.saturating_sub(PAGE_BYTES);
+    // one byte more, to see whether the window begins on a line
+    let from = start.saturating_sub(1);
+    f.seek(SeekFrom::Start(from))?;
+    let mut buf = Vec::new();
+    f.take(end - from).read_to_end(&mut buf)?;
+    // a line longer than a page is shown cut, so that the pages still move on
+    let skip = match buf.iter().position(|b| *b == b'\n') {
+        _ if start == 0 => 0,
+        Some(i) if i + 1 < buf.len() => i + 1,
+        _ => usize::from(!buf.is_empty()),
+    };
+    let all: Vec<&[u8]> = buf[skip..].split_inclusive(|b| *b == b'\n').collect();
+    let drop = all.len().saturating_sub(PAGE_LINES);
+    let dropped: usize = all[..drop].iter().map(|l| l.len()).sum();
+    let lines = all[drop..]
+        .iter()
+        .map(|l| render(l.strip_suffix(b"\n").unwrap_or(l)))
+        .collect();
+    Ok((lines, from + (skip + dropped) as u64))
+}
+
+/// The page that ends at `before`, or at the end of `current`. It is empty when there is nothing
+/// there any more (svlogd deletes the oldest files).
+fn page(dir: &Path, before: Option<LogPos>) -> io::Result<LogPage> {
+    let files = history(dir)?;
+    let ino = |p: &PathBuf| std::fs::symlink_metadata(p).map(|m| m.ino()).ok();
+    let at = match before {
+        Some(b) => files.iter().position(|f| ino(f) == Some(b.ino)),
+        None => files.len().checked_sub(1),
+    };
+    let nothing = LogPage {
+        before,
+        lines: Vec::new(),
+        file: String::new(),
+        from: before.unwrap_or(LogPos { ino: 0, off: 0 }),
+        more: false,
+    };
+    let Some(at) = at else { return Ok(nothing) };
+    let mut end = before.map(|b| b.off);
+    for i in (0..=at).rev() {
+        let mut f = match open_regular(&files[i]) {
+            Ok(f) => f,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(e),
+        };
+        let md = f.metadata()?;
+        let upto = end.take().unwrap_or(md.len()).min(md.len());
+        if upto == 0 {
+            continue;
+        }
+        let name = files[i].file_name().unwrap_or_default().to_string_lossy();
+        let file = display_safe(&name).into_owned();
+        let (lines, off) = match compression(&mut f)? {
+            Some(kind) => {
+                let note = format!(
+                    "-- {file} is compressed ({kind}), not shown: {} --",
+                    display_safe(&files[i].to_string_lossy())
+                );
+                (vec![note], 0)
+            }
+            None => window(&mut f, upto)?,
+        };
+        return Ok(LogPage {
+            before,
+            lines,
+            file,
+            from: LogPos { ino: md.ino(), off },
+            more: off > 0 || i > 0,
+        });
+    }
+    Ok(nothing)
+}
+
+/// Older lines of the log directory `dir`: those before `before`, or, for `None`, those before
+/// the newest page (which the live view shows).
+pub fn older_page(dir: &Path, before: Option<LogPos>) -> io::Result<LogPage> {
+    if before.is_some() {
+        return page(dir, before);
+    }
+    let newest = page(dir, None)?;
+    let older = if newest.more {
+        page(dir, Some(newest.from))?
+    } else {
+        LogPage {
+            lines: Vec::new(),
+            ..newest
+        }
+    };
+    Ok(LogPage { before, ..older })
+}
+
 /// Why there may be nothing to show, from what the engine learned about the log source.
 pub fn empty_note(log: Option<&LogSource>) -> &'static str {
     match log {
@@ -356,6 +555,112 @@ mod tests {
     use crate::testkit::FixtureRoot;
     use std::fs;
     use std::io::Write;
+
+    fn numbered(range: std::ops::Range<u32>) -> String {
+        range.map(|i| format!("line {i:07}\n")).collect()
+    }
+
+    /// Walks back to the oldest line, as the pager of a frontend does.
+    fn walk(dir: &Path) -> Vec<LogPage> {
+        let mut pager = LogPager::default();
+        let mut out = vec![];
+        while let Some(before) = pager.older() {
+            let page = older_page(dir, before).unwrap();
+            if !pager.accept(&page) {
+                break;
+            }
+            out.push(page);
+        }
+        out
+    }
+
+    #[test]
+    fn older_pages_reach_every_rotated_line_in_order() {
+        let d = tempfile::tempdir().unwrap();
+        let p = |n: &str| d.path().join(n);
+        fs::write(p("@4000000000000001.s"), numbered(0..3000)).unwrap();
+        fs::write(p("@4000000000000002.s"), numbered(3000..20000)).unwrap();
+        fs::write(p("current"), numbered(20000..20010)).unwrap();
+        fs::write(p("lock"), "not a log").unwrap();
+
+        let pages = walk(d.path());
+        for page in &pages {
+            assert!(page.lines.len() <= PAGE_LINES, "{}", page.lines.len());
+        }
+        // `current` is all on the live view; everything before it is reached once
+        let got: Vec<&String> = pages.iter().rev().flat_map(|p| &p.lines).collect();
+        let want = numbered(0..20000);
+        assert_eq!(got, want.lines().collect::<Vec<_>>());
+        assert_eq!(pages[0].file, "@4000000000000002.s");
+        assert!(!pages.last().unwrap().more);
+    }
+
+    #[test]
+    fn a_rotation_between_two_pages_loses_nothing() {
+        let d = tempfile::tempdir().unwrap();
+        let current = d.path().join("current");
+        fs::write(&current, numbered(0..5000)).unwrap();
+        let first = older_page(d.path(), None).unwrap();
+        assert_eq!(first.lines.last().unwrap(), "line 0003999");
+        fs::rename(&current, d.path().join("@4000000000000001.s")).unwrap();
+        fs::write(&current, numbered(5000..5001)).unwrap();
+        let second = older_page(d.path(), Some(first.from)).unwrap();
+        assert_eq!(second.lines.last().unwrap(), "line 0002999");
+        assert_eq!(second.file, "@4000000000000001.s");
+    }
+
+    #[test]
+    fn compressed_files_are_named_not_shown() {
+        let d = tempfile::tempdir().unwrap();
+        fs::write(d.path().join("@4000000000000001.s"), "old\n").unwrap();
+        fs::write(
+            d.path().join("@4000000000000002.s"),
+            b"\x1f\x8b\x08\x00garbage",
+        )
+        .unwrap();
+        fs::write(d.path().join("current"), "new\n").unwrap();
+        let pages = walk(d.path());
+        assert_eq!(pages.len(), 2);
+        assert_eq!(pages[0].lines.len(), 1);
+        assert!(pages[0].lines[0].contains("@4000000000000002.s is compressed (gzip)"));
+        assert_eq!(pages[1].lines, ["old"]);
+    }
+
+    #[test]
+    fn a_line_longer_than_a_page_does_not_stop_the_walk() {
+        let d = tempfile::tempdir().unwrap();
+        let long = "x".repeat(3 * PAGE_BYTES as usize);
+        fs::write(
+            d.path().join("@4000000000000001.s"),
+            format!("first\n{long}\n"),
+        )
+        .unwrap();
+        fs::write(d.path().join("current"), "new\n").unwrap();
+        let pages = walk(d.path());
+        assert_eq!(pages.last().unwrap().lines.first().unwrap(), "first");
+        assert!(pages.len() < 6, "{}", pages.len());
+    }
+
+    #[test]
+    fn the_pager_walks_back_and_forward() {
+        let d = tempfile::tempdir().unwrap();
+        fs::write(d.path().join("current"), numbered(0..2500)).unwrap();
+        let mut pager = LogPager::default();
+        let ask = |pager: &mut LogPager, before| {
+            let page = older_page(d.path(), before).unwrap();
+            assert!(pager.accept(&page));
+            page.lines[0].clone()
+        };
+        let b = pager.older().unwrap();
+        assert_eq!(ask(&mut pager, b), "line 0000500");
+        let b = pager.older().unwrap();
+        assert_eq!(ask(&mut pager, b), "line 0000000");
+        assert_eq!(pager.older(), None, "nothing older");
+        let b = pager.newer().unwrap();
+        assert_eq!(ask(&mut pager, b), "line 0000500");
+        assert_eq!(pager.newer(), None, "back to the live log");
+        assert!(pager.page().is_none());
+    }
 
     fn locate_text(text: &str) -> (LogSource, FixtureRoot) {
         let mut fx = FixtureRoot::new();

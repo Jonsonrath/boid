@@ -14,9 +14,9 @@ use std::time::{Duration, Instant};
 use runkit_core::helper::{Action as Step, HelperOutcome, HelperReport};
 use runkit_core::snapshots::Action as SnapAction;
 use runkit_core::{
-    Config, Event, FileEntry, FileKind, FileView, Filter, Inspect, LogOrigin, Operation, PLAN_TTL,
-    Paths, Plan, PlanError, Request, Scope, Service, ServiceId, Snapshot, Target, display_safe,
-    op_name, parse_dirs, parse_poll, plan_error_text,
+    Config, Event, FileEntry, FileKind, FileView, Filter, Inspect, LogOrigin, LogPager, Operation,
+    PLAN_TTL, Paths, Plan, PlanError, Request, Scope, Service, ServiceId, Snapshot, Target,
+    display_safe, op_name, parse_dirs, parse_poll, plan_error_text,
 };
 
 use crate::keys::{Action, key_for_op};
@@ -182,6 +182,8 @@ pub struct LogsState {
     pub following: bool,
     /// Set for a service without a log of its own.
     pub origin: Option<LogOrigin>,
+    /// Which page of older lines is shown, if any.
+    pub pager: LogPager,
 }
 
 /// Text of the settings fields, validated only when applied.
@@ -556,6 +558,7 @@ impl GuiState {
                 self.logs.target = Some(id.clone());
                 self.logs.lines.clear();
                 self.logs.origin = None;
+                self.logs.pager = LogPager::default();
                 self.logs.following = true;
                 vec![Request::Logs { id, follow: true }]
             }
@@ -673,6 +676,29 @@ impl GuiState {
             vec![Request::Logs { id, follow: true }]
         } else {
             vec![Request::StopLogs]
+        }
+    }
+
+    /// The page before the oldest one shown; following stops.
+    pub fn older_logs(&mut self) -> Vec<Request> {
+        let (Some(id), Some(before)) = (self.selected.clone(), self.logs.pager.older()) else {
+            return vec![];
+        };
+        self.logs.following = false;
+        vec![Request::LogPage { id, before }]
+    }
+
+    /// One page forward; from the newest page back to following the log.
+    pub fn newer_logs(&mut self) -> Vec<Request> {
+        let Some(id) = self.selected.clone() else {
+            return vec![];
+        };
+        if self.logs.pager.page().is_none() {
+            return vec![];
+        }
+        match self.logs.pager.newer() {
+            Some(before) => vec![Request::LogPage { id, before }],
+            None => self.set_follow(true),
         }
     }
 
@@ -1016,6 +1042,8 @@ impl GuiState {
                 }
             }
             Action::Refresh => self.refresh(),
+            Action::OlderLogs => self.older_logs(),
+            Action::NewerLogs => self.newer_logs(),
             Action::Help => {
                 self.help = true;
                 vec![]
@@ -1197,12 +1225,20 @@ pub fn apply(s: &mut GuiState, ev: Event) -> Vec<Request> {
         Event::LogLines { id, lines, reset } => {
             if s.logs.target.as_ref() == Some(&id) {
                 if reset {
+                    s.logs.pager = LogPager::default();
                     s.logs.lines.clear();
                 }
                 s.logs.received += lines.len() as u64 + u64::from(reset);
                 s.logs.lines.extend(lines);
                 let over = s.logs.lines.len().saturating_sub(LOG_LINES_MAX);
                 s.logs.lines.drain(..over);
+            }
+            vec![]
+        }
+        Event::LogPage { id, page } => {
+            if s.logs.target.as_ref() == Some(&id) && s.logs.pager.accept(&page) {
+                s.logs.received += page.lines.len() as u64 + 1;
+                s.logs.lines = page.lines;
             }
             vec![]
         }
@@ -1718,6 +1754,30 @@ mod tests {
             },
         );
         assert_eq!(s.logs.lines, ["new"]);
+    }
+
+    #[test]
+    fn older_pages_replace_the_live_log_until_newer_returns_to_it() {
+        let mut s = state();
+        s.move_selection(1);
+        s.goto(Screen::Logs);
+        let id = s.logs.target.clone().unwrap();
+        assert!(s.newer_logs().is_empty());
+        assert!(matches!(
+            &s.older_logs()[..],
+            [Request::LogPage { before: None, .. }]
+        ));
+        assert!(!s.logs.following);
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("@4000000000000001.s"), "long ago\n").unwrap();
+        std::fs::write(dir.path().join("current"), "now\n").unwrap();
+        let page = runkit_core::older_page(dir.path(), None).unwrap();
+        apply(&mut s, Event::LogPage { id, page });
+        assert_eq!(s.logs.lines, ["long ago"]);
+        assert!(matches!(
+            &s.newer_logs()[..],
+            [Request::Logs { follow: true, .. }]
+        ));
     }
 
     #[test]
