@@ -135,6 +135,22 @@ Older snapshots keep their old initramfs, so their boot entries show the plain p
 ## 6. After the installation
 Nothing below is done for you, because it needs your own accounts.
 
+### From Minimal to Full
+Needs the network, a copy of this repository and a Boid USB stick: Boid's own packages are only on the stick. In the folder of the copy:
+
+```sh
+sudo mount -o ro /dev/sdX1 /mnt          # the stick: find it with lsblk -f
+sudo xbps-install -Su xbps               # first the package manager, then the whole system
+sudo xbps-install -Su
+sudo xbps-install -S -R /mnt/void-iso-repo $(sed 's/#.*//' manifests/full.txt)
+for s in $(sed 's/#.*//' config/system/services/full.enable); do sudo ln -s "/etc/sv/$s" /etc/runit/runsvdir/default/; done
+sudo bash config/system/user-setup.sh / "$USER"      # adds you to the groups libvirt and kvm
+sudo install -m755 config/apps/claude-code/void-iso-claude-code secrets/bin/secrets-* /usr/local/bin/
+sudo umount /mnt
+sudo reboot
+```
+`/etc/void-iso/install-complete` keeps saying `minimal`: it records what was installed.
+
 **Mullvad (Full)**
 ```
 mullvad account login          # type your account number when asked; never store it in a file
