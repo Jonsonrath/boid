@@ -24,11 +24,11 @@ stub mount <<<'rmdir "${@: -1}" && ln -s "$T/pool" "${@: -1}"'
 stub umount <<<'rm "$1" && mkdir "$1"'
 stub snapper <<'E'
 case $* in
-  *' list '*) printf ' # | Userdata\n---+---------\n 0 |\n'; cat "$T/snaps";;
+  *' list '*) { printf ' # | Userdata\n---+---------\n 0 |\n'; cat "$T/snaps"; } | if [ "${LC_ALL:-}" = C ]; then cat; else sed 's/|/│/g'; fi;;   # as snapper in a UTF-8 locale
   *' delete '*) sed -i -E "/^ *${*: -1}[ *+-]*\|/d" "$T/snaps";;
 esac
 E
-vs() { PATH="$T/bin:$PATH" bash "$T/void-space" "$@" 2>&1; }
+vs() { PATH="$T/bin:$PATH" LC_ALL= LANG=de_DE.UTF-8 bash "$T/void-space" "$@" 2>&1; }
 level() { echo "$1" >"$T/free"; vs check >"$T/out"; echo $?; }
 pool() { (cd "$T/pool" && echo *); }
 snaps() { sed -E 's/[ *+-]*\|.*//; s/ //g' "$T/snaps" | xargs; }

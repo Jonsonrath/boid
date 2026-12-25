@@ -40,9 +40,10 @@ reserve_create() { [ "$RESERVE_MIB" -gt 0 ] || return 0; [ -s "$RESERVE" ] && re
   fallocate -l "${RESERVE_MIB}M" "$RESERVE" || { rm -f "$RESERVE"; return 1; }; say "reserve file ${RESERVE_MIB} MiB created"; }
 reserve_release() { [ -f "$RESERVE" ] && { rm -f "$RESERVE"; sync; say "reserve file released"; }; return 0; }
 
-snap_count() { snapper --no-dbus -c root list --columns number 2>/dev/null | awk 'NR>2 && $1+0>0' | wc -l; }
+# LC_ALL=C: in a UTF-8 locale snapper draws its table with another character than the | we split on
+snap_count() { LC_ALL=C snapper --no-dbus -c root list --columns number 2>/dev/null | awk 'NR>2 && $1+0>0' | wc -l; }
 snap_oldest() { # [skip-important]: the oldest snapshot, but never the newest or one in use (snapper marks it with *, + or -)
-  snapper --no-dbus -c root list --columns number,userdata 2>/dev/null | awk -F'|' -v skip="${1:-}" '
+  LC_ALL=C snapper --no-dbus -c root list --columns number,userdata 2>/dev/null | awk -F'|' -v skip="${1:-}" '
     NR>2 && $1+0>0 {last=$1+0; if ($1 !~ /[*+-]/ && !(skip != "" && $2 ~ /important/) && !first) first=last}
     END {if (first && first != last) print first}'; }
 snap_cap() { # delete the OLDEST non-important snapshots beyond SNAPSHOT_TOTAL_MAX (important ones last)
