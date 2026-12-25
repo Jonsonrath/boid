@@ -14,6 +14,21 @@ jobs:
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt --entrypoint sh
           koalaman/shellcheck-alpine@sha256:6c27438a73fe4eefccc8ec6043f212f3fa13c29d7588abc24338ecd11c4245dd
           -c 'apk add -q bash git && git config --global --add safe.directory /mnt && test/shellcheck.sh'
+  # every test with the line "# ci: yes" in its header: no virtual machine, no root, no network
+  marked-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          failed=
+          for t in test/*.sh; do
+            grep -qx '# ci: yes' "$t" || continue
+            echo "::group::$t"; bash "$t" || failed="$failed $t"; echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "failed:$failed"; exit 1; }
+
   test:
     runs-on: ubuntu-24.04
     steps:
