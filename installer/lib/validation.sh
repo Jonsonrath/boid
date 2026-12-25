@@ -31,10 +31,12 @@ validate_sizes() { # validate_sizes DISK_GIB ROOT_MIN_GIB : the automatic layout
   if [ "$ENC" = luks2 ]; then
     pool=$POOL_SIZE_GIB; [ "$pool" = 0 ] && pool=$((gib - ESP_SIZE_GIB))
     [ "$pool" -ge $((rmin + sw)) ] || verr "Btrfs pool ${pool} GiB too small: $PROFILE needs >= $rmin GiB plus the ${sw} GiB swapfile"
-    [ $((ESP_SIZE_GIB + pool)) -le "$gib" ] || verr "ESP + pool exceed the disk (${gib} GiB)"
+    # a size of 0 takes the rest; a given one has to leave room for the partition tables, or sgdisk fails after the disk was erased
+    [ "$POOL_SIZE_GIB" = 0 ] || [ $((ESP_SIZE_GIB + pool)) -lt "$gib" ] || verr "ESP + pool exceed the disk (${gib} GiB, 1 of them has to stay free)"
   else
     [ "$ROOT_SIZE_GIB" -ge "$rmin" ] || verr "root partition ${ROOT_SIZE_GIB} GiB < minimum $rmin GiB for $PROFILE"
     home=$HOME_SIZE_GIB; [ "$home" = 0 ] && home=$((gib - ESP_SIZE_GIB - ROOT_SIZE_GIB))
+    [ "$HOME_SIZE_GIB" = 0 ] || [ $((ESP_SIZE_GIB + ROOT_SIZE_GIB + home)) -lt "$gib" ] || verr "ESP + root + /home exceed the disk (${gib} GiB, 1 of them has to stay free)"
     [ "$home" -ge 5 ] || verr "no room for /home (${home} GiB): disk ${gib} GiB, ESP ${ESP_SIZE_GIB}, root ${ROOT_SIZE_GIB}"
   fi
   return 0

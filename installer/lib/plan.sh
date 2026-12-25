@@ -33,6 +33,10 @@ answers_load() {
   rule_decode "$CONFIG" || die "answers: CONFIG='$CONFIG' is not an offered configuration ($(rule_ids | tr '\n' ' '))"
 }
 
+plan_auto_sizes() { # plan_auto_sizes DISK_GIB : the sizes the installer proposes
+  ESP_SIZE_GIB=4; POOL_SIZE_GIB=0; SWAP_SIZE_GIB=auto; HOME_SIZE_GIB=0
+  ROOT_SIZE_GIB=$(( ($1 - ESP_SIZE_GIB) * 6 / 10 )); [ "$ROOT_SIZE_GIB" -le 50 ] || ROOT_SIZE_GIB=50
+}
 plan_write() {
   local k; rule_decode "$CONFIG" || return 1
   ( umask 077; : > "$PLAN_FILE"   # subshell: a global umask 077 would make every directory the installer creates 0700

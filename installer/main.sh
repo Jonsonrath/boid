@@ -52,8 +52,7 @@ collect_interactive() {
   c=$(ui_choose "Partitioning" "auto    - wipe the disk, standard layout" "manual  - keep/edit the partition table, assign partitions"); PART_MODE=${c%% *}
   local gib min=ROOT_MIN_GIB_$PROFILE; gib=$(disk_size_gib "$DISK")
   if [ "$PART_MODE" = auto ]; then   # defaults are computed and shown in the overview; sizes are only asked on c
-    ESP_SIZE_GIB=4; POOL_SIZE_GIB=0; SWAP_SIZE_GIB=auto; HOME_SIZE_GIB=0
-    ROOT_SIZE_GIB=$(( (gib - ESP_SIZE_GIB) * 6 / 10 )); [ "$ROOT_SIZE_GIB" -gt 50 ] && ROOT_SIZE_GIB=50
+    plan_auto_sizes "$gib"
     VAL_ERRORS=(); validate_sizes "$gib" "${!min}"
     [ ${#VAL_ERRORS[@]} = 0 ] || { validate_report; ui_warn "$DISK is too small for this choice: pick another disk (Esc stops)"; continue; }
     disk_auto_confirm "$gib" "${!min}"; [ "$UI_KEY" = y ] || { ui_header Disk; continue; }
