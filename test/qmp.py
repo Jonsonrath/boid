@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tiny QMP client (stdlib). usage: qmp.py SOCK screendump FILE.png | send-key KEY... | type [us|de] [--enter] (text on STDIN, never argv) | quit | status"""
+"""Tiny QMP client (stdlib). usage: qmp.py SOCK screendump FILE.png | send-key KEY... | type [us|de] [--enter] (text on STDIN, never argv) | reset | quit | status"""
 import json, socket, sys
 
 def qmp(sock_path, cmd, args=None):
@@ -40,8 +40,8 @@ if __name__ == "__main__":
         r = qmp(sock, "send-key", {"keys": [{"type": "qcode", "data": k} for k in rest]})
     elif op == "type":
         r = type_text(sock, sys.stdin.read().rstrip("\n"), next((a for a in rest if a in ("us", "de")), "us"), "--enter" in rest)
-    elif op in ("quit", "status"):
-        r = qmp(sock, "quit" if op == "quit" else "query-status")
+    elif op in ("quit", "status", "reset"):
+        r = qmp(sock, {"quit": "quit", "status": "query-status", "reset": "system_reset"}[op])
     else:
         sys.exit("unknown op")
     print(json.dumps(r)); sys.exit(1 if "error" in r else 0)
