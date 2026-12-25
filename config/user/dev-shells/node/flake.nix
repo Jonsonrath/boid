@@ -7,7 +7,7 @@
       pkgs = nixpkgs.legacyPackages.${system};
     in {
       devShells.${system}.default = pkgs.mkShell {
-        packages = with pkgs; [ nodejs_22 pnpm yarn typescript typescript-language-server ];
+        packages = with pkgs; [ nodejs_26 pnpm yarn typescript typescript-language-server ];
       };
     };
 }
