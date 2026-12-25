@@ -37,20 +37,25 @@ reserve_create() { [ "$RESERVE_MIB" -gt 0 ] || return 0; [ -f "$RESERVE" ] && re
 reserve_release() { [ -f "$RESERVE" ] && { rm -f "$RESERVE"; sync; say "reserve file released"; }; return 0; }
 
 snap_count() { snapper --no-dbus -c root list --columns number 2>/dev/null | awk 'NR>2 && $1+0>0' | wc -l; }
+snap_oldest() { # [skip-important]: the oldest snapshot, but never the newest or one in use (snapper marks it with *, + or -)
+  snapper --no-dbus -c root list --columns number,userdata 2>/dev/null | awk -F'|' -v skip="${1:-}" '
+    NR>2 && $1+0>0 {last=$1+0; if ($1 !~ /[*+-]/ && !(skip != "" && $2 ~ /important/) && !first) first=last}
+    END {if (first && first != last) print first}'; }
 snap_cap() { # delete the OLDEST non-important snapshots beyond SNAPSHOT_TOTAL_MAX (important ones last)
   command -v snapper >/dev/null && [ "$fstype" = btrfs ] || return 0
   snapper --no-dbus -c root cleanup number >/dev/null 2>&1; snapper --no-dbus -c root cleanup timeline >/dev/null 2>&1; snapper --no-dbus -c root cleanup empty-pre-post >/dev/null 2>&1
   local n; n=$(snap_count)
   while [ "$n" -gt "$SNAPSHOT_TOTAL_MAX" ]; do
-    oldest=$(snapper --no-dbus -c root list --columns number,userdata 2>/dev/null | awk -F'|' 'NR>2 && $1+0>0 && $2 !~ /important/ {gsub(/ /,"",$1); print $1; exit}')
-    [ -n "$oldest" ] || oldest=$(snapper --no-dbus -c root list --columns number 2>/dev/null | awk 'NR>2 && $1+0>0{print $1; exit}')
+    oldest=$(snap_oldest skip-important); [ -n "$oldest" ] || oldest=$(snap_oldest)
     [ -n "$oldest" ] || break; say "snapshot cap: deleting #$oldest"; snapper --no-dbus -c root delete "$oldest" >/dev/null 2>&1 || break; n=$((n-1)); done
 }
-broken_cleanup() { # @broken-* roots left by void-rollback
-  [ "$fstype" = btrfs ] || return 0; local src top d; src=$(findmnt -no SOURCE / | sed 's/\[.*//'); top=$(mktemp -d /run/void-space.XXXX)
+broken_age() { # days since the rollback: from the name, because renaming @ leaves the folder's own date, that of some old change in /
+  local t=${1##*/@broken-}; t=$(date -d "${t%%-*}" +%s 2>/dev/null) || t=$(stat -c %Y "$1"); echo $(( ($(date +%s) - t) / 86400 )); }
+broken_cleanup() { # @broken-* roots left by void-rollback; until the reboot, one of them is the running system
+  [ "$fstype" = btrfs ] || return 0; local src running top d; src=$(findmnt -no SOURCE /); running=${src#*\[/}; running=${running%]}; src=${src%%\[*}; top=$(mktemp -d /run/void-space.XXXX)
   if mount -o subvolid=5 "$src" "$top" 2>/dev/null; then
-    for d in "$top"/@broken-*; do [ -d "$d" ] || continue
-      if [ "${1:-}" = all ] || [ -n "$(find "$d" -maxdepth 0 -mtime +"$BROKEN_KEEP_DAYS")" ]; then say "deleting old root $(basename "$d")"; btrfs subvolume delete "$d" >/dev/null 2>&1; fi; done
+    for d in "$top"/@broken-*; do [ -d "$d" ] && [ "${d##*/}" != "$running" ] || continue
+      if [ "${1:-}" = all ] || [ "$(broken_age "$d")" -gt "$BROKEN_KEEP_DAYS" ]; then say "deleting old root $(basename "$d")"; btrfs subvolume delete "$d" >/dev/null 2>&1; fi; done
     umount "$top"; fi; rmdir "$top" 2>/dev/null; return 0
 }
 do_clean() { local emergency=${1:-0}
