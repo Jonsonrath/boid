@@ -1,0 +1,3 @@
+# names that codespell takes for typing mistakes: the program passt, Mullvad's DAITA, the Rust library ratatui
+[codespell]
+ignore-words-list = daita,passt,ratatui

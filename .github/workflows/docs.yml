@@ -1,0 +1,30 @@
+name: Docs
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '23 5 * * 1' # Mondays: links to other people's servers
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  docs:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash test/doclinks-test.sh
+      - run: python3 -I test/doclinks.py
+      # exceptions are in .codespellrc
+      - run: git ls-files -z -- '*.md' | xargs -0 pipx run --spec codespell==2.4.1 codespell
+  external-links:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # only reports, in the run's summary: a server that is down must not fail anything
+      - run: python3 -I test/doclinks.py --external | tee -a "$GITHUB_STEP_SUMMARY"
