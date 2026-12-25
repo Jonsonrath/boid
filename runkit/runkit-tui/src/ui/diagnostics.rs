@@ -145,6 +145,7 @@ fn lines(app: &App, cols: usize) -> Vec<Line<'static>> {
 
     out.push(Line::raw(""));
     out.push(Line::styled("Links and supervision", BOLD));
+    let procs_hidden = app.snapshot().is_some_and(|s| s.procs_hidden);
     for (p, what) in [
         (Problem::DanglingLink, "broken or dangling links"),
         (
@@ -154,6 +155,10 @@ fn lines(app: &App, cols: usize) -> Vec<Line<'static>> {
         (Problem::Orphaned, "orphaned supervisors"),
     ] {
         let v = names_of(app, p);
+        // none found proves nothing when the processes cannot be seen
+        if p == Problem::Orphaned && v.is_empty() && procs_hidden {
+            continue;
+        }
         out.push(check(
             v.is_empty(),
             false,
@@ -171,7 +176,16 @@ fn lines(app: &App, cols: usize) -> Vec<Line<'static>> {
         .map(|o| display_safe(&o.service).into_owned())
         .collect();
     old.dedup();
-    out.push(check(
+    if procs_hidden {
+        out.push(check(
+            false,
+            true,
+            "/proc hides other users' processes (hidepid): whether their services need a restart, or run although not enabled, is not known"
+                .into(),
+        ));
+    }
+    // an empty list proves nothing then
+    out.extend((!procs_hidden || !old.is_empty()).then(|| check(
         old.is_empty(),
         true,
         if old.is_empty() {
@@ -183,7 +197,7 @@ fn lines(app: &App, cols: usize) -> Vec<Line<'static>> {
                 list(&old)
             )
         },
-    ));
+    )));
 
     out.push(Line::raw(""));
     let with_problems: Vec<_> = app
@@ -316,5 +330,28 @@ mod tests {
         assert!(text.contains("crashy"));
         assert!(text.contains("crash loop"));
         assert!(!text.contains(0x1b as char));
+    }
+}
+
+#[cfg(test)]
+mod hidden_tests {
+    use super::*;
+    use crate::app::testutil::app;
+
+    #[test]
+    fn hidden_processes_are_said_instead_of_no_restart_needed() {
+        let (mut app, _rx) = app();
+        let text = |app: &App| {
+            let all: Vec<String> = lines(app, 200).iter().map(Line::to_string).collect();
+            all.join("\n")
+        };
+        assert!(text(&app).contains("no service runs a program that was replaced"));
+        assert!(text(&app).contains("no orphaned supervisors"));
+        let mut snap = crate::app::testutil::snapshot();
+        snap.procs_hidden = true;
+        app.on_event(runkit_core::Event::Snapshot(std::sync::Arc::new(snap)));
+        assert!(!text(&app).contains("no service runs a program that was replaced"));
+        assert!(!text(&app).contains("no orphaned supervisors"));
+        assert!(text(&app).contains("is not known"));
     }
 }

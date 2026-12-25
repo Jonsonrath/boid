@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::outdated::{USER_HZ, processes, supervised};
+use crate::outdated::{USER_HZ, processes, processes_hidden, supervised};
 use crate::paths::Paths;
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -12,9 +12,17 @@ pub struct Boot {
     pub supervision: Option<f64>,
     /// Service and the seconds from kernel start until its process started, earliest first.
     pub services: Vec<(String, f64)>,
+    /// `/proc` hides other users' processes: the times above would be wrong or missing.
+    pub hidden: bool,
 }
 
 pub fn boot(paths: &Paths) -> Boot {
+    if processes_hidden(paths) {
+        return Boot {
+            hidden: true,
+            ..Boot::default()
+        };
+    }
     let seconds = |ticks: i64| ticks as f64 / USER_HZ as f64;
     let procs = processes(paths);
     let mut first: BTreeMap<&str, i64> = BTreeMap::new();
@@ -37,6 +45,7 @@ pub fn boot(paths: &Paths) -> Boot {
             .min()
             .map(seconds),
         services,
+        hidden: false,
     }
 }
 

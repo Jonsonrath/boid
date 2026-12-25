@@ -146,6 +146,14 @@ pub(crate) fn boot_time(paths: &Paths) -> Option<i64> {
         .find_map(|l| l.strip_prefix("btime ")?.trim().parse().ok())
 }
 
+/// `/proc` mounted with `hidepid`: a normal user sees only their own processes, so whatever is
+/// told from other ones (restart check, boot times of system services) is not known. Init always
+/// exists: when this process is listed and init cannot be read, others are hidden.
+pub fn processes_hidden(paths: &Paths) -> bool {
+    let proc = paths.proc();
+    proc.join("self/stat").exists() && read_bounded(&proc.join("1/stat"), 64 * 1024).is_err()
+}
+
 /// Children of every `runsv`, compared with the files they came from. Sorted by service.
 pub fn outdated(paths: &Paths) -> Vec<Outdated> {
     let Some(boot) = boot_time(paths) else {
@@ -265,5 +273,18 @@ mod tests {
         ]
         .map(|(s, p, f)| (s.to_owned(), p, f.to_owned()));
         assert_eq!(got, want);
+    }
+
+    #[test]
+    fn hidden_processes_are_noticed_by_init() {
+        let d = tempfile::tempdir().unwrap();
+        let paths = Paths::with_env(d.path(), Some("/home/user"), None, None);
+        // no /proc at all says nothing
+        assert!(!processes_hidden(&paths));
+        fs::create_dir_all(d.path().join("proc/self")).unwrap();
+        fs::write(d.path().join("proc/self/stat"), "7 (runkit) R 1").unwrap();
+        assert!(processes_hidden(&paths));
+        put(d.path(), 1, 0, "runit", "runit\0", 0);
+        assert!(!processes_hidden(&paths));
     }
 }

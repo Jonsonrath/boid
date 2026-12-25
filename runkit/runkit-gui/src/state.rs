@@ -1302,6 +1302,7 @@ pub(crate) mod testutil {
             escalator: None,
             generation: 1,
             taken_at: SystemTime::UNIX_EPOCH,
+            procs_hidden: false,
         })
     }
 
