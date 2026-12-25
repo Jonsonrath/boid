@@ -88,8 +88,15 @@ cp "$work/zshrc" "$work/.zshrc"
 cat > "$work/drive.zsh" <<'ZSH'
 zmodload zsh/zpty
 export FILES=$1 LOG=$2 ZDOTDIR=$3
-zpty z 'zsh -i'
-zpty -r -m z out '*ready> *' || exit 1
+# -d: without the zshrc of the system, which can ask a question (Ubuntu does if a folder of zsh is writable for others)
+zpty z 'zsh -d -i'
+screen=
+for i in {1..100}; do
+    zpty -r -t z out && screen+=$out
+    [[ $screen == *'ready> '* ]] && break
+    sleep 0.1
+done
+[[ $screen == *'ready> '* ]] || exit 1
 : > $LOG
 zpty -n -w z "$4"$'\x14'
 for i in {1..100}; do

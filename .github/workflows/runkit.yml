@@ -29,6 +29,7 @@ jobs:
       - run: cargo test --workspace --exclude runkit-gui --all-features
       - run: sudo apt-get update && sudo apt-get install -y zsh fish bash-completion
       - run: tests/completions.sh
+        timeout-minutes: 5
 
   musl:
     runs-on: ubuntu-latest
