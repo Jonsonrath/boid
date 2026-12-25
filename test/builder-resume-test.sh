@@ -45,6 +45,8 @@ out=$(flock "$HOME/jobs/lock" bash -c "$(declare -f provision); C='$C' ref=$ref 
 job() { ( cd "$HOME" && . "$C/builder/lib.sh" && bssh() { bash -c "$1"; } && bjob "$@" ); }
 waitfor() { local i; for i in $(seq 100); do [ -e "$1" ] && return 0; sleep 0.1; done; return 1; }
 job one "until [ -e $T/go ]; do sleep 0.1; done"; ok "$?" 0 "bjob starts a job"
+# the job takes the lock a moment after bjob returns; a second one started before that waits for it instead of being refused
+for _ in $(seq 100); do flock -n "$HOME/jobs/lock" true || break; sleep 0.1; done
 out=$(job two "touch $T/two" 2>&1); rc=$?
 ok "$([ $rc != 0 ] && echo refused) $(grep -c 'still running' <<<"$out")" "refused 1" "a second job is refused while the first runs"
 touch "$T/go"; waitfor "$HOME/jobs/one.rc"; ok "$(cat "$HOME/jobs/one.rc") $([ -e "$T/two" ] && echo ran)" "0 " "the first job finishes, the refused one never ran"
