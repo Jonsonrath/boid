@@ -90,6 +90,12 @@ confirm after Review; the one exception is manual partitioning, where `cfdisk` s
 | Review | the whole plan, including everything that will be erased. Then type `ERASE` and the device name (for example `/dev/nvme0n1` or `nvme0n1`) |
 | Install | partitioning, encryption, filesystems, packages, configuration, users, desktop, boot loader, checks |
 
+**Manual partitioning with S-01** (tried in a virtual machine with UEFI): in `cfdisk` make a GPT with two partitions, an "EFI System"
+partition of 4 GiB (2 GiB at least, the installer refuses a smaller one and says so) and one for the encrypted volume, in any order. Then
+tell the installer which is which; partitions you give no role are not written to. An EFI partition that is already FAT32 can be kept:
+answer "No" to "Format the ESP". Files in folders of their own stay, but `EFI/BOOT/BOOTX64.EFI` is replaced by Boid's boot loader. A small
+EFI partition of another system (often 100 MB) is too small; leave it and make a second one.
+
 A Full install downloads about 3.4 GB: 5 to 10 minutes on a fast connection, about 40 minutes at 3 MB/s. Then remove the stick and restart.
 
 **S-01** gives you: Btrfs subvolumes (`@ @home @nix @snapshots @var_log @var_cache @swap`), a snapshot before every system upgrade,
