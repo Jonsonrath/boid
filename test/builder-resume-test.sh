@@ -52,6 +52,14 @@ ok "$([ $rc != 0 ] && echo refused) $(grep -c 'still running' <<<"$out")" "refus
 touch "$T/go"; waitfor "$HOME/jobs/one.rc"; ok "$(cat "$HOME/jobs/one.rc") $([ -e "$T/two" ] && echo ran)" "0 " "the first job finishes, the refused one never ran"
 job two "false"; waitfor "$HOME/jobs/two.rc"; ok "$(cat "$HOME/jobs/two.rc" 2>/dev/null)" 1 "the next job starts afterwards and its exit code is kept"
 
+# bwait (lib.sh): the builder is switched off, or dies, while a job runs
+wait_job() { ( cd "$HOME" && . "$C/builder/lib.sh" && bssh() { bash -c "$1"; } && BWAIT_SLEEP=0.2 bwait "$@" ); }
+running; echo 0 > "$HOME/jobs/ended.rc"; echo end > "$HOME/jobs/ended.log"
+out=$(wait_job ended 2>&1); ok "$? $(grep -c 'job ended rc=0' <<<"$out")" "0 1" "a finished job is reported"
+sleep 60 & vm=$!; echo $vm > "$C/state/locks/builder-vm.lock"
+(sleep 1; kill $vm) & out=$(export -f wait_job ok; C=$C timeout 10 bash -c 'wait_job never' 2>&1); rc=$?
+ok "$rc $(grep -c 'the builder stopped before job never' <<<"$out")" "1 1" "waiting for a job ends when the builder is gone"
+
 # build-many.sh: Ctrl-C (SIGINT to the process group) ends the list
 printf '#!/bin/bash\ntrap "exit 1" INT\necho "$1" >> "$T/built"\nsleep 2 & wait\n' > "$C/builder/build-pkg.sh"
 set -m; "$C/builder/build-many.sh" a b c >/dev/null 2>&1 & pid=$!; set +m
