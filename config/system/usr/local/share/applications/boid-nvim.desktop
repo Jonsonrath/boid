@@ -1,0 +1,9 @@
+[Desktop Entry]
+# org.neovim.nvim.desktop asks for a terminal (Terminal=true), and xdg-open in Mango starts none: the editor then runs unseen.
+Type=Application
+Name=Neovim (in Kitty)
+Exec=kitty -- nvim %F
+Icon=nvim
+Terminal=false
+NoDisplay=true
+MimeType=text/plain;
