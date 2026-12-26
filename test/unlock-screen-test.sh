@@ -11,7 +11,7 @@ SRC=$(realpath "$1"); SF=$(realpath "$2"); O=$(realpath -m "${3:-$REPO/docs/evid
 SD="python3 $REPO/builder/serial_drive.py"; QMP="python3 $D/qmp.py"; M=usr/lib/dracut/modules.d/90boid-unlock
 : > "$O/result.txt"; RUN=; W=
 check() { if eval "$2"; then echo "CHECK $1 PASS"; else echo "CHECK $1 FAIL"; fi | tee -a "$O/result.txt"; }
-for f in small full; do check "logo_${f}_same_as_assets" "cmp -s '$REPO/assets/logo/boid-ascii$([ $f = small ] && echo -small).txt' '$REPO/config/storage/enc-luks2/$M/logo-$f.txt'"; done
+for f in small full; do check "logo_${f}_same_as_assets" "[ \"\$(sha256sum < '$REPO/assets/logo/boid-ascii$([ $f = small ] && echo -small).txt')\" = \"\$(sha256sum < '$REPO/config/storage/enc-luks2/$M/logo-$f.txt')\" ]"; done
 
 d=$(mktemp -d); cp -R "$REPO/config/storage/enc-luks2" "$d/enc"
 cat > "$d/setup.sh" <<'EOT'
@@ -94,10 +94,11 @@ while time.time() < end:
     try: s.recv(4096)
     except socket.timeout: pass
     data = open(log, "rb").read()[off:]
-    k = data.find(b"[    0."); p = data.find(b"Enter passphrase", k)   # first kernel line (no "Linux version" at loglevel 4)
+    # from the firmware's last line on: the kernel itself prints nothing at loglevel 4. The firmware's own cursor codes do not count.
+    k = data.rfind(b"BdsDxe: starting"); p = data.find(b"Enter passphrase", max(k, 0))
     if k >= 0 and p >= 0:
         time.sleep(3); data = open(log, "rb").read()[off:]; seg = data[k:]
-        print("escapes_before_prompt=%d" % data[k:p].count(b"\x1b"))
+        print("escapes_before_prompt=%d" % data[k:p].replace(b"\x1b[001;001H", b"").count(b"\x1b"))
         print("screen_text_on_serial=%d" % (seg.count(b"disk is encrypted") + seg.count(b"\x1b]P")))
         print(data[p:p+80].decode("ascii", "replace").strip())
         s.sendall((next(l.split("=", 1)[1] for l in open(sf).read().splitlines() if l.startswith("LUKS_PASSPHRASE="))) .encode() + b"\n"); break

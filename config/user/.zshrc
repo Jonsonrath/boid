@@ -20,6 +20,8 @@ _zp=/usr/share/zsh/plugins
 _plugin() { [[ -r $_zp/$1 ]] && source "$_zp/$1"; }
 
 _plugin zsh-autosuggestions/zsh-autosuggestions.plugin.zsh
+# the default, colour 8 of the wallpaper theme, was 3:1 on the background; 246 is 4.5:1 and more
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=246'
 
 # zsh-autocomplete keeps its recent-directories file here and does not create the directory
 [[ -d ${XDG_DATA_HOME:-$HOME/.local/share}/zsh ]] || command mkdir -p ${XDG_DATA_HOME:-$HOME/.local/share}/zsh

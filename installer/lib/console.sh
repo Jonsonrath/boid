@@ -21,9 +21,10 @@ console_font_auto() {
   setfont ter-v16n 2>/dev/null || true   # small or unknown screens
 }
 # console_palette : dark theme, one accent (index 5), set with OSC P escapes; ui.sh uses ANSI indexes 5/8/1 on TERM=linux.
+# Colour 8 carries the step bar and the key hints: 828bb8 is 5.2:1 on 1a1b26 (4.5:1 is needed), 565f89 was 2.8:1.
 console_palette() {
   [ "${TERM:-}" = linux ] || return 0
-  local i=0 c; for c in 1a1b26 f7768e 9ece6a e0af68 7aa2f7 bb9af7 7dcfff c0caf5 565f89 f7768e 9ece6a e0af68 7aa2f7 bb9af7 7dcfff ffffff; do
+  local i=0 c; for c in 1a1b26 f7768e 9ece6a e0af68 7aa2f7 bb9af7 7dcfff c0caf5 828bb8 f7768e 9ece6a e0af68 7aa2f7 bb9af7 7dcfff ffffff; do
     printf '\e]P%X%s' "$i" "$c"; i=$((i+1)); done
   printf '\e[0m\e[H\e[2J'
 }

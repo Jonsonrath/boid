@@ -40,6 +40,7 @@ BEGIN {
   w(8, "spawn_shell noctalia msg media toggle || playerctl play-pause", "play or pause");              w(8, "spawn_shell noctalia msg media next || playerctl next", "next track")
   w(8, "spawn_shell noctalia msg media previous || playerctl previous", "previous track")
   w(9, "spawn noctalia msg session lock", "lock the screen")
+  w(9, "spawn noctalia msg panel-toggle session", "session menu: lock, suspend, reboot, shut down")
   w(9, "reload_config", "reload the Mango configuration");               w(9, "quit", "leave Mango")
   w(10, "moveresize curmove", "drag to move a window"); w(10, "moveresize curresize", "drag to resize a window")
 }

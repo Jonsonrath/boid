@@ -125,6 +125,7 @@
 | Keys | Action |
 |---|---|
 | `Super+Esc` | lock the screen |
+| `Super+Shift+Esc` | session menu: lock, suspend, reboot, shut down |
 | `Super+Shift+Ctrl+R` | reload the Mango configuration |
 | `Super+Shift+Ctrl+C` | leave Mango |
 

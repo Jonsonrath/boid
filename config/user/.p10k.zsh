@@ -38,7 +38,8 @@
   [[ $ZSH_VERSION == (5.<1->*|<6->.*) ]] || return
 
   # Prompt colors.
-  local grey='242'
+  # xterm 246 = #949494: 4.5:1 on the shipped dark terminal backgrounds (242 was 2.9:1)
+  local grey='246'
   local red='#FF5C57'
   local yellow='#F3F99D'
   local blue='#57C7FF'
