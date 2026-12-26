@@ -16,7 +16,7 @@ are in the [install guide](install-guide.md).
 - Pick **Rescan** in the network list. A network that hides its name: **Hidden network...**. Enterprise Wi-Fi: **Advanced (nmtui)**.
 - "Could not connect" means a wrong password, or no internet behind that network. The password prompt shows which keyboard layout you type on.
 - A cable works without any question.
-- For a closer look, `Ctrl+Alt+F2` gives a rescue shell (root password `voidlinux`). `nmcli device` must list a `wifi` device. If there is none,
+- For a closer look, `Ctrl+Alt+F2` gives a rescue shell, already logged in as root. `nmcli device` must list a `wifi` device. If there is none,
   `lspci -nn` and `lsusb` show which Wi-Fi chip you have; put that in your bug report.
 
 ## 3. The disk passphrase is refused (S-01)
@@ -27,8 +27,8 @@ are in the [install guide](install-guide.md).
   up on. A disk set up with 4 GB did not open with 1 GB.
 - You get 5 tries. After that, restart the computer.
 - The snapshot entries and the rescue shell entry in the boot menu ask for the same passphrase.
-- If you changed the layout with `boid` and then went back with `void-rollback`, the old layout counts again, see
-  [boid-files.md](boid-files.md).
+- If you changed the layout with `boid` and then went back with `void-rollback`, the old layout counts again. `boid` is
+  an extra package, see [boid-files.md](boid-files.md).
 - There is no way to recover a forgotten passphrase. The data is lost.
 
 ## 4. Black screen after the login
@@ -65,11 +65,16 @@ The layout is set in three places. Replace `de` with yours.
 | Login screen | `layout = "de"` under `[keyboard]`: `sudoedit /var/lib/noctalia-greeter/greeter.toml` | after a restart |
 | Text console | `KEYMAP=` in `/etc/rc.conf` | after a restart |
 
-The desktop and login screen use names such as `de` or `gb`; the console uses names such as `de-latin1` or `uk`. With a layout without Latin
-letters, `Alt+Shift` switches to English and back.
+The desktop and login screen use names such as `de` or `gb`; the console uses names such as `de-latin1` or `uk`.
 
-The disk passphrase prompt (S-01) has its own setting, which these three lines do not change. `boid` can change it, see
-[boid-files.md](boid-files.md).
+A layout without Latin letters (`ru`, `gr`, `il` ...) must not stand alone, or you cannot type Latin letters. Put `us` first and add a switch
+key, then `Alt+Shift` changes between the two:
+
+- Desktop: `xkb_rules_layout=us,ru` and, on a line of its own, `xkb_rules_options=grp:alt_shift_toggle`.
+- Login screen: `layout = "us,ru"` and `options = "grp:alt_shift_toggle"`.
+
+The disk passphrase prompt (S-01) has its own setting, which these three lines do not change. The extra package `boid` can
+change it, see [boid-files.md](boid-files.md).
 
 ## 7. Programs look blurry
 
@@ -92,8 +97,10 @@ Other limits of X11 programs:
 
 ## 8. The disk is full
 
-- `void-space status` shows the free space, `sudo void-space clean` removes the package cache, old kernels and old snapshots and Nix files.
-  `sudo void-space clean --emergency` removes more, including **all** old system roots kept by `void-rollback`.
+- `void-space status` shows the free space. `sudo void-space clean` removes outdated packages from the package cache, old kernels, snapshots
+  beyond the limit (15), system roots that `void-rollback` kept longer than 14 days, and old Nix files.
+- `sudo void-space clean --emergency` removes more: **all** system roots kept by `void-rollback`, Nix files older than a day, and the 2 GB
+  reserve file.
 - Then delete large files of your own: `sudo du -sh /home /var /usr` shows where to look.
 - With less than 5 % free, `xbps-install` on S-01 refuses to run until you have made room.
 - A full `/home` (S-10) is not covered: `void-space` looks at `/` only. Delete or move files of your own.
