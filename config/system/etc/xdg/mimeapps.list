@@ -32,7 +32,7 @@ audio/ogg=mpv.desktop;
 audio/x-wav=mpv.desktop;
 audio/x-vorbis+ogg=mpv.desktop;
 audio/x-opus+ogg=mpv.desktop;
-# text and source (never run by a double click: Kitty would run a shell script)
+# text and source, also shell scripts: an editor, so that a double click never runs one
 text/plain=codium.desktop;boid-nvim.desktop;
 text/markdown=codium.desktop;boid-nvim.desktop;
 text/x-python=codium.desktop;boid-nvim.desktop;
