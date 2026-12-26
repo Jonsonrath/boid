@@ -112,5 +112,8 @@ brsync() { env -u SSH_AUTH_SOCK rsync -e "ssh ${SSH_OPTS[*]}" "$@"; }
 bjob() { local n=$1; shift
   bssh "mkdir -p ~/jobs && { flock -w 5 ~/jobs/lock true || { echo 'a job is still running in the builder: wait for it (logs in ~/jobs/), or stop it with builder/down.sh && builder/up.sh' >&2; exit 1; }; } && rm -f ~/jobs/$n.rc && (nohup flock -o ~/jobs/lock bash -c '$* ; echo \$? > ~/jobs/$n.rc' > ~/jobs/$n.log 2>&1 < /dev/null &)"; }
 bwait() { local n=$1 rc
-  until rc=$(bssh "cat ~/jobs/$n.rc 2>/dev/null"); [ -n "$rc" ]; do sleep 15; done
+  until rc=$(bssh "cat ~/jobs/$n.rc 2>/dev/null"); [ -n "$rc" ]; do
+    lock_alive builder-vm || die "the builder stopped before job $n was finished: builder/up.sh, then run this step again"
+    sleep "${BWAIT_SLEEP:-15}"
+  done
   bssh "tail -n ${2:-25} ~/jobs/$n.log | tr '\r' '\n' | tail -n ${2:-25}"; echo "job $n rc=$rc"; return "$rc"; }
