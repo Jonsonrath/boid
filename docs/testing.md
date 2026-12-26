@@ -119,6 +119,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/monitor-check.sh <ISO> <width>x<height> <folder>` | monitor setup at a given screen size |
 | `test/screens-test.sh <ISO> [WxH...]` | every installer screen at 80x25, 1024x768, 1366x768 and 4K: pictures, and nothing is cut off |
 | `test/passphrase-test.sh <ISO> <install run> <secrets file>` | long and unusual passwords: the installer takes them as typed or says why not, and each works at disk unlock, login screen, lock screen, console and `sudo` |
+| `test/login-screen-test.sh <S-10 install run> <secrets file> [break]` | the login screen: wrong, empty, long and unusual passwords, Caps Lock, a second user, an expired password, a session that ends at once, restart and power off, and the way back after each |
 | `test/polkit-probe.sh <ISO> <folder>` | `polkitd` runs under runit after boot |
 | `test/removed-packages-test.sh <Full install run> <secrets file>` | VSCodium, Docker, libvirt, Mullvad and Nix are removed: no service loops, no menu entry, D-Bus file, alias, shell or direnv points to nothing |
 | `test/vscodium-test.sh <Full install run> <secrets file>` | VSCodium under MangoWC: every extension of `extensions.txt` installs from Open VSX, a folder with files of several languages opens, its terminal runs a command, native Wayland window at a scale of 1.5 |

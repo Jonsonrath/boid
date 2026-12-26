@@ -41,6 +41,12 @@ are in the [install guide](install-guide.md).
   `sudo snapper --no-dbus -c root list`) and restart.
 - If the login screen itself has a problem, its logs are `/tmp/void-greeter-session.log` and `/tmp/noctalia-greeter.log` (gone after a restart).
 
+**The login screen does not let you in.** Check Caps Lock: the login screen does not show
+it. `pam_authenticate: AUTH_ERR` means a wrong password. `pam_acct_mgmt: NEW_AUTHTOK_REQD` means the password has expired, and the login
+screen cannot change it: press **Ctrl+Alt+F2**, log in there, set the new password when asked, log out, and go back with **Ctrl+Alt+F1**.
+The same console works when the desktop ends right after the login. In the list of sessions take **Mango (Boid)**: plain "Mango" starts
+without the session bus and without your user services.
+
 ## 5. No sound
 
 - `wpctl status` lists the outputs. No answer means PipeWire is not running: it is started by the desktop session,
