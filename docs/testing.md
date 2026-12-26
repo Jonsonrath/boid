@@ -21,6 +21,7 @@ A test that needs no virtual machine, no root and no network gets the line `# ci
 | `test/xbps-install-shim-test.sh` | S-01: when `xbps-install` takes a snapshot, what reaches the real program, exit codes |
 | `test/secrets-drop-test.sh` | `secrets-drop` with made-up data, in a Void container (needs podman) |
 | `test/builder-pin-test.sh` | a new void-packages pin leaves the built packages alone |
+| `test/builder-up-test.sh` | a second `builder/up.sh` leaves the running builder alone (QEMU and ssh are stand-ins) |
 | `test/ovmf-test.sh` | the UEFI firmware is found in every distribution's layout |
 | `test/monitor-setup-test.sh` | the scale chosen for made-up screens, in the session and on the login screen |
 | `test/mirror.py --selftest` | the package cache below |
