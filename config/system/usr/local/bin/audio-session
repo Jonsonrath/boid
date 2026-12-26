@@ -1,0 +1,25 @@
+#!/bin/sh
+# Sound for the session: PipeWire, WirePlumber and pipewire-pulse, each started again if it ends, as long as this mango session
+# lives; they end with it (also when mango crashes). Before, PipeWire started the other two itself, none of them came back after
+# a crash, and they stayed behind when mango died. MANGO_SESSION_PID comes from mango-session.
+alive() { kill -0 "$MANGO_SESSION_PID" 2>/dev/null; }
+others() { pkill -u "$(id -u)" -x wireplumber; pkill -u "$(id -u)" -f '^/usr/bin/pipewire -c pipewire-pulse\.conf$'; }
+keep() { # <command>...: run it again and again; give up after 10 ends in a row, each sooner than a minute after its start
+  n=0
+  while alive; do
+    t=$(date +%s); "$@" & c=$!
+    while alive && kill -0 $c 2>/dev/null; do sleep 1; done
+    alive || { kill $c; wait $c; return 0; }
+    # without the server the other two keep a dead connection: end them, so their loops start them again
+    [ "$*" != /usr/bin/pipewire ] || others
+    [ $(($(date +%s) - t)) -lt 60 ] || n=0
+    n=$((n+1)); [ $n -le 10 ] || return 1
+    sleep $((n*2))
+  done
+}
+keep /usr/bin/pipewire &
+# the other two need the server's socket; if it is late they end and are started again
+i=0; while [ $i -lt 50 ] && [ ! -S "$XDG_RUNTIME_DIR/pipewire-0" ]; do sleep 0.1; i=$((i+1)); done
+keep /usr/bin/wireplumber &
+keep /usr/bin/pipewire -c pipewire-pulse.conf &
+wait

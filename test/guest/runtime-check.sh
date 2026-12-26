@@ -178,7 +178,7 @@ if [ "$PH" = launch ]; then   # needs a logged-in Mango session
   for i in $(seq 60); do getenv_session && break; sleep 3; done   # the session may still be starting
   [ -s $ENVF ] || { res session-env FAIL "no noctalia process for $U (session did not start)"; echo "CHK_SUMMARY|launch|1|1"; exit 0; }
   res session-env PASS "$(tr '\n' ' ' < $ENVF)"
-  waitp() { local i; for i in $(seq 20); do pgrep -u "$U" "$@" >/dev/null && return 0; sleep 3; done; return 1; }   # pipewire starts wireplumber/pipewire-pulse itself (context.exec), a bit later
+  waitp() { local i; for i in $(seq 20); do pgrep -u "$U" "$@" >/dev/null && return 0; sleep 3; done; return 1; }   # audio-session starts wireplumber/pipewire-pulse after pipewire, a bit later
   for p in mango noctalia pipewire wireplumber; do waitp -x "$p" && res "session-$p" PASS "pid $(pgrep -u "$U" -x $p | head -1)" || res "session-$p" FAIL "not running"; done
   waitp -f 'pipewire -c pipewire-pulse.conf' && res session-pipewire-pulse PASS "pid $(pgrep -u "$U" -f 'pipewire -c pipewire-pulse.conf' | head -1)" || res session-pipewire-pulse FAIL "not running"
   chk wpctl-status $AU timeout 20 wpctl status
