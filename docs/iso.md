@@ -23,6 +23,11 @@ builder/down.sh
 The result is `out/iso/boid-live-x86_64-<date>.iso` with its `.sha256`. `ISO_REV=name` adds a suffix, so that a second build on the same day
 does not overwrite the first. The build needs the signed repository (`builder/sign-repo.sh`) first.
 
+### Two builds of one commit
+The dates inside the image come from the commit (`SOURCE_DATE_EPOCH`, set by `builder/build-live-iso.sh`). The whole file still
+differs: mklive packs the system as an ext3 image with a random UUID and the times of the copy, and the ISO and its EFI partition
+record when their files were written. The official packages come from a rolling mirror, so compare builds that are close together.
+
 `iso/build-live.sh` calls void-mklive's `mklive.sh` directly and not `mkiso.sh`, whose base variant enables `sshd`, `dhcpcd` and
 `wpa_supplicant` and adds Void's own installer. Notes on the pinned mklive:
 - `-r` repositories are put in front of the official mirror, which mklive appends itself, so Boid's packages win.

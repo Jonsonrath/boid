@@ -4,6 +4,8 @@
 if grep -q 'console=ttyS0' /proc/cmdline && [ -d /etc/sv/agetty-ttyS0 ]; then
   ln -sfn /etc/sv/agetty-ttyS0 /etc/runit/runsvdir/default/agetty-ttyS0
 fi
+# one machine ID per start of the live system; the image ships none (iso/postsetup.sh)
+dbus-uuidgen --ensure
 # mklive's dracut module creates the live user with audio,video,wheel only: let it read /var/log/socklog
 u=$(sed -n 's/.*live\.user=\([^ ]*\).*/\1/p' /proc/cmdline)
 usermod -aG socklog "${u:-anon}"
