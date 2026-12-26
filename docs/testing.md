@@ -108,6 +108,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/second-user-test.sh <install run> <secrets file>` | a second user added as the install guide says: groups, subordinate IDs, home, desktop settings, login, logout and the first user after |
 | `test/secrets-test.sh` | the sops + age scripts on an installed system ([secrets.md](secrets.md)) |
 | `test/distrobox-test.sh <Full install run> <secrets file>` | Distrobox with Debian, Fedora and Arch: create, install a graphical program, export it to the launcher, open a file, restart, enter again |
+| `test/x11-test.sh <Full install run> <secrets file> [break]` | X11 programs: XWayland, a Java window, full screen, a menu at the screen edge, scale 1.5 with and without `xwayland_ignore_scale`, drag and drop. Fails today for dragging from X11 into Wayland |
 | `test/hibernate-toggle-test.sh <S-01 install run> <secrets file>` | `void-hibernate enable` and `disable`, twice with restarts: `/etc`, the boot menu, the command line and the initramfs are as before |
 | `test/hibernate-test.sh <S-01 install run> <secrets file>` | a real hibernation and resume; fails today: reset after the resume (with `NO_TCO_WATCHDOG=1`: no picture, no power-off) |
 | `test/keybinds-test.sh` | no key is bound twice, and every program a key starts is in Minimal or in `config/` |

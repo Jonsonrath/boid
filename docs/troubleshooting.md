@@ -81,6 +81,15 @@ The session picks a scale for each screen from its pixel density, which can be a
 
 Windows without focus are slightly see-through with a blur behind them. That is the design, not a fault: it goes away when the window has focus.
 
+**Only some programs are blurry** at a fractional scale: they use X11 (`mmsg get all-clients` says `"is_xwayland":true`) and are drawn
+small and then enlarged. Add `xwayland_ignore_scale=1` to `~/.config/mango/config.conf` and log in again: X11 programs are then sharp but
+small, so raise their own zoom (Java: `-Dsun.java2d.uiScale=1.5`, GTK: `GDK_SCALE=2`).
+
+Other limits of X11 programs:
+
+- Dragging **from** an X11 program **into** a Wayland program does nothing (the other direction works). Copy and paste instead, or start
+  the program in its Wayland mode if it has one.
+
 ## 8. The disk is full
 
 - `void-space status` shows the free space, `sudo void-space clean` removes the package cache, old kernels and old snapshots and Nix files.
