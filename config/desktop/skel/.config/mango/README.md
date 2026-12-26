@@ -16,7 +16,7 @@ Border colours come from matugen (dark mode, `scheme-vibrant`, most saturated so
 - Log in through noctalia-greeter (greetd) and pick **Mango (Boid)**; it runs `/usr/local/bin/mango-session` (dbus-run-session + mango).
 - Mango starts PipeWire and Noctalia once (`exec_once`). A config reload never starts a second copy, and Noctalia exits when Mango quits.
 - Noctalia handles the bar, launcher, notifications, wallpaper, OSDs, lock, idle (lock after 10 min) and polkit. It uses its native Mango backend over `MANGO_INSTANCE_SIGNATURE`.
-- Portals: `mango-portals.conf` (wlr for screencast and screenshots, gtk for the rest). The session env is pushed to the D-Bus activation environment at startup (no systemd).
+- Portals: `mango-portals.conf` (wlr for screencast and screenshots, gtk for the rest). Which screen or window is shared is asked in Noctalia's launcher (`/etc/xdg/xdg-desktop-portal-wlr/config`). The session env is pushed to the D-Bus activation environment at startup (no systemd).
 - Lid: closing it locks through Noctalia; elogind's system-wide policy (`/etc/elogind/logind.conf.d/`) suspends afterwards.
 
 ## Keys

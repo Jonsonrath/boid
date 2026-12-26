@@ -106,6 +106,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/reinstall-test.sh <ISO> <S-01 install run> <S-10 install run> [case...]` | Boid installed over a Boid, also without UEFI and with a second Boid disk: it starts, and one Boid entry is left in the firmware's list. Start the container with `--init`, or a finished QEMU keeps its lock |
 | `test/unlock-screen-test.sh <install run> <secrets file>` | the disk unlock screen: wrong and right passphrase, snapshot and rescue entries, serial console, a broken script |
 | `test/firefox-settings-test.sh <install run> <secrets file>` | a new Firefox is asked over Marionette whether every policy and every default of `boid.js` took effect |
+| `test/portal-test.sh <Full install run> <secrets file>` | screen sharing (screen, window, second screen) and the file dialogs through the desktop portal: Firefox, VSCodium and a program that only talks to the portal. `PUT_REPO_FILES=1` for a disk built before the chooser setting |
 | `test/keyboard-layouts-test.sh <install run> <secrets file>` | ten keyboard layouts: passphrase typed on the desktop layout's keys opens the disk, the unlock screen names the map, the same keys log in |
 | `test/second-user-test.sh <install run> <secrets file>` | a second user added as the install guide says: groups, subordinate IDs, home, desktop settings, login, logout and the first user after |
 | `test/secrets-test.sh` | the sops + age scripts on an installed system ([secrets.md](secrets.md)) |
