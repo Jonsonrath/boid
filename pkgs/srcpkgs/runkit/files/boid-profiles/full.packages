@@ -202,6 +202,7 @@ uv
 valgrind
 virt-manager
 virt-viewer
+virtiofsd
 vlc
 void-iso-nix-users
 void-iso-zsh-plugins
