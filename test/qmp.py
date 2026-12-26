@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tiny QMP client (stdlib). usage: qmp.py SOCK screendump FILE.png | send-key KEY... | set-link NAME on|off | type [us|de] [--enter] (text on STDIN, never argv) | reset | quit | status"""
+"""Tiny QMP client (stdlib). usage: qmp.py SOCK screendump FILE.png | send-key KEY... | click | set-link NAME on|off | type [us|de] [--enter] (text on STDIN, never argv) | reset | quit | status"""
 import json, socket, sys
 
 def qmp(sock_path, cmd, args=None):
@@ -38,6 +38,9 @@ if __name__ == "__main__":
         r = qmp(sock, "screendump", {"filename": rest[0], "format": "png"})
     elif op == "send-key":
         r = qmp(sock, "send-key", {"keys": [{"type": "qcode", "data": k} for k in rest]})
+    elif op == "click":   # the left mouse button, where the pointer is
+        for down in (True, False):
+            r = qmp(sock, "input-send-event", {"events": [{"type": "btn", "data": {"down": down, "button": "left"}}]})
     elif op == "type":
         r = type_text(sock, sys.stdin.read().rstrip("\n"), next((a for a in rest if a in ("us", "de")), "us"), "--enter" in rest)
     elif op == "set-link":   # the cable of a network card (the netdev id, as n0)

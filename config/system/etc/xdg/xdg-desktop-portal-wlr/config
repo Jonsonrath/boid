@@ -1,0 +1,5 @@
+# Screen sharing: which screen or window. The portal's own list of choosers (wmenu, wofi, rofi ...) is empty on Boid, so
+# sharing from a browser failed at once; Noctalia's launcher shows the list instead.
+[screencast]
+chooser_type=dmenu
+chooser_cmd=noctalia dmenu -p 'Share which screen or window?'
