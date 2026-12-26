@@ -95,7 +95,7 @@ for c in "${CASES[@]}"; do
     [ -z "$base" ] || grep -aqE "$BOID" "$W/$c.before" || bad "$c: the firmware's list had no old Boid entry"
     o=$(grep -aE ' OtherSystem[[:space:]]' "$W/$c.before"); [ -n "$o" ] && grep -aqxF -- "$o" "$l" && ok "$c: the other system's entry is unchanged" || bad "$c: the other system's entry changed or is gone"
     cur=$(sed -n 's/^BootCurrent: //p' "$l" | tail -n 1); label=Boid; [ "$new" != S-01 ] || label='Boid \(Limine\)'
-    grep -aqE "^Boot$cur\*? +$label[[:space:]]" "$l" && ok "$c: started through the new Boid entry" || bad "$c: not started through the entry of the new system (BootCurrent $cur)"
+    grep -aqE "^Boot$cur\*? +${label}[[:space:]]" "$l" && ok "$c: started through the new Boid entry" || bad "$c: not started through the entry of the new system (BootCurrent $cur)"
     if [ -z "$base" ]; then
       o=$(grep -aE " Boid[[:space:]]" "$W/$c.before" | grep -aE "$BOID"); [ -n "$o" ] || bad "$c: the second disk had no entry before the installation"
       if [ "$new" = S-01 ]; then grep -aqxF -- "$o" "$l" && ok "$c: the entry of the plugged-in Boid disk stays" || bad "$c: the entry of the plugged-in Boid disk is gone"; fi
