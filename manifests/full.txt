@@ -93,6 +93,7 @@ qemu
 libvirt
 virt-manager
 virt-viewer
+virtiofsd
 edk2-ovmf
 swtpm
 dnsmasq

@@ -129,7 +129,7 @@ Other limits of X11 programs:
 |---|---|---|
 | VSCodium | `vscodium` | `~/.config/VSCodium` |
 | Docker | `docker docker-compose` | group `docker` |
-| libvirt | `virt-manager virt-viewer libvirt-glib libvirt-python3 libvirt` (all of them, or xbps refuses) | links `libvirtd`, `virtlockd`, `virtlogd`; `/etc/libvirt`, `/var/lib/libvirt`, group `libvirt` |
+| libvirt | `virt-manager virt-viewer libvirt-glib libvirt-python3 libvirt` (all of them, or xbps refuses), and `virtiofsd` | links `libvirtd`, `virtlockd`, `virtlogd`; `/etc/libvirt`, `/var/lib/libvirt`, group `libvirt` |
 | Mullvad | `mullvad-vpn mullvad-daemon` | link `mullvad-daemon`; `/etc/mullvad-vpn` (your settings) |
 | Nix | `nix-direnv void-iso-nix-users nix` | link `nix-daemon`; `/nix`, `/etc/nix`, the users `nixbld1` to `nixbld32` and their group, `~/dev-shells` |
 
