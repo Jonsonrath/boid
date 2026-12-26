@@ -9,12 +9,14 @@ need no root on your computer and install nothing on it: everything runs as your
 | Needed for | Fedora | Debian / Ubuntu | Arch | Void |
 |---|---|---|---|---|
 | builder and tests | qemu-system-x86 qemu-img | qemu-system-x86 qemu-utils | qemu-desktop | qemu |
-| builder and tests | xorriso openssh-clients rsync python3 openssl | xorriso openssh-client rsync python3 openssl | libisoburn openssh rsync python openssl | xorriso openssh rsync python3 openssl |
+| builder and tests | curl git xorriso openssh-clients rsync python3 openssl | curl git xorriso openssh-client rsync python3 openssl | curl git libisoburn openssh rsync python openssl | curl git xorriso openssh rsync python3 openssl |
 | UEFI firmware (tests) | edk2-ovmf | ovmf | edk2-ovmf | edk2-ovmf |
 | reading the screen (tests) | tesseract ImageMagick | tesseract-ocr imagemagick | tesseract tesseract-data-eng imagemagick | tesseract-ocr tesseract-ocr-eng ImageMagick |
 
 - About 150 GB of free disk (the builder's disk is a 120 GiB qcow2 that grows as it is used), 6 GiB of free RAM and 4 CPU cores
   (`BUILDER_RAM`, `BUILDER_CPUS`).
+- Your user must be able to use `/dev/kvm`. If QEMU says `Could not access KVM kernel module: Permission denied`, add yourself to the
+  group `kvm` (`sudo usermod -aG kvm "$USER"`) and log in again.
 - For booting ISOs ([testing.md](testing.md)): the UEFI firmware OVMF. The scripts look for a 4M code/vars pair without Secure Boot in
   `/usr/share/edk2/ovmf` (Fedora, qcow2), `/usr/share/OVMF` (Debian and Ubuntu, raw) and `/usr/share/edk2/x64` (Arch and Void, raw).
   Set `OVMF_DIR=<folder>` to look elsewhere, or `OVMF_CODE=<file> OVMF_VARS=<file>` (`*.qcow2` is read as qcow2, the rest as raw).
@@ -29,6 +31,11 @@ builder/create.sh && builder/up.sh && builder/provision.sh
 `create.sh` downloads the official Void base ISO (1 GB, address and checksum in `builder/pins.env`) into `iso-src/`, boots it with a serial console, drives it with `builder/serial_drive.py` and runs `builder/bootstrap.sh` from a small
 seed ISO (partitioning, base system, GRUB, a key-only user). That took 15 minutes in one run and `provision.sh` 4 minutes, mostly download time.
 `provision.sh` installs the build tools, checks out void-packages and void-mklive at the commits in `builder/pins.env` and bootstraps xbps-src.
+
+The builder stays up afterwards. If the downloads of `create.sh` are very slow, put another
+[official mirror](https://docs.voidlinux.org/xbps/repositories/mirrors/index.html) into `BASE_ISO_URL` and `XBPS_MIRROR` in
+`builder/pins.env`. `provision.sh` and xbps-src still use Void's default mirror. A download that stands still in a build can be stopped
+with `builder/down.sh && builder/up.sh`; then start the build again.
 
 ## Once: build the packages and the first ISO
 ```

@@ -5,6 +5,10 @@ set -euo pipefail
 DISK=$VM_DIR/builder.qcow2
 need qemu-system-x86_64 ssh
 [ -f "$DISK" ] || die "no builder disk; run builder/create.sh first"
+# docs/builder.md runs up.sh again after the first setup: a second QEMU on the same disk would only fail on its write lock
+if [ -z "${BUILDER_TEST_DISK:-}" ] && lock_alive builder-vm && bssh true 2>/dev/null; then
+  echo "builder already up (it keeps its RAM and CPUs; to change them: builder/down.sh first)"; exit 0
+fi
 require_no_vm
 rm -f "$VM_DIR/builder.pid" "$VM_DIR/builder.serial.sock"
 # BUILDER_TEST_DISK=vm/x.qcow2 attaches a second, throwaway qcow2 (never a host disk) as /dev/vdb: the installer's target
