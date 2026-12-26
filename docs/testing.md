@@ -91,6 +91,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/tty1-menu-test.sh <ISO>` | the menu around the installer on tty1: every entry, the installer killed from tty2, Ctrl-C, Esc, Ctrl-D, `void-iso.shell`; the menu or a shell is always there |
 | `test/minimal-to-full-test.sh <minimal run> <secrets> <full run> <secrets> <ISO>` | a Minimal installation turned into Full with the commands of the install guide, compared with a real Full one |
 | `test/network-test.sh <Full install run> <secrets file>` | a silent name server, a login page as in a hotel, a start without network, without internet and with IPv6 only; none may delay the start. Wi-Fi needs `mac80211_hwsim`, which Void's kernel does not have |
+| `test/port-scan-test.sh <Full install run> <secrets file>` | every TCP and UDP port of an installed system scanned from the far end of a second network card (IPv4, IPv6, link-local), as installed and with libvirt, Docker and Podman running; each port that gets through is listed with its reason |
 | `docs/gen-keys.sh --check` | the key binding page is up to date |
 | `test/efi-entries-test.sh` | installing again removes the firmware entries of earlier Boid installations, not those of a Boid on another disk |
 | `test/full-disk-test.sh <S-10 install run> <secrets file> [root] [home]` | a completely full root or `/home`: restart, login, `void-space clean`, free space again, and which programs lose settings |

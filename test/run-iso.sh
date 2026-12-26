@@ -22,6 +22,8 @@
 #  env VGA_OPTS="xres=1920,yres=1080"  sets the virtio-vga mode (hardware-agnostic monitor tests)
 #  env DISK_OPTS="logical_block_size=4096,physical_block_size=4096"  properties of the target disk: a drive with 4096-byte sectors
 #  env NET_OPTS="restrict=on" | "ipv4=off,ipv6=on"  properties of the user-mode network
+#  env NIC2="socket,udp=127.0.0.1:P1,localaddr=127.0.0.1:P2"  a second network card (MAC 52:54:00:99:00:01) on a netdev of the caller's,
+#         here the cable to a program on the other end of it (test/port-scan.py)
 #  env DISK_BASE=<qcow2>  (with --iso) the target disk starts with these contents, in a throwaway layer, instead of blank
 #  --disk-bus KIND  how the target disk is attached: virtio (default, /dev/vda), nvme (nvme0n1), sata (ide-hd on AHCI, sda), usb (a USB
 #         mass-storage disk, sdX), sd (an SD card on an SD host controller, mmcblk0; QEMU wants a size that is a power of two)
@@ -65,6 +67,7 @@ Q=(qemu-system-x86_64 -enable-kvm -cpu host -smp "$CPUS" -m "$RAM" -machine "$MA
   -chardev socket,id=ser0,path="$RUN/serial.sock",server=on,wait=off,logfile="$RUN/serial.log" -serial chardev:ser0
   -qmp unix:"$RUN/qmp.sock",server=on,wait=off
   -daemonize -pidfile "$RUN/qemu.pid")
+[ -z "${NIC2:-}" ] || Q+=(-netdev "$NIC2,id=n1" -device virtio-net-pci,netdev=n1,mac=52:54:00:99:00:01)
 [ "$BUS" != usb ] || Q+=(-device qemu-xhci,id=tusb)
 [ "$BUS" != sd ] || Q+=(-device sdhci-pci)
 D2=(); [ -z "$DISK2" ] || D2=(-drive file="$DISK2",if=none,id=d2,format=raw -device virtio-blk-pci,drive=d2,serial=other)
