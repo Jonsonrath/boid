@@ -51,7 +51,7 @@ draw() {
 
     # the installer's dark palette (installer/lib/console.sh)
     i=0
-    for c in 1a1b26 f7768e 9ece6a e0af68 7aa2f7 bb9af7 7dcfff c0caf5 565f89 f7768e 9ece6a e0af68 7aa2f7 bb9af7 7dcfff ffffff; do
+    for c in 1a1b26 f7768e 9ece6a e0af68 7aa2f7 bb9af7 7dcfff c0caf5 828bb8 f7768e 9ece6a e0af68 7aa2f7 bb9af7 7dcfff ffffff; do
         printf '\033]P%X%s' "$i" "$c"
         i=$((i + 1))
     done
