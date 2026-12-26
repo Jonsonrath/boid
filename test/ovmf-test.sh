@@ -22,6 +22,9 @@ D=/usr/share/OVMF; for d in debian ubuntu; do fake $d $D/OVMF_CODE_4M.secboot.fd
 A=/usr/share/edk2/x64; for d in arch void; do fake $d $A/OVMF_CODE.fd $A/OVMF_VARS.fd $A/OVMF_CODE.4m.fd $A/OVMF_VARS.4m.fd
   found $d $A/OVMF_CODE.4m.fd $A/OVMF_VARS.4m.fd raw; done
 
+S=/usr/share/qemu; fake suse $S/ovmf-x86_64-ms-4m-code.bin $S/ovmf-x86_64-ms-4m-vars.bin $S/ovmf-x86_64-4m-code.bin $S/ovmf-x86_64-4m-vars.bin
+found suse $S/ovmf-x86_64-4m-code.bin $S/ovmf-x86_64-4m-vars.bin raw
+
 ( OVMF_DIR=$T/debian$D; find_ovmf && [ "$OVMF_CODE" = "$OVMF_DIR/OVMF_CODE_4M.fd" ] ) || die "FAIL OVMF_DIR"
 echo "PASS OVMF_DIR"
 ( OVMF_CODE=$T/fedora$F/OVMF_CODE_4M.qcow2 OVMF_VARS=$T/fedora$F/OVMF_VARS_4M.qcow2 OVMF_ROOT=$T/none; find_ovmf ) || die "FAIL OVMF_CODE/VARS"
@@ -33,3 +36,6 @@ echo 'ID=cachyos
 ID_LIKE=arch' > "$T/os-release"
 missing() { export OS_RELEASE=$T/os-release OVMF_ROOT=$T/none; need sh no-such-program xorriso-not-here ovmf; }
 expect "one message for all missing" 'missing: no-such-program xorriso-not-here ovmf.*pacman -S no-such-program xorriso-not-here edk2-ovmf' missing
+echo 'ID=opensuse-tumbleweed
+ID_LIKE="opensuse suse"' > "$T/os-release"
+expect "openSUSE package names" 'zypper install no-such-program xorriso-not-here qemu-ovmf-x86_64' missing

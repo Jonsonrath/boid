@@ -17,8 +17,9 @@ if command -v tesseract-ocr >/dev/null; then tesseract() { tesseract-ocr "$@"; }
 
 # UEFI firmware: OVMF_CODE + OVMF_VARS name the two files, OVMF_DIR a directory to search, else the distribution
 # directories below. Only 4M non-Secure-Boot pairs: code and vars of one build, so size and format match.
-OVMF_DIRS=(/usr/share/edk2/ovmf /usr/share/OVMF /usr/share/edk2/x64)   # Fedora; Debian/Ubuntu; Arch and Void
-OVMF_NAMES=(OVMF_CODE_4M.qcow2:OVMF_VARS_4M.qcow2 OVMF_CODE_4M.fd:OVMF_VARS_4M.fd OVMF_CODE.4m.fd:OVMF_VARS.4m.fd)
+OVMF_DIRS=(/usr/share/edk2/ovmf /usr/share/OVMF /usr/share/edk2/x64 /usr/share/qemu)   # Fedora; Debian/Ubuntu; Arch and Void; openSUSE
+OVMF_NAMES=(OVMF_CODE_4M.qcow2:OVMF_VARS_4M.qcow2 OVMF_CODE_4M.fd:OVMF_VARS_4M.fd OVMF_CODE.4m.fd:OVMF_VARS.4m.fd
+  ovmf-x86_64-4m-code.bin:ovmf-x86_64-4m-vars.bin)
 # find_ovmf: sets OVMF_CODE and OVMF_VARS; false if there is no complete pair. OVMF_ROOT prefixes the dirs (test).
 find_ovmf() {
   local d n dirs=("${OVMF_DIRS[@]/#/${OVMF_ROOT:-}}")
@@ -36,20 +37,20 @@ find_ovmf() {
 # qemu_fmt <firmware file>: the QEMU format= of the file
 qemu_fmt() { case $1 in *.qcow2) echo qcow2;; *) echo raw;; esac; }
 
-# pkg_of <column> <program|virtio-vga|ovmf>: package name; columns: 1 Fedora, 2 Debian/Ubuntu, 3 Arch, 4 Void (docs/builder.md)
+# pkg_of <column> <program|virtio-vga|ovmf>: package name; columns: 1 Fedora, 2 Debian/Ubuntu, 3 Arch, 4 Void, 5 openSUSE (docs/builder.md)
 pkg_of() {
   local p
   case $2 in
-    qemu-system-x86_64) p="qemu-system-x86|qemu-system-x86|qemu-desktop|qemu";;
-    qemu-img) p="qemu-img|qemu-utils|qemu-img|qemu-img";;
-    xorriso) p="xorriso|xorriso|libisoburn|xorriso";;
-    ssh) p="openssh-clients|openssh-client|openssh|openssh";;
-    python3) p="python3|python3|python|python3";;
-    tesseract) p="tesseract|tesseract-ocr|tesseract tesseract-data-eng|tesseract-ocr tesseract-ocr-eng";;
-    convert) p="ImageMagick|imagemagick|imagemagick|ImageMagick";;
-    virtio-vga) p="qemu-system-x86|qemu-system-x86|qemu-hw-display-virtio-vga|qemu";;
-    ovmf) p="edk2-ovmf|ovmf|edk2-ovmf|edk2-ovmf";;
-    *) p="$2|$2|$2|$2";;
+    qemu-system-x86_64) p="qemu-system-x86|qemu-system-x86|qemu-desktop|qemu|qemu-x86";;
+    qemu-img) p="qemu-img|qemu-utils|qemu-img|qemu-img|qemu-img";;
+    xorriso) p="xorriso|xorriso|libisoburn|xorriso|xorriso";;
+    ssh) p="openssh-clients|openssh-client|openssh|openssh|openssh-clients";;
+    python3) p="python3|python3|python|python3|python3";;
+    tesseract) p="tesseract|tesseract-ocr|tesseract tesseract-data-eng|tesseract-ocr tesseract-ocr-eng|tesseract-ocr";;
+    convert) p="ImageMagick|imagemagick|imagemagick|ImageMagick|ImageMagick";;
+    virtio-vga) p="qemu-system-x86|qemu-system-x86|qemu-hw-display-virtio-vga|qemu|qemu-x86";;
+    ovmf) p="edk2-ovmf|ovmf|edk2-ovmf|edk2-ovmf|qemu-ovmf-x86_64";;
+    *) p="$2|$2|$2|$2|$2";;
   esac
   cut -d'|' -f"$1" <<<"$p"
 }
@@ -73,6 +74,7 @@ need() {
     *" debian "*|*" ubuntu "*) col=2 cmd="sudo apt install";;
     *" arch "*) col=3 cmd="sudo pacman -S";;
     *" void "*) col=4 cmd="sudo xbps-install -S";;
+    *" suse "*) col=5 cmd="sudo zypper install";;
     *) die "missing: ${miss[*]}. Install them; package names are in docs/builder.md (firmware elsewhere: set OVMF_CODE and OVMF_VARS)";;
   esac
   for p in "${miss[@]}"; do pkgs+=("$(pkg_of "$col" "$p")"); done
