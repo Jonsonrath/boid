@@ -14,11 +14,11 @@ for n in 1 2; do
   for _ in $(seq 200); do grep -aq 'login:' "$RUN/serial.log" 2>/dev/null && break; sleep 3; done
   gsh 60 'for _ in $(seq 30); do sv check dbus >/dev/null 2>&1 && break; sleep 1; done
     echo "ID=$(cat /var/lib/dbus/machine-id)"
-    dbus-send --system --print-reply --dest=org.freedesktop.DBus / org.freedesktop.DBus.Peer.GetMachineId >/dev/null 2>&1 && echo DBUS=ok
+    dbus-send --system --print-reply --dest=org.freedesktop.DBus / org.freedesktop.DBus.ListNames 2>/dev/null | grep -q org.freedesktop.NetworkManager && echo DBUS=ok
     cat /etc/nvme/hostid /etc/nvme/hostnqn 2>/dev/null | sed "s/^/NVME=/"' > "$W/$n.txt"
   id=$(sed -n 's/^ID=//p' "$W/$n.txt"); ids+=("$id")
   if [[ $id =~ ^[0-9a-f]{32}$ ]]; then ok "start $n: there is a machine ID"; else bad "start $n: no machine ID"; fi
-  if grep -q '^DBUS=ok' "$W/$n.txt"; then ok "start $n: D-Bus answers with it"; else bad "start $n: D-Bus gives no machine ID"; fi
+  if grep -q '^DBUS=ok' "$W/$n.txt"; then ok "start $n: D-Bus works and NetworkManager is on it"; else bad "start $n: D-Bus does not work, or NetworkManager is not on it"; fi
   if grep -q '^NVME=' "$W/$n.txt"; then bad "start $n: an NVMe host ID from the image"; else ok "start $n: no NVMe host ID from the image"; fi
   vm_end
 done
