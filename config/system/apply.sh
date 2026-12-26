@@ -55,4 +55,4 @@ chmod 440 "$ROOT/etc/sudoers.d/10-wheel" 2>/dev/null || true
 [ "$PROFILE" = full ] && install -Dm755 "$cfg/apps/claude-code/void-iso-claude-code" "$ROOT/usr/local/bin/void-iso-claude-code"
 # Full profile only: the sops + age scripts (secrets-drop ...); they create the key on the machine, on request
 [ "$PROFILE" = full ] && install -Dm755 -t "$ROOT/usr/local/bin" "$repo"/secrets/bin/secrets-*
-chmod 755 "$ROOT/usr/local/bin/mango-session" "$ROOT/usr/local/bin/noctalia-session" "$ROOT/usr/local/bin/mango-matugen-borders" "$ROOT/usr/local/bin/mango-monitor-setup" 2>/dev/null || true
+chmod 755 "$ROOT/usr/local/bin/mango-session" "$ROOT/usr/local/bin/noctalia-session" "$ROOT/usr/local/bin/audio-session" "$ROOT/usr/local/bin/mango-matugen-borders" "$ROOT/usr/local/bin/mango-monitor-setup" 2>/dev/null || true

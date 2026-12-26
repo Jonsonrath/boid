@@ -121,6 +121,22 @@ Other limits of X11 programs:
 
 **Read the file before you post it** and remove Wi-Fi names, host and user names, addresses and anything else that is personal.
 
+## 11. A part of the desktop stopped
+
+What happens after a crash (measured with `kill -9`, `test/crash-test.sh`):
+
+| Part | What comes back | What you do |
+|---|---|---|
+| Panel, launcher, lock screen, password dialog (Noctalia) | started again after a few seconds | nothing |
+| PipeWire, WirePlumber, `pipewire-pulse` (sound) | started again; programs that were playing may need a restart | nothing |
+| Portal (file dialogs, screen sharing) | started again when a program asks | open the dialog again |
+| Login manager `elogind`, NetworkManager, other services | runit starts them again | nothing |
+| Mango (the desktop itself) | the login screen comes back; open programs and unsaved work are lost | log in again |
+| System D-Bus | started again, but the desktop session ends; unsaved work is lost | log in again |
+| D-Bus of the session | not started again: no notifications, no portal, programs may hang | save, then `Super+Shift+Ctrl+C` and log in again |
+
+If sound stays away, run `wpctl status`. A system installed before `audio-session` keeps the old behaviour: log out and in.
+
 ## Removing a program of the Full setup
 
 `sudo xbps-remove -R <packages>`, then restart the computer. Tried on an installed S-01 Full (`test/removed-packages-test.sh`):
