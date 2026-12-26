@@ -18,6 +18,7 @@ printf 'install -Dm644 /run/seed/xdpw.conf /etc/xdg/xdg-desktop-portal-wlr/confi
 R=$OUT/result.txt; : > "$R"
 note() { echo "$*" | tee -a "$R"; }
 N=0
+# one step of test/guest/portal.sh; no blanks in an argument (vm_root passes plain words), so the patterns have dots
 g() { N=$((N+1)); vm_root "s$N-$1" 300 portal.sh "$@" >/dev/null || note "CHK|$1|FAIL|the step did not finish"; grep -a '^CHK' "$OUT/s$N-$1.txt" | tee -a "$R"; }
 key() { vm_key "$@"; sleep 3; }
 typ() { echo "$1" | python3 "$D/qmp.py" "$VM_RUN/qmp.sock" type de >/dev/null; sleep 2; key ret; }
@@ -28,14 +29,14 @@ vm_boot portal
 vm_greeter_login
 g setup
 
-g client open;                  typ /home/tester/boidopen.txt; g result client-open 'OK file:.*boidopen'
-g client save boidclient;       key ret; g result client-save 'OK file:.*boidclient'
-g client screencast;            vm_shot "$OUT/chooser-client.png"; key ret; g result client-screencast 'OK node [0-9]+ 1280x800'
+g client open;                  typ /home/tester/boidopen.txt; g result client-open 'OK.file:.*boidopen'
+g client save boidclient;       key ret; g result client-save 'OK.file:.*boidclient'
+g client screencast;            vm_shot "$OUT/chooser-client.png"; key ret; g result client-screencast 'OK.node.[0-9]+.1280x800'
 
 g firefox
-share; vm_shot "$OUT/chooser-firefox.png"; key ret; g page share-screen 'SHARE ok 1280x800 colours [0-9]{2}'
-g forget; share; key down; key ret;                g page share-window 'SHARE ok [0-9]+x[0-9]+ colours [0-9]{2}'
-g forget; key o; vm_shot "$OUT/firefox-open.png"; typ /home/tester/boidopen.txt; g page firefox-open 'OPEN ok boidopen.txt hello-boid'
+share; vm_shot "$OUT/chooser-firefox.png"; key ret; g page share-screen 'SHARE.ok.1280x800.colours.[0-9]{2}'
+g forget; share; key down; key ret;                g page share-window 'SHARE.ok.[0-9]+x[0-9]+.colours.[0-9]{2}'
+g forget; key o; vm_shot "$OUT/firefox-open.png"; typ /home/tester/boidopen.txt; g page firefox-open 'OPEN.ok.boidopen.txt.hello-boid'
 key ctrl s; vm_shot "$OUT/firefox-save.png"; key ctrl a; typ /home/tester/boidsaved; g saved firefox-save boidsaved
 
 g codium
@@ -47,7 +48,7 @@ typ /home/tester/codiumsaved; g saved codium-save codiumsaved
 g second
 g firefox
 g forget; share; vm_shot "$OUT/chooser-two-screens.png"; key ret; sleep 5; vm_shot "$OUT/two-screens.png"
-g page share-second-screen 'SHARE ok 1920x1080'
+g page share-second-screen 'SHARE.ok.1920x1080'
 vm_stop
 
 for c in client-screenshot client-open client-save client-screencast share-screen share-window firefox-open firefox-save \
