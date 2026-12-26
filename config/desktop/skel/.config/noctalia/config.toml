@@ -246,7 +246,8 @@ setup_wizard_enabled = false
     countdown_seconds = 0.0
     enabled = true
     shortcut = "5"
-    variant = "destructive"
+    # not "destructive": on the glass panel its label was 3.2:1 (4.5:1 is needed for text), now 11.9:1
+    variant = "default"
 
     [[shell.session.actions]]
     action = "command"
