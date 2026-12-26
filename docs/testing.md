@@ -113,6 +113,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/keybinds-test.sh` | no key is bound twice, and every program a key starts is in Minimal or in `config/` |
 | `test/clipboard-keys-test.sh <Full install run> <secrets file> [binds]` | clipboard (text, large, picture, X11 program, closed program, password hint, the panel), screenshot, volume, microphone and media keys, each by its effect; `binds` tries this tree's `binds.conf` on the installation |
 | `test/locale-fonts-test.sh` | a Japanese, Korean or Chinese installation gets a CJK font |
+| `test/glyph-test.sh <install run> <secrets file>` | a font for every character of 19 sample lines (scripts, emoji, symbols), and pictures in Firefox, Kitty, a notification and the launcher; fails today for Chinese, Japanese and Korean on a system installed in another language |
 | `test/docker-firewall-test.sh <Full install run> <secrets file>` | Docker switched on: containers online, from where a published port is reached, restarts of the firewall, Docker and the computer, libvirt and Podman next to it |
 | `test/stick-pull-test.sh <ISO> [case...]` | the installer's USB stick is pulled out at four moments, also with the "(RAM)" entry: the screen names the stick |
 | `test/monitor-check.sh <ISO> <width>x<height> <folder>` | monitor setup at a given screen size |
