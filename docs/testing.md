@@ -89,6 +89,7 @@ Run logs under `test/logs/` can contain your public IP address (`mullvad status`
 | `test/kernel-powercut-test.sh <S-10 install run> <secrets file> [case...]` | the machine is reset while a kernel update rebuilds the initramfs and the GRUB menu, then started twice. The `grubcfg` case fails: GRUB shows its prompt (issue 26) |
 | `test/rollback-from-snapshot-test.sh <S-01 install run> <secrets file>` | the normal system is damaged, a snapshot entry is booted, `void-rollback` there repairs it and the runtime checks pass |
 | `test/stop-restart-test.sh <ISO> [S-01] [S-10]` | Ctrl-C twice at every stage of the interactive installer: nothing stays mounted or open, and the second run finishes |
+| `test/live-ids-test.sh <ISO>` | the live ISO started twice: each start has its own machine ID, and no NVMe host ID comes from the image |
 | `test/tty1-menu-test.sh <ISO>` | the menu around the installer on tty1: every entry, the installer killed from tty2, Ctrl-C, Esc, Ctrl-D, `void-iso.shell`; the menu or a shell is always there |
 | `test/minimal-to-full-test.sh <minimal run> <secrets> <full run> <secrets> <ISO>` | a Minimal installation turned into Full with the commands of the install guide, compared with a real Full one |
 | `test/network-test.sh <Full install run> <secrets file>` | a silent name server, a login page as in a hotel, a start without network, without internet and with IPv6 only; none may delay the start. Wi-Fi needs `mac80211_hwsim`, which Void's kernel does not have |
