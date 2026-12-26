@@ -11,6 +11,18 @@ bl_cmdline_common() {
   [ "$ENC" = luks2 ] && c="$c rd.vconsole.keymap=$KEYMAP"
   c="$c ro loglevel=4"; [ -n "$EXTRA_CMDLINE" ] && c="$c $EXTRA_CMDLINE"; echo "$c"
 }
+# Before a new entry: remove the firmware entries of earlier Boid installations, those whose partition is on no disk any more (it was
+# wiped) and those of this ESP. Entries of a Boid on another disk stay. An unreadable ESP id removes nothing.
+efi_forget_entries() {
+  efi_mode || return 0
+  local here parts num guid
+  here=$(lsblk -dno PARTUUID "$ESP_PART" 2>/dev/null); [ -n "$here" ] || return 0
+  parts=$(lsblk -rno PARTUUID 2>/dev/null)
+  while read -r num guid; do
+    if [ "${guid,,}" != "${here,,}" ] && grep -qix -- "$guid" <<<"$parts"; then continue; fi
+    run_try efibootmgr -q -b "$num" -B || ui_warn "could not remove the old firmware entry Boot$num"
+  done < <(efibootmgr -v 2>/dev/null | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\? \+Boid\( (Limine)\)\?\t.*HD([0-9]*,GPT,\([0-9A-Fa-f-]*\),.*/\1 \3/p')
+}
 efi_nvram_entry() { # label loader-path ; only in real EFI mode; the removable path always exists as fallback
   efi_mode || { log "BIOS-booted live system: no NVRAM entry written (fallback path EFI/BOOT/BOOTX64.EFI only)"; return 0; }
   local disk; disk="/dev/$(lsblk -no PKNAME "$ESP_PART" | head -1)"
@@ -43,6 +55,7 @@ bl_limine_install() {
   BOOT_TOUCHED=1; install -d "$MNT/boot/efi/EFI/BOOT"
   [ -f "$MNT/usr/share/limine/BOOTX64.EFI" ] || die "limine package has no BOOTX64.EFI"
   run install -m 644 "$MNT/usr/share/limine/BOOTX64.EFI" "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI"
+  efi_forget_entries
   efi_nvram_entry "Boid (Limine)" '\EFI\BOOT\BOOTX64.EFI'
 }
 bl_limine_finalize() { crun /usr/local/sbin/void-boot-sync; }
@@ -74,6 +87,7 @@ bios_boot_optional() { [ "$PART_MODE" = manual ] && efi_mode; }   # the only cas
 bl_grub_install() {
   BOOT_TOUCHED=1
   run chroot "$MNT" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Boid --removable --no-nvram --recheck
+  efi_forget_entries
   efi_mode && run_try chroot "$MNT" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Boid --recheck || true
   # BIOS machines
   if ! disk_has_bios_boot "$DISK"; then
