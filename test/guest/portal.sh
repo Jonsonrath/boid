@@ -26,6 +26,12 @@ case $1 in
     chk "$2" "$(tr -d '|' < "$OUT" | tail -1 | cut -c1-150)" "grep -E '$3' $OUT" ;;
   firefox) spawn "firefox http://127.0.0.1:8123/"
     chk firefox-page "Firefox shows the local page" "wait_for 60 'grep \"PAGE ready\" $LOG'"; sleep 5 ;;
+  welcome) spawn "firefox http://127.0.0.1:8123/"; wait_for 90 'grep "PAGE ready" $LOG'; sleep 30
+    pkill -u "$DESKTOP_USER" -x firefox; chk welcome "Firefox was started once and is closed" "wait_for 20 '! p firefox'"; rm -f "$LOG"
+    # this test ends Firefox with a signal; its page about restoring the tabs would be the first tab
+    find "$H" -maxdepth 6 -name prefs.js -path '*irefox*' -printf '%h\n' | while read -r d; do
+      echo 'user_pref("browser.sessionstore.resume_from_crash", false);' > "$d/user.js"; chown "$DESKTOP_USER:" "$d/user.js"; done
+    chk no-restore "Firefox will not offer the old tabs" "find $H -maxdepth 6 -name user.js -path '*irefox*' | grep ." ;;
   forget) rm -f "$LOG" ;;
   page) # <name> <pattern of the report>
     wait_for 40 "grep -E '$3' $LOG"
