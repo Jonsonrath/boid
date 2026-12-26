@@ -20,6 +20,12 @@ chown -R root:root "$ROOTFS/usr/local" 2>/dev/null || true
 install -d "$IMAGEDIR/void-iso-repo"
 cp "$LOCAL_REPO"/*.xbps "$LOCAL_REPO"/*.sig2 "$LOCAL_REPO"/x86_64-repodata "$IMAGEDIR/void-iso-repo/"
 ln -sfn /run/initramfs/live/void-iso-repo "$ROOTFS/opt/void-iso/repo"
+# only what the index names: the builder folder can still hold an older revision of a package
+xbps-rindex -r "$IMAGEDIR/void-iso-repo"
 # 5. no private key may ever be in the image
 if [ -n "$(find "$ROOTFS/opt" "$IMAGEDIR/void-iso-repo" \( -name '*.pem' -o -name '*ed25519*' \) -print -quit)" ]; then echo "PRIVATE KEY MATERIAL FOUND" >&2; exit 1; fi
+# 6. IDs that would be the same on every machine started from this image (rc.local makes a new machine ID)
+rm -f "$ROOTFS/var/lib/dbus/machine-id" "$ROOTFS/etc/nvme/hostid" "$ROOTFS/etc/nvme/hostnqn"
+# 7. the initramfs without the time of the build (dracut runs next, in a chroot with an empty environment)
+printf 'reproducible=yes\nexport SOURCE_DATE_EPOCH=%s\n' "${SOURCE_DATE_EPOCH:?}" > "$ROOTFS/etc/dracut.conf.d/90-boid-reproducible.conf"
 echo "postsetup done: $(ls "$IMAGEDIR/void-iso-repo" | wc -l) repo files, $(du -sh "$IMAGEDIR/void-iso-repo" | cut -f1)"

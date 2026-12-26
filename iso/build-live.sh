@@ -16,8 +16,10 @@ PKGS=$(grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$CFG/manifests/live-pack
 # our local repo therefore has priority over the mirror. console=tty0 last so /dev/console stays the screen; ttyS0 enables
 # agetty-ttyS0 (dracut getty-serial.sh) for the test harness and serial logs.
 CMDLINE=${CMDLINE:-console=ttyS0,115200 console=tty0}
+# the time stamp for mksquashfs, xorriso, mkfs.vfat, grub and dracut (docs/iso.md)
+export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(date +%s)}
 cd "$HOME/void-mklive"
 rm -f boid-live-*.iso
-sudo env CFG="$CFG" LOCAL_REPO="$LOCAL_REPO" SPLASH_IMAGE="$CFG/assets/boot/splash.png" ./mklive.sh -a x86_64 -r "$LOCAL_REPO" -p "$PKGS" \
+sudo env SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" CFG="$CFG" LOCAL_REPO="$LOCAL_REPO" SPLASH_IMAGE="$CFG/assets/boot/splash.png" ./mklive.sh -a x86_64 -r "$LOCAL_REPO" -p "$PKGS" \
   -C "$CMDLINE" -T "$TITLE" -x "$CFG/iso/postsetup.sh" -o "$OUT"
 ls -la "$OUT"
