@@ -23,6 +23,8 @@ need no root on your computer and install nothing on it: everything runs as your
   read as qcow2, the rest as raw).
 - openSUSE: its default ImageMagick policy forbids writing into a pipe, so the tests read nothing from the screen.
   `sudo zypper install --force-resolution ImageMagick-config-7-upstream-limited` replaces that policy with ImageMagick's own "limited" one.
+  This loosens a security setting for every program on that computer that uses ImageMagick. Only the screen-reading tests need it, not the
+  builder; to go back, install `ImageMagick-config-7-SUSE` the same way.
 
 ## Once: create the builder
 ```
