@@ -13,6 +13,11 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
 fi
 
 
+# history, kept over terminals and restarts; a command that starts with a space is not saved
+HISTFILE=${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history HISTSIZE=50000 SAVEHIST=50000
+[[ -d ${HISTFILE:h} ]] || command mkdir -p -m 700 ${HISTFILE:h}
+setopt share_history hist_ignore_dups hist_ignore_space
+
 # plugins come from xbps packages (zsh-autosuggestions, zsh-syntax-highlighting, zsh-completions, void-iso-zsh-plugins), so the first
 # start needs no network. zsh-completions installs into /usr/share/zsh/site-functions, which is already in $fpath.
 _zp=/usr/share/zsh/plugins

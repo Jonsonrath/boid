@@ -46,3 +46,4 @@ jobs:
       - run: bash test/xbps-install-shim-test.sh
       - run: manifests/gen.sh --check
       - run: bash test/keybinds-test.sh
+      - run: sudo apt-get update && sudo apt-get install -y zsh && bash test/zsh-history-test.sh

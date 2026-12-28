@@ -13,6 +13,7 @@ A test that needs no virtual machine, no root and no network gets the line `# ci
 | `test/nix-subvol-test.sh` | S-01: Nix's database in `/var/nix` is on its own subvolume, so a rollback keeps it |
 | `test/boot-sync-test.sh` | the boot menu writer and `void-rollback` on made-up folders, in a container (needs podman) |
 | `test/void-space-test.sh` | the levels of `void-space`, and what its clean-up deletes and keeps |
+| `test/zsh-history-test.sh` | the shipped `.zshrc` keeps the history for the next terminal, and not a command with a leading space (needs `zsh`) |
 | `test/xkb-list-test.sh` | the list of desktop keyboard layouts is read from the installed system |
 | `test/check-updates-test.sh` | `builder/check-updates.sh`: which upstream version counts as newer |
 | `test/netcopy-test.sh` | copying the live system's network profiles to the installed system |

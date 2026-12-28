@@ -120,6 +120,7 @@ and [installer.md](installer.md).
    `Super+W` wallpapers. All of them: [keys.md](keys.md).
 4. **The first start needs the network:** `nvim` downloads its plugins, and Noctalia fetches its own. Connect to Wi-Fi first.
    zsh needs none; for plugins of your own put a `*.zsh` file into `~/zshrc-conf/`.
+   It keeps your last commands in `~/.local/state/zsh/history`; one that starts with a space is not saved.
 
 ### Unlock screen (S-01)
 The passphrase is asked on a centred screen with the Boid logo and the active keyboard layout. After a wrong passphrase the next prompt appears
